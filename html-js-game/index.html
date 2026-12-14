@@ -1,0 +1,363 @@
+<!DOCTYPE html> <!-- стандарт HTML5 -->
+<html lang="ru"> <!-- страница на русском языке -->
+<head> <!-- служебная часть документа -->
+<meta charset="UTF-8"> <!-- русские буквы в UTF-8 -->
+<title>Vibe Runner — HTML + JS</title> <!-- название вкладки -->
+<style> /* оформление интерфейса в стиле редактора кода */
+html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #2b1620; font-family: ui-monospace, Menlo, Consolas, monospace; } /* сброс отступов и бордовый фон */
+canvas { display: block; } /* убираем полосу под 3D-холстом */
+.kw { color: #ffb3c2; } /* ключевые слова — розовое золото */
+.fn { color: #ffd98a; } /* функции — тёплый жёлтый */
+.str { color: #f5c451; } /* строки — янтарные */
+.num { color: #ffcf5c; } /* числа — золотые */
+.cmt { color: #9c7b6e; font-style: italic; } /* комментарии — тёплый коричнево-серый */
+#hud { position: absolute; top: 14px; left: 16px; padding: 10px 14px; background: rgba(36,16,20,.82); border: 1px solid #6b3a30; border-radius: 10px; color: #f5e6d0; font-size: 15px; line-height: 1.6; } /* бордово-коричневая панель счёта */
+#chips { position: absolute; top: 108px; left: 16px; display: flex; flex-direction: column; gap: 6px; } /* список активных бустов */
+.chip { display: flex; align-items: center; gap: 7px; padding: 4px 10px; background: rgba(36,16,20,.85); border: 1px solid; border-radius: 8px; color: #f5e6d0; font-size: 13px; width: fit-content; } /* плашка буста */
+.dot { width: 9px; height: 9px; border-radius: 50%; } /* цветная точка буста */
+#banner { position: absolute; top: 20px; left: 50%; transform: translateX(-50%) translateY(-16px); padding: 10px 22px; background: rgba(36,16,20,.96); border: 2px solid; border-radius: 12px; text-align: center; opacity: 0; transition: all .2s; pointer-events: none; color: #f5e6d0; } /* баннер подбора сверху */
+#banner.show { opacity: 1; transform: translateX(-50%) translateY(0); } /* анимация появления баннера */
+#banner .sub { font-size: 14px; margin-top: 4px; color: #e8d4b8; } /* описание эффекта */
+#intro { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); width: min(410px, 90vw); background: rgba(36,16,20,.94); border: 1px solid #6b3a30; border-radius: 12px; color: #e8d4b8; overflow: hidden; } /* панель подсказки внизу */
+#intro .bar { padding: 5px 10px; background: #4a2228; color: #c49a80; font-size: 11px; border-bottom: 1px solid #6b3a30; } /* шапка окна controls.js */
+#intro pre { margin: 0; padding: 8px 12px; font-size: 12px; line-height: 1.9; } /* код управления */
+#screen { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(28,10,14,.6); backdrop-filter: blur(3px); color: #f5e6d0; } /* полноэкранное меню */
+.panel { width: min(600px, 90vw); padding: 28px 30px; background: rgba(36,16,20,.94); border: 1px solid #8e4a3c; border-radius: 16px; text-align: center; line-height: 1.8; box-shadow: 0 16px 60px rgba(0,0,0,.6); } /* бордовая карточка меню */
+h1 { margin: 4px 0 12px; font-size: 48px; letter-spacing: 3px; color: #f5e6d0; } /* заголовок VIBE RUNNER */
+h1 span { color: #ffcf5c; } /* жёлтая часть заголовка */
+pre.code { background: #2a1218; border: 1px solid #6b3a30; border-radius: 10px; padding: 10px 14px; font-size: 13px; text-align: left; display: inline-block; margin: 8px 0 14px; } /* блок кода в меню */
+.play { margin-top: 14px; padding: 12px 34px; border: none; border-radius: 12px; background: linear-gradient(180deg, #ffdf7e, #d99a2b); color: #3a1c12; font: 700 19px monospace; cursor: pointer; } /* золотая кнопка Играть */
+.hidden { display: none !important; } /* скрывает меню в игре */
+</style> <!-- конец стилей -->
+</head> <!-- конец head -->
+<body> <!-- видимая часть страницы -->
+<div id="hud"><span class="kw">score</span> = <span class="num" id="score">0</span><br><span style="color:#ffdf7e">macbooks</span> = <span style="color:#ffd76b" id="gold">0</span><br><span class="cmt">// best: </span><span class="num" id="best">0</span></div> <!-- панель счёта -->
+<div id="chips"></div> <!-- плашки активных усилений -->
+<div id="banner"><div id="bannerTitle"></div><div class="sub" id="bannerSub"></div></div> <!-- верхний баннер подбора -->
+<div id="intro"><div class="bar">controls.js — выполни каждую строку</div><pre><span class="kw">if</span> (key === <span class="str">'a'</span>) <span class="fn">player.moveLeft</span>() <span class="cmt">// влево</span>
+<span class="kw">if</span> (key === <span class="str">'d'</span>) <span class="fn">player.moveRight</span>() <span class="cmt">// вправо</span>
+<span class="kw">if</span> (key === <span class="str">' '</span>) <span class="fn">player.jump</span>() <span class="cmt">// прыжок</span></pre></div> <!-- подсказка внизу -->
+<div id="screen"><div class="panel" id="panel"></div></div> <!-- меню поверх игры -->
+<script src="https://unpkg.com/three@0.147.0/build/three.min.js"></script> <!-- движок Three.js r147 -->
+<script src="https://unpkg.com/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script> <!-- загрузчик GLB-моделей -->
+<script> // ====== НАЧАЛО КОДА ИГРЫ ======
+
+// ===================== 1. НАСТРОЙКИ =====================
+const LANES = [-2.2, 0, 2.2]; // X-координаты трёх полос
+const SPEED_START = 8, SPEED_MAX = 24, SPEED_RAMP = 0.22; // скорость старта, предел и разгон
+const JUMP_V = 9.8, GRAVITY = 30, MAC_SCORE = 150; // прыжок, гравитация и очки за макбук
+const SKINS = ['voxel', 'tracer', 'nevermore']; // доступные скины (в этой версии все открыты)
+const POWERS = { // таблица усилений в бордово-коричнево-жёлтых тонах
+  speed:  { name: 'разгон',  color: 0xffc832, css: '#ffc832', desc: '+35% скорости · 6 сек', time: 6 }, // яркий жёлтый разгон
+  shield: { name: 'щит',     color: 0xffe6a3, css: '#ffe6a3', desc: 'поглотит один удар',    time: 0 }, // тёплый золотистый щит
+  magnet: { name: 'магнит',  color: 0xc94f6d, css: '#c94f6d', desc: 'притягивает макбуки · 10 сек', time: 10 }, // бордовый магнит
+  ghost:  { name: 'призрак', color: 0xa8b83c, css: '#a8b83c', desc: 'неуязвимость · 5 сек',  time: 5 }, // оливково-жёлтый призрак
+}; // конец таблицы усилений
+const $ = (id) => document.getElementById(id); // помощник поиска элемента по id
+
+// ===================== 2. СЦЕНА, КАМЕРА, СВЕТ =====================
+const scene = new THREE.Scene(); // создаём 3D-сцену
+scene.background = new THREE.Color(0x2b1620); // бордовое вечернее небо
+scene.fog = new THREE.Fog(0x4a2c2a, 40, 140); // коричневая дымка на горизонте
+const camera = new THREE.PerspectiveCamera(68, innerWidth / innerHeight, 0.1, 400); // перспективная камера
+const renderer = new THREE.WebGLRenderer({ antialias: true }); // рендерер со сглаживанием
+renderer.outputEncoding = THREE.sRGBEncoding; // правильные цвета текстур
+renderer.setSize(innerWidth, innerHeight); // размер холста во всё окно
+document.body.appendChild(renderer.domElement); // вставляем холст на страницу
+scene.add(new THREE.HemisphereLight(0xffe0b3, 0x5a2e22, 0.85)); // тёплый свет неба и земли
+const sun = new THREE.DirectionalLight(0xffd27a, 1.45); // золотистый свет луны
+sun.position.set(-6, 14, 6); // позиция источника света
+scene.add(sun); // добавляем свет
+
+// ===================== 3. ПРОЦЕДУРНЫЕ ТЕКСТУРЫ И ОКРУЖЕНИЕ =====================
+function canvasTex(w, h, draw, rx = 1, ry = 1) { // помощник: нарисовать текстуру на канвасе и замостить
+  const c = document.createElement('canvas'); c.width = w; c.height = h; // создаём холст нужного размера
+  draw(c.getContext('2d'), w, h); // рисуем текстуру функцией
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; // создаём текстуру Three.js
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); // настраиваем повторение узора
+  return t; // возвращаем готовую текстуру
+} // конец помощника текстур
+const railTex = canvasTex(256, 256, (g, w, h) => { // текстура железной дороги: коричневый щебень + шпалы
+  g.fillStyle = '#5a3d2b'; g.fillRect(0, 0, w, h); // основа из коричневой щебёнки
+  for (let i = 0; i < 900; i++) { const v = 60 + Math.random() * 60; g.fillStyle = `rgb(${v + 20},${v},${v - 15})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); } // зерна щебня
+  for (const y of [10, 138]) { // две деревянные шпалы на плитку
+    g.fillStyle = '#3b2417'; g.fillRect(14, y, w - 28, 34); // тёмная доска шпалы
+    g.strokeStyle = 'rgba(120,80,45,.5)'; for (let k = 0; k < 4; k++) { g.beginPath(); g.moveTo(16, y + 6 + k * 7); g.lineTo(w - 16, y + 7 + k * 7); g.stroke(); } // волокна дерева
+    g.fillStyle = '#1c1410'; g.fillRect(52, y + 10, 8, 14); g.fillRect(w - 60, y + 10, 8, 14); // металлические крепления
+  }
+}, 1, 60); // повторяем вдоль 400-метрового пути
+const railMat = new THREE.MeshStandardMaterial({ color: 0x7a5238, metalness: 0.85, roughness: 0.35 }); // коричневый металл рельсов
+const facadeTex = canvasTex(128, 128, (g, w, h) => { // текстура кирпичного фасада с жёлтыми окнами
+  g.fillStyle = '#7a2e35'; g.fillRect(0, 0, w, h); // бордовая штукатурка
+  g.strokeStyle = 'rgba(40,15,15,.35)'; for (let y = 0; y < h; y += 16) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } // швы кладки
+  for (let y = 12; y < 108; y += 28) for (let x = 14; x < 110; x += 28) { g.fillStyle = Math.random() < 0.65 ? '#ffd76b' : '#3a2220'; g.fillRect(x, y, 12, 16); g.strokeStyle = '#2a1515'; g.strokeRect(x, y, 12, 16); } // жёлтые окна
+}); // конец текстуры фасада
+const snowTex = canvasTex(128, 128, (g, w, h) => { // тёплый снег с лёгкими бежевыми тенями
+  g.fillStyle = '#e9dccb'; g.fillRect(0, 0, w, h); // тёплый белый снег
+  for (let i = 0; i < 400; i++) { g.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,.5)' : 'rgba(160,130,105,.2)'; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); } // искринки снега
+}, 30, 30); // частый повтор по снежному полю
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ map: snowTex })); // снежное поле с текстурой
+ground.rotation.x = -Math.PI / 2; ground.position.y = -0.02; scene.add(ground); // кладём снег
+const road = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 400), new THREE.MeshStandardMaterial({ map: railTex, roughness: 0.95 })); // железнодорожное полотно
+road.rotation.x = -Math.PI / 2; scene.add(road); // добавляем пути
+const rails = []; // массив двух рельсов
+for (const rx of [-2.2, 2.2]) { const r = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 400), railMat); r.position.set(rx, 0.08, 0); rails.push(r); scene.add(r); } // стальные рельсы по бокам
+const walkTex = canvasTex(128, 128, (g, w, h) => { // текстура коричневой плитки тротуара
+  g.fillStyle = '#7a5a42'; g.fillRect(0, 0, w, h); // коричневый камень
+  g.strokeStyle = 'rgba(45,28,18,.6)'; for (let y = 0; y <= h; y += 32) for (let x = 0; x <= w; x += 32) g.strokeRect(x, y, 32, 32); // плитки 32x32
+}, 1, 60); // повторяем вдоль тротуара
+const walkMat = new THREE.MeshStandardMaterial({ map: walkTex }); // материал тротуара
+for (const sx of [-5.2, 5.2]) { const w = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.14, 400), walkMat); w.position.set(sx, 0.07, 0); scene.add(w); } // два тротуара
+const zebraTex = canvasTex(128, 128, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#f5e6c8'; for (let y = 0; y < h; y += 26) g.fillRect(6, y, w - 12, 13); }); // кремовые полосы перехода
+const zebraMat = new THREE.MeshStandardMaterial({ map: zebraTex, transparent: true }); // материал перехода
+const crosswalks = []; // массив пешеходных переходов
+for (let i = 0; i < 5; i++) { const z = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 5), zebraMat); z.rotation.x = -Math.PI / 2; z.position.set(0, 0.015, -i * 55 - 25); crosswalks.push(z); scene.add(z); } // 5 переходов
+const moon = new THREE.Mesh(new THREE.CircleGeometry(9, 24), new THREE.MeshBasicMaterial({ color: 0xffe6a3, fog: false })); // тёплая жёлтая луна
+moon.position.set(60, 85, -230); scene.add(moon); // вешаем луну в небо
+const starGeo = new THREE.BufferGeometry(); const starPos = new Float32Array(400 * 3); // буфер звёзд
+for (let i = 0; i < 400; i++) { starPos[i*3] = (Math.random()-0.5)*500; starPos[i*3+1] = 30 + Math.random()*200; starPos[i*3+2] = -Math.random()*500; } // случайные точки неба
+starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3)); // задаём координаты звёзд
+const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffe6b3, size: 1.6, sizeAttenuation: false })); // золотистые звёзды
+scene.add(stars); // добавляем звёзды
+const buildings = []; const houseColors = [0x7a2e35, 0x8a5a36, 0xb8862e, 0x6b2a2e]; // бордовые, коричневые и охристые фасады
+const boxGeo = new THREE.BoxGeometry(1, 1, 1); boxGeo.translate(0, 0.5, 0); // куб с опорой на землю
+for (const side of [-1, 1]) for (let i = 0; i < 24; i++) { // дома по обе стороны улицы
+  const far = i % 2 === 1; // через один — высотка
+  const m = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ map: facadeTex, color: far ? 0x8e4a4a : houseColors[i % 4] })); // здание с текстурой
+  m.scale.set(far ? 8 : 5.5, far ? 14 : 5, 6); // габариты
+  m.position.set(side * (far ? 24 : 10.5), 0, -i * 16 - Math.random() * 5); // позиция
+  buildings.push(m); scene.add(m); // сохраняем и добавляем
+} // конец домов
+const trees = []; const treeGeo = new THREE.ConeGeometry(1.1, 2.6, 7); treeGeo.translate(0, 1.3, 0); // геометрия ёлки
+for (let i = 0; i < 60; i++) { const m = new THREE.Mesh(treeGeo, new THREE.MeshStandardMaterial({ color: i % 2 ? 0x4c5228 : 0x5a3a28 })); m.scale.setScalar(0.7 + Math.random() * 0.8); m.position.set((i % 2 ? 1 : -1) * (5.8 + Math.random() * 2.4), 0, -i * 8); trees.push(m); scene.add(m); } // оливковые и коричневые ёлки
+const arches = []; const bulbColors = [0xffd76b, 0xffcf5c, 0xd94b5b, 0xfff0c0]; // арки и жёлто-бордовые лампочки
+for (let i = 0; i < 10; i++) { // создаём 10 арок
+  const g = new THREE.Group(); // группа арки
+  g.add(new THREE.Mesh(new THREE.TorusGeometry(4.4, 0.06, 6, 24, Math.PI), new THREE.MeshStandardMaterial({ color: 0x4a3324 }))); // бронзовая дуга
+  for (let b = 0; b <= 8; b++) { const a = (b / 8) * Math.PI; const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 6, 6), new THREE.MeshStandardMaterial({ color: bulbColors[b % 4], emissive: bulbColors[b % 4], emissiveIntensity: 1.4 })); bulb.position.set(Math.cos(a) * 4.4, Math.sin(a) * 4.4, 0); g.add(bulb); } // лампочки на дуге
+  g.position.z = -i * 26; arches.push(g); scene.add(g); // ставим арку
+} // конец арок
+
+// ===================== 4. СКИНЫ ИГРОКА =====================
+function createVoxelPlayer() { // создаём воксельного вайб-кодера
+  const g = new THREE.Group(); // группа персонажа
+  const mat = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.85 }); // материал цвета
+  const limb = (w, h, d, m, x, y) => { const geo = new THREE.BoxGeometry(w, h, d); geo.translate(0, -h / 2, 0); const mesh = new THREE.Mesh(geo, m); mesh.position.set(x, y, 0); g.add(mesh); return mesh; }; // конечность с суставом сверху
+  const legL = limb(0.2, 0.6, 0.22, mat(0x3d2b22), -0.14, 0.6); // левая нога (коричневые брюки)
+  const legR = limb(0.2, 0.6, 0.22, mat(0x3d2b22), 0.14, 0.6); // правая нога
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.66, 0.36), mat(0x8e2f3f)); torso.position.y = 0.93; g.add(torso); // бордовая толстовка
+  const scarf = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.12, 0.4), mat(0xffcf5c)); scarf.position.y = 1.26; g.add(scarf); // жёлтый шарф
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.4), mat(0xe8bf98)); head.position.y = 1.47; g.add(head); // лицо
+  const cap = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.2, 0.44), mat(0x7a2430)); cap.position.y = 1.76; g.add(cap); // бордовая шапка
+  const armL = limb(0.16, 0.5, 0.18, mat(0x8e2f3f), -0.42, 1.2); // левая рука
+  const armR = limb(0.16, 0.5, 0.18, mat(0x8e2f3f), 0.42, 1.2); // правая рука
+  let phase = 0; // фаза бега
+  scene.add(g); // добавляем персонажа
+  return { id: 'voxel', group: g, mixer: null, update(dt, speed) { phase += dt * (6 + speed * 0.55); const s = Math.sin(phase); legL.rotation.x = s; legR.rotation.x = -s; armL.rotation.x = -s * 0.8; armR.rotation.x = s * 0.8; g.rotation.x = 0.06 + speed * 0.005; } }; // анимация бега
+} // конец создания воксела
+function createGlbPlayer(url, clipName, height) { // загружаем GLB-скин и нормализуем размер
+  const g = new THREE.Group(); scene.add(g); // группа скина в сцене
+  const obj = { id: clipName, group: g, mixer: null, ready: false, update(dt, speed) { if (this.mixer) this.mixer.update(dt); g.rotation.x = 0.06 + speed * 0.005; } }; // объект скина
+  new THREE.GLTFLoader().load(url, (gltf) => { // асинхронная загрузка модели
+    const model = gltf.scene; // корень модели
+    model.traverse((o) => { if (o.isMesh) o.frustumCulled = false; }); // отключаем отсечение по границам
+    const box = new THREE.Box3().setFromObject(model); const size = box.getSize(new THREE.Vector3()); // размер модели
+    const scale = height / size.y; model.scale.setScalar(scale); // масштаб под целевую высоту
+    model.position.set(-(box.min.x + box.max.x) / 2 * scale, -box.min.y * scale, -(box.min.z + box.max.z) / 2 * scale); // центровка на полосе
+    model.rotation.y = Math.PI; g.add(model); // разворачиваем лицом вперёд (-Z)
+    const clip = gltf.animations.find((c) => c.name === clipName) || gltf.animations[0]; // нужный клип анимации
+    if (clip) { obj.mixer = new THREE.AnimationMixer(model); obj.mixer.clipAction(clip).play(); } // запускаем клип
+    obj.ready = true; // модель готова
+  }, undefined, () => { // при ошибке загрузки (нет файла/сети) ставим простую фигурку вместо пустоты
+    const fallback = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.6, 0.4), new THREE.MeshStandardMaterial({ color: 0x8e2f3f })); fallback.position.y = 0.8; g.add(fallback); // видимый запасной персонаж
+  }); // конец загрузки
+  return obj; // возвращаем скин
+} // конец загрузчика скина
+let skinIdx = 0; // индекс текущего скина
+const players = [createVoxelPlayer(), createGlbPlayer('models/tracer.glb', 'Run', 1.7), createGlbPlayer('models/shadow_fiend.glb', 'Glide', 2.1)]; // три скина: воксел, Tracer, Shadow Fiend
+players[1].group.visible = false; players[2].group.visible = false; // на старте виден только воксел
+
+// ===================== 5. ПРЕПЯТСТВИЯ И МАКБУКИ =====================
+const obstacles = [], macs = []; // списки активных объектов
+const stripeTex = canvasTex(128, 64, (ctx, w, h) => { ctx.fillStyle = '#7a2430'; ctx.fillRect(0, 0, w, h); ctx.fillStyle = '#ffcf5c'; for (let k = -h; k < w + h; k += 32) { ctx.beginPath(); ctx.moveTo(k, h); ctx.lineTo(k + h, 0); ctx.lineTo(k + h + 14, 0); ctx.lineTo(k + 14, h); ctx.fill(); } }); // общая текстура диагональных полос
+function makeObstacle(kind, lane, z) { // создать текстурированное препятствие
+  const g = new THREE.Group(); // группа препятствия
+  const x = kind === 'wall' ? (lane === 0 ? -1.1 : 1.1) : LANES[lane]; // X-координата
+  if (kind === 'bug') { // низкий полосатый барьер
+    const s = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.85, 0.4), new THREE.MeshStandardMaterial({ map: stripeTex })); s.position.y = 0.425; g.add(s); // барьер с предупреждающей текстурой
+  } else if (kind === 'rack') { // серверная стойка
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.7, 3.1, 0.9), new THREE.MeshStandardMaterial({ map: facadeTex, color: 0x6b4a32 })); body.position.y = 1.55; g.add(body); // коричневый корпус с текстурой
+    for (let r = 0; r < 6; r++) { const led = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.05, 0.03), new THREE.MeshStandardMaterial({ color: 0x2a1c10, emissive: 0xffcf5c, emissiveIntensity: 1.3 })); led.position.set(-0.2, 0.5 + r * 0.42, 0.46); g.add(led); } // жёлтые диоды
+  } else { // стена слияния кода
+    const body = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.6, 0.5), new THREE.MeshStandardMaterial({ map: stripeTex })); body.position.y = 1.3; g.add(body); // бордово-жёлтая стена
+  }
+  g.position.set(x, 0, z); scene.add(g); // ставим на дорогу
+  obstacles.push({ kind, lane, z, x, w: kind === 'wall' ? 3.2 : 1.8, h: kind === 'bug' ? 0.85 : kind === 'rack' ? 3.1 : 2.6, d: kind === 'rack' ? 0.9 : 0.4, mesh: g }); // записываем параметры
+} // конец создания препятствия
+const metalTex = canvasTex(64, 64, (g, w, h) => { g.fillStyle = '#c8b8a8'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 2) { g.fillStyle = `rgba(90,60,40,${Math.random() * 0.18})`; g.fillRect(0, y, w, 1); } }); // текстура шлифованного металла
+function makeMac(lane, z, power) { // создать металлический макбук (серый или усиление)
+  const col = power ? POWERS[power].color : 0xb8a898; // тёплый серебристо-бронзовый или цвет буста
+  const bodyMat = new THREE.MeshStandardMaterial({ map: metalTex, color: col, metalness: 0.8, roughness: 0.3, emissive: col, emissiveIntensity: power ? 0.45 : 0.05 }); // материал корпуса
+  const g = new THREE.Group(); // группа макбука
+  g.add(new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.045, 0.44), bodyMat)); // клавиатурная база
+  const lid = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.42, 0.03), bodyMat); lid.position.set(0, 0.22, -0.2); g.add(lid); // крышка
+  const scr = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.34, 0.01), new THREE.MeshStandardMaterial({ color: 0x2a1c14, emissive: power ? col : 0xffe6b3, emissiveIntensity: 0.9 })); scr.position.set(0, 0.22, -0.18); g.add(scr); // светящийся экран
+  g.scale.setScalar(power ? 1.25 : 1); // усиления чуть крупнее
+  const x = LANES[lane]; g.position.set(x, 0.9, z); scene.add(g); // позиция
+  macs.push({ lane, z, x, power, mesh: g, phase: Math.random() * 6.28 }); // сохраняем
+} // конец создания макбука
+function placeMacLine(lane, z, count, gap) { for (let i = 0; i < count; i++) makeMac(lane, z - i * gap, null); } // цепочка серых макбуков
+
+// ===================== 6. СОСТОЯНИЕ ИГРЫ И ГЕНЕРАЦИЯ =====================
+let state = 'title', laneIdx = 1, px = 0, py = 0, vy = 0, grounded = true, speed = SPEED_START, pz = 0, dist = 0, macsGot = 0, score = 0; // параметры забега
+let powSpeed = 0, powMagnet = 0, powGhost = 0, hasShield = false, nextZ = -30, chunkN = 0, time = 0; // усиления и генератор
+let best = +(localStorage.getItem('vr_best') || 0); // рекорд в localStorage
+$('best').textContent = best; // показываем рекорд в HUD
+
+function showMenu() { // рисует экран меню или паузы или поражения
+  const cur = SKINS[skinIdx]; // текущий скин
+  if (state === 'title') $('panel').innerHTML = `<div class="cmt">// новогодний вайб-кодинг</div><h1>VIBE <span>RUNNER</span></h1>
+    <pre class="code"><span class="kw">const</span> runner = <span class="kw">new</span> <span class="fn">VibeRunner</span>();
+runner.<span class="fn">collect</span>(<span class="str">'macbooks'</span>); <span class="cmt">// собирай макбуки, избегай багов</span></pre>
+    <div><span class="kw">if</span> (key === <span class="str">'Space'</span>) <span class="fn">game.start</span>()</div>
+    <button class="play" onclick="startRun()">▶ Играть</button>
+    <div style="margin-top:14px">рекорд: <span class="num">${best}</span></div>
+    <div><span class="cmt">// скин: </span><span class="str">'${cur}'</span><span class="cmt"> — жми S, чтобы сменить (все открыты)</span></div>`; // меню
+  else if (state === 'paused') $('panel').innerHTML = `<h1>ПАУЗА</h1><div>ESC — продолжить · R — заново</div>`; // пауза
+  else $('panel').innerHTML = `<h1>GAME OVER</h1>score = <span class="num">${score}</span> · macbooks = <span style="color:#ffd76b">${macsGot}</span><br>distance = ${Math.floor(dist)}м<br><br>SPACE — заново · T — в меню`; // поражение
+  $('screen').classList.remove('hidden'); // показываем экран
+  $('intro').style.display = 'none'; // прячем подсказку управления вне забега
+} // конец отрисовки меню
+function startRun() { // начать новый забег
+  state = 'playing'; // включаем игру
+  $('intro').style.display = 'block'; // показываем подсказку в забеге
+  for (const o of obstacles) disposeMesh(o.mesh); obstacles.length = 0; // чистим препятствия с освобождением памяти
+  for (const m of macs) disposeMesh(m.mesh); macs.length = 0; // чистим макбуки с освобождением памяти
+  laneIdx = 1; px = 0; py = 0; vy = 0; grounded = true; speed = SPEED_START; pz = 0; dist = 0; macsGot = 0; score = 0; // сброс забега
+  powSpeed = powMagnet = powGhost = 0; hasShield = false; nextZ = -30; chunkN = 0; time = 0; // сброс бустов
+  clearTimeout(activatePower.timer); $('banner').classList.remove('show'); $('chips').innerHTML = ''; // сбрасываем старый баннер и плашки
+  $('screen').classList.add('hidden'); // прячем меню
+} // конец старта
+function endRun() { // конец забега
+  state = 'gameover'; // состояние проигрыша
+  powSpeed = powMagnet = powGhost = 0; hasShield = false; $('chips').innerHTML = ''; // убираем активные усиления после смерти
+  if (score > best) { best = score; localStorage.setItem('vr_best', best); $('best').textContent = best; } // новый рекорд
+  showMenu(); // показываем экран поражения
+} // конец game over
+function showBanner(title, desc, cssColor) { // общий показ верхнего баннера на 3 секунды
+  $('bannerTitle').textContent = title; // заголовок баннера
+  $('bannerTitle').style.color = cssColor; // цвет заголовка
+  $('bannerSub').textContent = desc; // описание события
+  $('banner').style.borderColor = cssColor; // цвет рамки
+  $('banner').classList.add('show'); // показать баннер
+  clearTimeout(activatePower.timer); // отменяем старый таймер скрытия
+  activatePower.timer = setTimeout(() => $('banner').classList.remove('show'), 3000); // скрыть через 3 секунды
+} // конец общего баннера
+function activatePower(kind) { // активировать усиление
+  const p = POWERS[kind]; // параметры усиления
+  if (kind === 'speed') powSpeed = p.time; // разгон
+  if (kind === 'magnet') powMagnet = p.time; // магнит
+  if (kind === 'ghost') powGhost = p.time; // призрак
+  if (kind === 'shield') hasShield = true; // щит включается только при подборе
+  showBanner(`powerup.activate('${p.name}')`, p.desc, p.css); // показываем баннер подбора
+} // конец активации
+function disposeMesh(obj) { // удаляет объект из сцены и освобождает видеопамять
+  scene.remove(obj); // убираем объект из сцены
+  obj.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); if (o.material.dispose) o.material.dispose(); } }); // чистим геометрию и материалы
+} // конец очистки памяти
+function generate() { // генерация препятствий впереди
+  while (nextZ > pz - 110) { // заполняем дистанцию до -110 м
+    const safe = Math.floor(Math.random() * 3), others = [0, 1, 2].filter((l) => l !== safe); // безопасная и чужие полосы
+    chunkN++; // номер пачки
+    const roll = Math.random(); // случайный паттерн
+    if (chunkN <= 2) placeMacLine(safe, nextZ, 6, 2.2); // учебные линии макбуков
+    else if (roll < 0.28) { for (let l = 0; l < 3; l++) makeObstacle('bug', l, nextZ); placeMacLine(safe, nextZ - 2.5, 4, 2.2); } // барьеры на всех полосах
+    else if (roll < 0.5) { makeObstacle('wall', safe === 0 ? 1 : 0, nextZ); placeMacLine(safe, nextZ, 5, 2.4); } // стена на двух полосах
+    else { for (const l of others) if (Math.random() < 0.8) makeObstacle('rack', l, nextZ); placeMacLine(safe, nextZ, 5, 2.4); } // серверные стойки
+    if (chunkN > 3 && Math.random() < 0.18) makeMac(safe, nextZ - 4.5, Object.keys(POWERS)[Math.floor(Math.random() * 4)]); // усиление на безопасной полосе
+    nextZ -= 15 + Math.random() * 6; // следующая пачка дальше
+  }
+} // конец генерации
+
+// ===================== 7. КЛАВИАТУРА =====================
+addEventListener('keydown', (e) => { // обработчик нажатий клавиш
+  if (e.repeat) return; // игнорируем зажатие
+  if (state === 'title' && e.code === 'KeyS') { // смена скина на титульном экране
+    players[skinIdx].group.visible = false; // прячем старый скин
+    skinIdx = (skinIdx + 1) % SKINS.length; // следующий скин
+    players[skinIdx].group.visible = true; // показываем новый скин
+    showMenu(); // обновляем меню
+  } else if (e.code === 'Space' || e.code === 'Enter') { // пробел / Enter
+    if (state !== 'playing') startRun(); // начать игру
+    else if (grounded) { grounded = false; vy = JUMP_V; } // прыжок
+  } else if (e.code === 'KeyA' || e.code === 'ArrowLeft') { if (state === 'playing') laneIdx = Math.max(0, laneIdx - 1); } // влево
+  else if (e.code === 'KeyD' || e.code === 'ArrowRight') { if (state === 'playing') laneIdx = Math.min(2, laneIdx + 1); } // вправо
+  else if (e.code === 'Escape') { if (state === 'playing') { state = 'paused'; showMenu(); } else if (state === 'paused') { state = 'playing'; $('screen').classList.add('hidden'); } } // пауза
+  else if (e.code === 'KeyR' && state !== 'title') startRun(); // рестарт
+  else if (e.code === 'KeyT' && state === 'gameover') { state = 'title'; showMenu(); } // в меню
+}); // конец обработчика клавиатуры
+
+// ===================== 8. ГЛАВНЫЙ ЦИКЛ =====================
+let last = performance.now(); // время последнего кадра
+function loop(now) { // кадр игры
+  requestAnimationFrame(loop); // следующий кадр
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; // длительность кадра
+  if (state === 'playing') { // игровая логика
+    time += dt; // время забега
+    speed = Math.min(SPEED_MAX, speed + SPEED_RAMP * dt); // разгон скорости
+    powSpeed = Math.max(0, powSpeed - dt); powMagnet = Math.max(0, powMagnet - dt); powGhost = Math.max(0, powGhost - dt); // таймеры бустов
+    const spd = speed * (powSpeed > 0 ? 1.35 : 1); // итоговая скорость
+    pz -= spd * dt; dist += spd * dt; // движение по дороге
+    px += (LANES[laneIdx] - px) * (1 - Math.exp(-12 * dt)); // плавный съезд в полосу
+    if (!grounded) { vy -= GRAVITY * dt; py += vy * dt; if (py <= 0) { py = 0; vy = 0; grounded = true; } } // прыжок
+    generate(); // генерация чанков
+    for (let i = obstacles.length - 1; i >= 0; i--) { // цикл по препятствиям
+      const o = obstacles[i]; // текущее препятствие
+      if (o.z > pz + 12) { disposeMesh(o.mesh); obstacles.splice(i, 1); continue; } // удаляем пройденные
+      if (Math.abs(o.z - pz) < (o.d + 0.7) / 2 && Math.abs(o.x - px) < (o.w + 0.68) / 2 && py <= o.h - 0.08) { // проверка удара
+        if (powGhost > 0) { disposeMesh(o.mesh); obstacles.splice(i, 1); } // призрак ломает препятствие
+        else if (hasShield) { // щит поглощает ОДИН удар
+          hasShield = false; // расходуем заряд щита (без повторной активации!)
+          for (let j = obstacles.length - 1; j >= 0; j--) { if (Math.abs(obstacles[j].z - pz) < 3) { disposeMesh(obstacles[j].mesh); obstacles.splice(j, 1); } } // ломаем всё рядом, чтобы не умереть об соседний барьер в том же кадре
+          showBanner('shield.absorb()', 'удар поглощён · щит израсходован', POWERS.shield.css); // только баннер, щит НЕ включаем заново
+          break; // выходим из цикла после срабатывания щита
+        } else { endRun(); break; } // проигрыш и выход из цикла
+      }
+    }
+    for (let i = macs.length - 1; i >= 0; i--) { // цикл по макбукам
+      const m = macs[i]; // текущий макбук
+      if (m.z > pz + 10) { disposeMesh(m.mesh); macs.splice(i, 1); continue; } // удаляем позади
+      m.phase += dt * 2.2; // фаза покачивания
+      if (powMagnet > 0 && -9 < pz - m.z && pz - m.z < 0) m.x += (px - m.x) * Math.min(1, dt * 8); // магнит притягивает
+      m.mesh.position.set(m.x, (m.power ? 1.0 : 0.85) + Math.sin(m.phase) * 0.12, m.z); // позиция макбука
+      m.mesh.rotation.y += dt * 2; // вращение макбука
+      if (Math.abs(m.z - pz) < 1.0 && Math.abs(m.x - px) < (powMagnet > 0 ? 1.6 : 0.95) && py < 1.7) { // подбор макбука
+        if (m.power) activatePower(m.power); else { macsGot++; score += MAC_SCORE; } // буст или очки
+        disposeMesh(m.mesh); macs.splice(i, 1); // удаляем макбук и чистим память
+      }
+    }
+    score = Math.max(score, Math.floor(dist) + macsGot * MAC_SCORE); // итоговый счёт
+    const chips = []; // список плашек усилений
+    if (powSpeed > 0) chips.push(`<div class="chip" style="border-color:#ffc832"><span class="dot" style="background:#ffc832"></span>разгон ${powSpeed.toFixed(1)}с</div>`); // разгон
+    if (powMagnet > 0) chips.push(`<div class="chip" style="border-color:#c94f6d"><span class="dot" style="background:#c94f6d"></span>магнит ${powMagnet.toFixed(1)}с</div>`); // магнит
+    if (powGhost > 0) chips.push(`<div class="chip" style="border-color:#a8b83c"><span class="dot" style="background:#a8b83c"></span>призрак ${powGhost.toFixed(1)}с</div>`); // призрак
+    if (hasShield) chips.push(`<div class="chip" style="border-color:#ffe6a3"><span class="dot" style="background:#ffe6a3"></span>щит</div>`); // щит
+    $('chips').innerHTML = chips.join(''); // выводим плашки
+    $('score').textContent = score; $('gold').textContent = macsGot; // обновляем счёт
+  }
+  ground.position.z = road.position.z = rails[0].position.z = rails[1].position.z = pz - 150; moon.position.z = pz - 230; stars.position.z = pz; // мир следует за игроком
+  for (const b of buildings) { const span = b.scale.y > 7 ? 528 : 384; while (b.position.z > pz + 24) b.position.z -= span; while (b.position.z < pz - span + 24) b.position.z += span; } // переработка домов
+  for (const t of trees) { while (t.position.z > pz + 12) t.position.z -= 480; while (t.position.z < pz - 468) t.position.z += 480; } // переработка ёлок
+  for (const a of arches) { while (a.position.z > pz + 8) a.position.z -= 260; while (a.position.z < pz - 252) a.position.z += 260; } // переработка арок
+  const p = players[skinIdx]; // активный скин
+  p.group.position.set(px, py, pz); // позиция персонажа
+  p.update(dt, speed); // анимация персонажа
+  camera.position.set(px * 0.55, 3.2 + py * 0.35, pz + 7.2); // камера позади
+  camera.lookAt(px * 0.8, 1.3 + py * 0.5, pz - 7); // камера смотрит вперёд
+  renderer.render(scene, camera); // рисуем 3D-кадр
+} // конец кадра
+showMenu(); // показываем стартовое меню
+requestAnimationFrame(loop); // запускаем цикл
+</script> <!-- конец игрового скрипта -->
+</body> <!-- конец тела страницы -->
+</html> <!-- конец HTML-документа -->

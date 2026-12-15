@@ -35,6 +35,7 @@ pre.code { background: #2a1218; border: 1px solid #6b3a30; border-radius: 10px; 
 <body> <!-- видимая часть страницы -->
 <div id="hud"><span class="kw">score</span> = <span class="num" id="score">0</span><br><span style="color:#ffdf7e">macbooks</span> = <span style="color:#ffd76b" id="gold">0</span><br><span class="cmt">// best: </span><span class="num" id="best">0</span></div> <!-- живой счёт: значения меняет JS по id -->
 <div id="chips"></div> <!-- сюда JS выводит плашки активных усилений с оставшимся временем -->
+<div id="weather" style="position:absolute;top:14px;right:16px;padding:8px 12px;background:rgba(20,12,20,.7);border:1px solid #555;border-radius:10px;color:#f5e6d0;font-size:13px"></div> <!-- индикатор текущей случайной погоды -->
 <div id="banner"><div id="bannerTitle"></div><div class="sub" id="bannerSub"></div></div> <!-- верхний баннер подбора усиления или срабатывания щита -->
 <div id="intro"><div class="bar">controls.js — выполни каждую строку</div><pre><span class="kw">if</span> (key === <span class="str">'a'</span>) <span class="fn">player.moveLeft</span>() <span class="cmt">// влево</span>
 <span class="kw">if</span> (key === <span class="str">'d'</span>) <span class="fn">player.moveRight</span>() <span class="cmt">// вправо</span>
@@ -57,6 +58,12 @@ const POWERS = { // единая таблица усилений: новые б�
   ghost:  { name: 'призрак', color: 0xa8b83c, css: '#a8b83c', desc: 'неуязвимость · 5 сек',  time: 5 }, // временная неуязвимость на 5 секунд
 }; // конец таблицы усилений
 const $ = (id) => document.getElementById(id); // короткое имя $ сокращает поиск DOM-элементов по id
+const WEATHERS = [ // таблица погод и палитр: небо, туман, свет и тип осадков
+  { name: 'дождь',      sky: 0x0d1b3a, fog: 0x1b3a6b, hemiSky: 0x9fc5ff, hemiGnd: 0x16263f, sun: 0x8ab8ff, part: 0x9cd4ff, kind: 'rain', speed: 30, size: 0.34, accent: '#67e8f9' }, // синий ливень
+  { name: 'оранжевый',  sky: 0x2b1620, fog: 0x4a2c2a, hemiSky: 0xffe0b3, hemiGnd: 0x5a2e22, sun: 0xffd27a, part: 0xfff0d4, kind: 'snow', speed: 2.6, size: 0.20, accent: '#ffcf5c' }, // тёплая оранжево-бордовая метель
+  { name: 'киберпанк',  sky: 0x140a24, fog: 0x2a1245, hemiSky: 0xe0a3ff, hemiGnd: 0x2a0f3d, sun: 0xc084fc, part: 0xf5c2ff, kind: 'neon', speed: 12, size: 0.28, accent: '#e879f9' }, // фиолетово-неоновый дождь
+  { name: 'зелёное',    sky: 0x0f2418, fog: 0x1d4028, hemiSky: 0xa7f3c0, hemiGnd: 0x1c3320, sun: 0xbbf7d0, part: 0x9df5b8, kind: 'leaf', speed: 1.8, size: 0.22, accent: '#4ade80' }, // зелёная дымка и споры
+]; // конец таблицы погод
 
 // ===================== 2. СЦЕНА, КАМЕРА, СВЕТ =====================
 const scene = new THREE.Scene(); // сцена хранит все 3D-объекты, которые рендерятся в кадре
@@ -67,7 +74,8 @@ const renderer = new THREE.WebGLRenderer({ antialias: true }); // WebGL-конт
 renderer.outputEncoding = THREE.sRGBEncoding; // переводит цвета текстур из sRGB в линейное пространство, чтобы освещение выглядело естественно
 renderer.setSize(innerWidth, innerHeight); // растягиваем холст на всё окно браузера
 document.body.appendChild(renderer.domElement); // вставляем созданный canvas в DOM
-scene.add(new THREE.HemisphereLight(0xffe0b3, 0x5a2e22, 0.85)); // полусферический свет: тёплое небо сверху и коричневый отблеск земли снизу (мягкие тени)
+const hemi = new THREE.HemisphereLight(0xffe0b3, 0x5a2e22, 0.85); // полусферический свет: тёплое небо сверху и коричневый отблеск земли снизу (мягкие тени)
+scene.add(hemi); // добавляем полусферический свет в сцену
 const sun = new THREE.DirectionalLight(0xffd27a, 1.45); // направленный свет луны даёт объём и блики на металле
 sun.position.set(-6, 14, 6); // свет идёт сверху-слева-сзади
 scene.add(sun); // добавляем источник света в сцену
@@ -124,6 +132,19 @@ for (let i = 0; i < 400; i++) { starPos[i*3] = (Math.random()-0.5)*500; starPos[
 starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3)); // передаём координаты на видеокарту
 const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffe6b3, size: 1.6, sizeAttenuation: false })); // Points рисует все звёзды одним вызовом
 scene.add(stars); // добавляем звёздное небо
+// Система осадков: один буфер на 900 частиц вокруг игрока; текстура и скорость меняются под выбранную погоду
+const P_COUNT = 900; // количество капель/снежинок/спор
+const partGeo = new THREE.BufferGeometry(); // геометрия осадков
+const partPos = new Float32Array(P_COUNT * 3); // координаты каждой частицы (x, y, z)
+const partSpeed = new Float32Array(P_COUNT); // индивидуальная скорость падения частицы
+for (let i = 0; i < P_COUNT; i++) { partPos[i*3] = (Math.random()-0.5)*36; partPos[i*3+1] = Math.random()*20; partPos[i*3+2] = (Math.random()-0.5)*60; partSpeed[i] = 0.7 + Math.random()*0.6; } // равномерно заполняем коробку вокруг игрока
+partGeo.setAttribute('position', new THREE.BufferAttribute(partPos, 3)); // загружаем координаты на GPU
+const partTexStreak = canvasTex(16, 32, (g) => { const grad = g.createLinearGradient(0, 0, 0, 32); grad.addColorStop(0, 'rgba(255,255,255,0)'); grad.addColorStop(0.25, 'rgba(255,255,255,1)'); grad.addColorStop(0.85, 'rgba(255,255,255,1)'); grad.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = grad; g.fillRect(5, 0, 6, 32); }); // заметная вертикальная полоса для дождя и неона
+const partTexDot = canvasTex(16, 16, (g) => { const grad = g.createRadialGradient(8, 8, 1, 8, 8, 8); grad.addColorStop(0, 'rgba(255,255,255,1)'); grad.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = grad; g.fillRect(0, 0, 16, 16); }); // мягкий кружок для снега и спор
+const partMat = new THREE.PointsMaterial({ map: partTexStreak, color: 0x7cc4ff, size: 0.12, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending }); // additive-свечение: осадки не темнят сцену
+const weatherParts = new THREE.Points(partGeo, partMat); // объект осадков
+weatherParts.frustumCulled = false; // частицы всегда вокруг камеры — не отсекаем
+scene.add(weatherParts); // добавляем осадки в сцену
 const buildings = []; const houseColors = [0x7a2e35, 0x8a5a36, 0xb8862e, 0x6b2a2e]; // бордово-коричнево-охристая гамма фасадов
 const boxGeo = new THREE.BoxGeometry(1, 1, 1); boxGeo.translate(0, 0.5, 0); // общая геометрия куба: смещение +0.5 ставит опору на y=0, поэтому scale.y равен высоте дома
 for (const side of [-1, 1]) for (let i = 0; i < 24; i++) { // два ряда по 24 дома вдоль улицы
@@ -189,19 +210,34 @@ players[1].group.visible = false; players[2].group.visible = false; // скры�
 // чтобы каждый кадр не пересчитывать габариты по вершинам геометрии.
 const obstacles = [], macs = []; // активные препятствия и макбуки текущего забега
 const stripeTex = canvasTex(128, 64, (ctx, w, h) => { ctx.fillStyle = '#7a2430'; ctx.fillRect(0, 0, w, h); ctx.fillStyle = '#ffcf5c'; for (let k = -h; k < w + h; k += 32) { ctx.beginPath(); ctx.moveTo(k, h); ctx.lineTo(k + h, 0); ctx.lineTo(k + h + 14, 0); ctx.lineTo(k + 14, h); ctx.fill(); } }); // общая текстура диагональных полос (создаётся один раз на всю игру)
-function makeObstacle(kind, lane, z) { // создать препятствие типа bug / rack / wall на полосе lane и глубине z
+const serverTex = canvasTex(128, 256, (g, w, h) => { // процедурная текстура серверного шкафа: панели, диски, вентиляция
+  g.fillStyle = '#1d2026'; g.fillRect(0, 0, w, h); // тёмный графитовый корпус
+  g.strokeStyle = '#3a3f4a'; g.lineWidth = 4; g.strokeRect(3, 3, w - 6, h - 6); // металлическая рама
+  for (let y = 14; y < 236; y += 18) { // ряды серверных лезвий (блейдов)
+    g.fillStyle = '#2b303b'; g.fillRect(10, y, w - 20, 14); // панель сервера
+    g.fillStyle = '#14171d'; for (let vx = 16; vx < 80; vx += 6) g.fillRect(vx, y + 3, 3, 8); // вентиляционные щели
+    g.fillStyle = Math.random() < 0.7 ? '#ffcf5c' : '#ff5b5b'; g.fillRect(96, y + 4, 5, 5); // жёлтый или красный диод на каждом сервере
+  }
+  g.fillStyle = '#ffcf5c'; g.fillRect(36, 240, 56, 10); // жёлтая табличка предупреждения внизу
+}); // конец текстуры сервера
+function makeObstacle(kind, lane, z) { // создать препятствие: низкий барьер (bug) или серверный шкаф (rack / server)
   const g = new THREE.Group(); // группа мешей препятствия
-  const x = kind === 'wall' ? (lane === 0 ? -1.1 : 1.1) : LANES[lane]; // стена шириной 3.2 м закрывает сразу две полосы: центр между ними (-1.1 или +1.1)
+  const isWide = kind === 'server'; // большой двойной серверный шкаф перекрывает две полосы
+  const x = isWide ? (lane === 0 ? -1.1 : 1.1) : LANES[lane]; // центр двойного шкафа — между двумя полосами
+  let ledMat = null; // материал диодов этого шкафа (для мигания)
   if (kind === 'bug') { // низкий полосатый барьер: его можно перепрыгнуть
     const s = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.85, 0.4), new THREE.MeshStandardMaterial({ map: stripeTex })); s.position.y = 0.425; g.add(s); // центр поднят на половину высоты, чтобы барьер стоял на земле
-  } else if (kind === 'rack') { // высокая серверная стойка: перепрыгнуть нельзя, нужно сменить полосу
-    const body = new THREE.Mesh(new THREE.BoxGeometry(1.7, 3.1, 0.9), new THREE.MeshStandardMaterial({ map: facadeTex, color: 0x6b4a32 })); body.position.y = 1.55; g.add(body); // коричневый корпус 3.1 м
-    for (let r = 0; r < 6; r++) { const led = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.05, 0.03), new THREE.MeshStandardMaterial({ color: 0x2a1c10, emissive: 0xffcf5c, emissiveIntensity: 1.3 })); led.position.set(-0.2, 0.5 + r * 0.42, 0.46); g.add(led); } // 6 жёлтых диодов на передней грани
-  } else { // стена слияния кода: занимает две полосы, оставляя одну свободную
-    const body = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.6, 0.5), new THREE.MeshStandardMaterial({ map: stripeTex })); body.position.y = 1.3; g.add(body); // бордово-жёлтая стена
+  } else if (kind === 'rack') { // одиночный серверный шкаф: перепрыгнуть нельзя, нужно сменить полосу
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.7, 3.1, 0.9), new THREE.MeshStandardMaterial({ map: serverTex, color: 0xb8c0cc, metalness: 0.5, roughness: 0.5 })); body.position.y = 1.55; g.add(body); // корпус с серверной текстурой
+    ledMat = new THREE.MeshStandardMaterial({ color: 0x1c1410, emissive: 0xff5b5b, emissiveIntensity: 1.6 }); // красный аварийный маячок сверху
+    const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), ledMat); beacon.position.set(0.6, 3.18, 0); g.add(beacon); // маячок на крыше шкафа
+  } else { // большой двойной серверный блок вместо стены: закрывает две полосы
+    const body = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.9, 0.95), new THREE.MeshStandardMaterial({ map: serverTex, color: 0xa8b0bc, metalness: 0.55, roughness: 0.45 })); body.position.y = 1.45; g.add(body); // широкий серверный массив
+    ledMat = new THREE.MeshStandardMaterial({ color: 0x1c1410, emissive: 0xffcf5c, emissiveIntensity: 1.6 }); // жёлтая сигнальная полоса сверху
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.08, 0.06), ledMat); strip.position.set(0, 2.96, 0.46); g.add(strip); // светящаяся полоса наверху блока
   }
   g.position.set(x, 0, z); scene.add(g); // размещаем препятствие на дороге
-  obstacles.push({ kind, lane, z, x, w: kind === 'wall' ? 3.2 : 1.8, h: kind === 'bug' ? 0.85 : kind === 'rack' ? 3.1 : 2.6, d: kind === 'rack' ? 0.9 : 0.4, mesh: g }); // сохраняем габариты хитбокса для быстрой проверки AABB
+  obstacles.push({ kind, lane, z, x, w: isWide ? 3.2 : 1.8, h: kind === 'bug' ? 0.85 : isWide ? 2.9 : 3.1, d: isWide || kind === 'rack' ? 0.9 : 0.4, mesh: g, ledMat, seed: Math.random() * 6.28 }); // сохраняем габариты хитбокса и материал маячка
 } // конец создания препятствия
 const metalTex = canvasTex(64, 64, (g, w, h) => { g.fillStyle = '#c8b8a8'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 2) { g.fillStyle = `rgba(90,60,40,${Math.random() * 0.18})`; g.fillRect(0, y, w, 1); } }); // тонкие горизонтальные полосы = шлифованный металл
 function makeMac(lane, z, power) { // создать макбук: power = null (обычный) или ключ из POWERS
@@ -224,6 +260,28 @@ let state = 'title', laneIdx = 1, px = 0, py = 0, vy = 0, grounded = true, speed
 let powSpeed = 0, powMagnet = 0, powGhost = 0, hasShield = false, nextZ = -30, chunkN = 0, time = 0; // остатки времени бустов, флаг щита и курсор генератора nextZ
 let best = +(localStorage.getItem('vr_best') || 0); // читаем рекорд из памяти браузера; унарный + превращает строку в число
 $('best').textContent = best; // сразу выводим рекорд в панель счёта
+let weatherIdx = 1, nextWeatherT = 20; // текущая погода (индекс в WEATHERS) и время следующей случайной смены
+const wTarget = { sky: new THREE.Color(), fog: new THREE.Color(), hemiSky: new THREE.Color(), hemiGnd: new THREE.Color(), sun: new THREE.Color(), part: new THREE.Color() }; // целевые цвета для плавного перехода
+function applyWeather(idx, instant = false) { // переключает погоду и палитру (instant=true — мгновенно, иначе плавный переход)
+  weatherIdx = ((idx % WEATHERS.length) + WEATHERS.length) % WEATHERS.length; // нормализуем индекс в диапазон 0..3
+  const w = WEATHERS[weatherIdx]; // выбранная погода
+  wTarget.sky.setHex(w.sky); wTarget.fog.setHex(w.fog); // целевые цвета неба и тумана
+  wTarget.hemiSky.setHex(w.hemiSky); wTarget.hemiGnd.setHex(w.hemiGnd); wTarget.sun.setHex(w.sun); // целевые цвета освещения
+  wTarget.part.setHex(w.part); // целевой цвет осадков
+  partMat.map = w.kind === 'snow' || w.kind === 'leaf' ? partTexDot : partTexStreak; // круглые хлопья для снега/спор, полосы для дождя/неона
+  partMat.size = w.size; // размер частицы под тип осадков
+  partMat.needsUpdate = true; // пересобираем материал при смене текстуры
+  $('weather').textContent = `// погода: ${w.name} [C]`; // обновляем подпись в углу экрана
+  $('weather').style.borderColor = w.accent; // рамка индикатора в цвет погоды
+  document.documentElement.style.setProperty('--accent', w.accent); // акцентный цвет интерфейса
+  if (instant) { scene.background.copy(wTarget.sky); scene.fog.color.copy(wTarget.fog); hemi.color.copy(wTarget.hemiSky); hemi.groundColor.copy(wTarget.hemiGnd); sun.color.copy(wTarget.sun); partMat.color.copy(wTarget.part); } // при старте ставим цвета сразу, без затемнения
+} // конец переключения погоды
+function randomWeather() { // выбирает случайную ДРУГУЮ погоду и планирует следующую смену через 25–35 секунд
+  let next = Math.floor(Math.random() * (WEATHERS.length - 1)); // выбираем из N-1 вариантов
+  if (next >= weatherIdx) next++; // пропускаем текущую погоду — погода всегда реально меняется
+  applyWeather(next); // плавно переходим к новой погоде
+  nextWeatherT = time + 25 + Math.random() * 10; // следующая случайная смена через 25–35 секунд
+} // конец случайной погоды
 
 function showMenu() { // перерисовывает HTML-меню под текущее состояние ('title', 'paused' или 'gameover')
   const cur = SKINS[skinIdx]; // имя выбранного скина для вывода
@@ -246,6 +304,9 @@ function startRun() { // полный сброс и запуск нового з
   for (const m of macs) disposeMesh(m.mesh); macs.length = 0; // уничтожаем старые макбуки
   laneIdx = 1; px = 0; py = 0; vy = 0; grounded = true; speed = SPEED_START; pz = 0; dist = 0; macsGot = 0; score = 0; // сброс позиции, скорости, прыжка и счёта
   powSpeed = powMagnet = powGhost = 0; hasShield = false; nextZ = -30; chunkN = 0; time = 0; // сброс усилений и генератора (первая пачка появится на -30 м)
+  weatherIdx = Math.floor(Math.random() * WEATHERS.length); // случайная стартовая погода на новый забег
+  applyWeather(weatherIdx, true); // применяем её сразу, чтобы не было тёмного экрана
+  nextWeatherT = 25 + Math.random() * 10; // дальше погода будет меняться сама каждые 25–35 секунд
   clearTimeout(activatePower.timer); $('banner').classList.remove('show'); $('chips').innerHTML = ''; // убираем баннер и плашки прошлой попытки
   $('screen').classList.add('hidden'); // скрываем меню — игрок видит дорогу
 } // конец старта
@@ -285,7 +346,7 @@ function generate() { // генератор «бесконечной» доро�
     const roll = Math.random(); // единое случайное число 0..1 определяет вес паттерна
     if (chunkN <= 2) placeMacLine(safe, nextZ, 6, 2.2); // первые 2 пачки — обучение: только макбуки, никаких препятствий
     else if (roll < 0.28) { for (let l = 0; l < 3; l++) makeObstacle('bug', l, nextZ); placeMacLine(safe, nextZ - 2.5, 4, 2.2); } // 28%: барьеры на всех полосах — прыгаем
-    else if (roll < 0.5) { makeObstacle('wall', safe === 0 ? 1 : 0, nextZ); placeMacLine(safe, nextZ, 5, 2.4); } // 22%: стена перекрывает две полосы — уходим на safe
+    else if (roll < 0.5) { makeObstacle('server', safe === 0 ? 1 : 0, nextZ); placeMacLine(safe, nextZ, 5, 2.4); } // 22%: двойной серверный блок перекрывает две полосы — уходим на safe
     else { for (const l of others) if (Math.random() < 0.8) makeObstacle('rack', l, nextZ); placeMacLine(safe, nextZ, 5, 2.4); } // 50%: стойки на чужих полосах (у каждой 80% шанс)
     if (chunkN > 3 && Math.random() < 0.18) makeMac(safe, nextZ - 4.5, Object.keys(POWERS)[Math.floor(Math.random() * 4)]); // 18% пачек после обучения дают случайное усиление на безопасной полосе
     nextZ -= 15 + Math.random() * 6; // отодвигаем курсор генерации на 15..21 м вперёд
@@ -312,6 +373,7 @@ addEventListener('keydown', (e) => { // единый обработчик кла
   else if (e.code === 'KeyT' && state === 'gameover') { state = 'title'; showMenu(); } // возврат в главное меню
 }); // конец обработчика клавиатуры
 addEventListener('keyup', (e) => { if (e.code === 'Space') spaceHeld = false; }); // при отпускании пробела серия прыжков прекращается
+addEventListener('keydown', (e) => { if (e.code === 'KeyC' && !e.repeat) randomWeather(); }); // клавиша C мгновенно выбирает случайную другую погоду
 addEventListener('blur', () => { spaceHeld = false; }); // если окно потеряло фокус (Alt+Tab), сбрасываем зажатие, чтобы прыжки не шли сами
 
 // ===================== 8. ГЛАВНЫЙ ЦИКЛ =====================
@@ -329,10 +391,12 @@ function loop(now) { // now передаёт браузерный таймер r
     px += (LANES[laneIdx] - px) * (1 - Math.exp(-12 * dt)); // экспоненциальное сглаживание (damp): скорость съезда не зависит от FPS — на 30 и 120 Гц траектория одинаковая
     if (!grounded) { vy -= GRAVITY * dt; py += vy * dt; if (py <= 0) { py = 0; vy = 0; grounded = true; } } // интеграция гравитации: vy уменьшается каждый кадр, py поднимается по параболе и приземляется на 0
     if (grounded && spaceHeld) { grounded = false; vy = JUMP_V; } // пока пробел зажат, персонаж сразу прыгает снова после каждого приземления
+    if (time >= nextWeatherT) randomWeather(); // таймер случайной смены погоды: каждые 25–35 секунд выбирается новая палитра
     generate(); // догенерируем дорогу впереди
     // Обратный цикл (с конца к началу): при удалении элемента через splice индексы ещё не проверенных элементов не сдвигаются
     for (let i = obstacles.length - 1; i >= 0; i--) { // обход препятствий
       const o = obstacles[i]; // текущее препятствие
+      if (o.ledMat) o.ledMat.emissiveIntensity = 1.2 + Math.max(0, Math.sin(time * 5 + o.seed)) * 1.2; // мигание аварийных диодов серверного шкафа
       if (o.z > pz + 12) { disposeMesh(o.mesh); obstacles.splice(i, 1); continue; } // если препятствие осталось на 12 м позади камеры — удаляем его насовсем
       if (Math.abs(o.z - pz) < (o.d + 0.7) / 2 && Math.abs(o.x - px) < (o.w + 0.68) / 2 && py <= o.h - 0.08) { // столкновение AABB по трём осям: по Z, по X и по высоте прыжка
         if (powGhost > 0) { disposeMesh(o.mesh); obstacles.splice(i, 1); } // призрак просто проходит сквозь препятствие, удаляя его
@@ -366,6 +430,20 @@ function loop(now) { // now передаёт браузерный таймер r
     $('score').textContent = score; $('gold').textContent = macsGot; // обновляем счётчик очков и макбуков
   }
   // Переработка мира (recycling) работает и в меню: объекты не создаются заново, а переносятся по модулю длины кольца
+  const wCur = WEATHERS[weatherIdx]; // параметры текущей погоды
+  const wLerp = 1 - Math.exp(-1.6 * dt); // плавный переход палитры за ~1.5 секунды без скачка яркости
+  scene.background.lerp(wTarget.sky, wLerp); scene.fog.color.lerp(wTarget.fog, wLerp); // плавно смешиваем цвета неба и тумана
+  hemi.color.lerp(wTarget.hemiSky, wLerp); hemi.groundColor.lerp(wTarget.hemiGnd, wLerp); sun.color.lerp(wTarget.sun, wLerp); // плавно меняем освещение
+  partMat.color.lerp(wTarget.part, wLerp); // плавно меняем цвет осадков
+  const pwKind = wCur.kind; // тип частиц текущей погоды
+  const drift = pwKind === 'snow' ? 1.4 : pwKind === 'leaf' ? 3.2 : 0.6; // снег и листья кружатся, дождь падает почти вертикально
+  for (let i = 0; i < P_COUNT; i++) { // двигаем частицы осадков вокруг камеры
+    partPos[i*3+1] -= wCur.speed * partSpeed[i] * dt; // падение вниз по вертикали
+    partPos[i*3] += Math.sin(time * 2 + i) * drift * dt; // боковое покачивание от ветра
+    if (partPos[i*3+1] < 0) { partPos[i*3+1] = 16 + Math.random() * 6; partPos[i*3] = px + (Math.random()-0.5)*36; partPos[i*3+2] = pz - 25 - Math.random() * 40; } // упавшая частица возрождается высоко впереди игрока
+    if (partPos[i*3+2] > pz + 12) partPos[i*3+2] -= 65; // ушедшие за спину частицы переносим вперёд
+  }
+  partGeo.attributes.position.needsUpdate = true; // отправляем обновлённые координаты на видеокарту
   ground.position.z = road.position.z = rails[0].position.z = rails[1].position.z = pz - 150; moon.position.z = pz - 230; stars.position.z = pz; // дорога и небо всегда вокруг игрока
   for (const b of buildings) { const span = b.scale.y > 7 ? 528 : 384; while (b.position.z > pz + 24) b.position.z -= span; while (b.position.z < pz - span + 24) b.position.z += span; } // дома перепрыгивают за спиной на длину кольца (24×22 или 24×16)
   for (const t of trees) { while (t.position.z > pz + 12) t.position.z -= 480; while (t.position.z < pz - 468) t.position.z += 480; } // 60 ёлок образуют кольцо длиной 480 м
@@ -377,6 +455,7 @@ function loop(now) { // now передаёт браузерный таймер r
   camera.lookAt(px * 0.8, 1.3 + py * 0.5, pz - 7); // направляем взгляд чуть впереди игрока на уровне груди
   renderer.render(scene, camera); // финальный шаг: рисуем сцену с точки зрения камеры на экран
 } // конец кадра
+applyWeather(1, true); // стартовая погода для титульного экрана (оранжевая)
 showMenu(); // при загрузке страницы показываем титульный экран
 requestAnimationFrame(loop); // запускаем бесконечный цикл отрисовки
 </script> <!-- конец игрового скрипта -->

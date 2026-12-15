@@ -210,6 +210,21 @@ function addCyberDetails(g, w, h, d) { // детали киберпанк-дом
   const pot = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ color: 0x5b4632 })); pot.scale.set(0.4, 0.35, 0.4); pot.position.set(-w / 3, 0.35 / 2, -d / 2 - 0.5); g.add(pot); // кашпо с цветами у входа
   for (let f = 0; f < 3; f++) { const flower = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 5), new THREE.MeshStandardMaterial({ color: f % 2 ? 0xff6b9a : 0xffb0c8, emissive: 0xff4d80, emissiveIntensity: 0.4 })); flower.position.set(-w / 3 - 0.12 + f * 0.12, 0.55, -d / 2 - 0.5); g.add(flower); } // розовые цветы в кашпо
 } // конец деталей киберпанка
+function shopSignTex(text, bg, fg) { // маленькая вывеска магазинчика с текстом (SHOP, CAFE, 24/7, ПЕКАРНЯ)
+  return canvasTex(96, 32, (g, w, h) => { // горизонтальная табличка
+    g.fillStyle = bg; g.fillRect(0, 0, w, h); // цветная панель вывески
+    g.fillStyle = fg; g.font = 'bold 16px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; // яркий текст
+    g.fillText(text, w / 2, h / 2); // надпись по центру
+  }); // конец текстуры вывески магазина
+}
+function addShopDetails(g, w, d, variant) { // магазинчик на первом этаже любого дома: навес, вывеска, дверь, урна
+  const door = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ color: 0x2a2320, roughness: 0.8 })); door.scale.set(1.1, 2.0, 0.15); door.position.set(-w * 0.15, 0, -d / 2 - 0.08); g.add(door); // тёмная дверь магазина
+  const awning = new THREE.Mesh(new THREE.BoxGeometry(w * 0.7, 0.1, 0.9), new THREE.MeshStandardMaterial({ color: 0x8e4a3c, roughness: 0.7 })); awning.position.set(0, 2.3, -d / 2 - 0.45); awning.rotation.x = -0.12; g.add(awning); // навес над входом магазина
+  const signTexts = ['SHOP', 'CAFE', '24/7', 'RAMEN', 'BOOKS']; // варианты надписей на вывесках
+  const sign = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.55, 0.08), new THREE.MeshStandardMaterial({ map: shopSignTex(signTexts[Math.floor(Math.random() * signTexts.length)], '#22303a', '#ffcf5c'), emissive: 0xffcf5c, emissiveIntensity: 0.35 })); sign.position.set(w * 0.12, 2.65, -d / 2 - 0.04); g.add(sign); // светящаяся вывеска магазина
+  const bin = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.5, 8), new THREE.MeshStandardMaterial({ color: 0x3a4048, roughness: 0.9 })); bin.position.set(w * 0.35, 0, -d / 2 - 0.4); g.add(bin); // урна у входа
+  const bag = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ color: 0x1c2024, roughness: 1 })); bag.scale.set(0.3, 0.45, 0.3); bag.position.set(w * 0.35 + 0.4, 0, -d / 2 - 0.35); g.add(bag); // мусорный мешок рядом
+} // конец деталей магазина
 function addPowerPole(x, z) { // опора ЛЭП с проводами через улицу (по референсу)
   const g = new THREE.Group(); // группа опоры
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 6, 6), new THREE.MeshStandardMaterial({ color: 0x2a2f38, roughness: 0.6 })); pole.position.y = 3; pole.castShadow = true; g.add(pole); // столб ЛЭП
@@ -238,10 +253,12 @@ function addHouse(x, z, far, variant) { // поставить дом в миро
       const roof = new THREE.Mesh(new THREE.ConeGeometry(4.2, 2.2, 4), new THREE.MeshStandardMaterial({ color: 0x6b4a32, roughness: 0.9 })); roof.position.y = 4.4; roof.rotation.y = Math.PI / 4; roof.castShadow = true; g.add(roof); // четырёхскатная крыша (пирамида)
       const chimney = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ color: 0x3a3030 })); chimney.scale.set(0.5, 1.4, 0.5); chimney.position.set(1.3, 5.4, 0); g.add(chimney); // труба на крыше
       const cap = new THREE.Mesh(capGeo, roofCapMat); cap.scale.set(1.6, 0.8, 1.6); cap.position.y = 4.4; g.add(cap); // снежная шапка на конусе крыши
+      if (Math.random() < 0.7) addShopDetails(g, 5.2, 5.6, variant); // магазинчик с вывеской, навесом, дверью и урной у входа
       if (variant === 2) addCyberDetails(g, 5.2, 4.4, 5.6); // детали японского киберпанка: навес, балкон, вывеска, цветы
     } else if (kind < 0.8) { // простая коробка с плоской снежной крышей
       const body = new THREE.Mesh(boxGeo, mat); body.scale.set(5.5, 5, 6); body.castShadow = true; g.add(body); // коробка дома
       const roof = new THREE.Mesh(boxGeo, roofCapMat); roof.scale.set(5.7, 0.22, 6.2); roof.position.y = 5.0; g.add(roof); // плоская белая крыша
+      if (Math.random() < 0.7) addShopDetails(g, 5.5, 6, variant); // магазинчик с вывеской, навесом, дверью и урной у входа
       if (variant === 2) addCyberDetails(g, 5.5, 5, 6); // детали японского киберпанка: навес, балкон, вывеска, цветы
     } else { // низкий сарай/гараж
       const body = new THREE.Mesh(boxGeo, mat); body.scale.set(6.5, 2.6, 5); body.castShadow = true; g.add(body); // низкий широкий сарай
@@ -311,9 +328,11 @@ function spawnEnvAhead() { // догенерируем окружение до 4
     nextEnvZ -= 16 + Math.random() * 10; // следующая порция через 16–26 м
   }
 } // конец генерации впереди
-function cullEnvBehind() { // удаляем объекты, оставшиеся на 60+ м позади игрока (с чисткой памяти)
+function cullEnvBehind() { // удаляем объекты далеко позади игрока (с чисткой памяти)
+  // Расстояние зачистки больше дальности тумана любой погоды (до 150 м), чтобы объекты
+  // не исчезали на глазах у игрока, а уходили только за туман.
   for (let i = envObjects.length - 1; i >= 0; i--) { // обратный цикл для безопасного splice
-    if (envObjects[i].z > pz + 60) { disposeMesh(envObjects[i].mesh); envObjects.splice(i, 1); } // убираем проеханное навсегда
+    if (envObjects[i].z > pz + 130) { disposeMesh(envObjects[i].mesh); envObjects.splice(i, 1); } // убираем только за пределами видимости
   }
 } // конец зачистки позади
 

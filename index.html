@@ -165,51 +165,84 @@ const partMat = new THREE.PointsMaterial({ map: partTexDiag, color: 0x7cc4ff, si
 const weatherParts = new THREE.Points(partGeo, partMat); // объект осадков
 weatherParts.frustumCulled = false; // частицы всегда вокруг камеры — не отсекаем
 scene.add(weatherParts); // добавляем осадки в сцену
-const buildings = []; const houseColors = [0x7a2e35, 0x8a5a36, 0xb8862e, 0x6b2a2e]; // бордово-коричнево-охристая гамма фасадов
-const boxGeo = new THREE.BoxGeometry(1, 1, 1); boxGeo.translate(0, 0.5, 0); // общая геометрия куба: смещение +0.5 ставит опору на y=0, поэтому scale.y равен высоте дома
-for (const side of [-1, 1]) for (let i = 0; i < 24; i++) { // два ряда по 24 дома вдоль улицы
-  const far = i % 2 === 1; // чётные — ближние низкие дома, нечётные — дальние высотки
-  const m = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ map: facadeTex, color: far ? 0x8e4a4a : houseColors[i % 4] })); // одинаковый куб масштабируется под размер здания
-  m.scale.set(far ? 8 : 5.5, far ? 14 : 5, 6); // высотка 14 м, дом 5 м
-  m.position.set(side * (far ? 24 : 10.5), 0, -i * 16 - Math.random() * 5); // лёгкий разброс по Z, чтобы улица не выглядела строем
-  m.castShadow = true; // дома отбрасывают тени на снег
-  if (!far) { const roof = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ color: 0xf0ece4, roughness: 1 })); roof.scale.set(5.7, 0.22, 6.2); roof.position.set(m.position.x, 5.0, m.position.z); scene.add(roof); } // снежная крыша на низких домах
-  buildings.push(m); scene.add(m); // сохраняем для переработки за спиной игрока
-} // конец домов
 const rimLight = new THREE.PointLight(0x9fc5ff, 0.7, 18); // холодный контровой свет за персонажем: выделяет его силуэт на фоне
 rimLight.position.set(0, 4.5, 4); scene.add(rimLight); // добавляем мягкую подсветку сзади
-const trees = []; const treeGeo = new THREE.ConeGeometry(1.1, 2.6, 7); treeGeo.translate(0, 1.3, 0); // конус кроны с опорой на землю
-const capGeo = new THREE.ConeGeometry(0.55, 1.1, 7); capGeo.translate(0, 2.6, 0); // конус снежной шапки на верхушке ёлки
-const capMat = new THREE.MeshStandardMaterial({ color: 0xf0ece4, roughness: 1 }); // матовый снег на ёлках
-for (let i = 0; i < 60; i++) { const m = new THREE.Mesh(treeGeo, new THREE.MeshStandardMaterial({ color: i % 2 ? 0x4c5228 : 0x5a3a28 })); m.scale.setScalar(0.7 + Math.random() * 0.8); m.position.set((i % 2 ? 1 : -1) * (5.8 + Math.random() * 2.4), 0, -i * 8); const cap = new THREE.Mesh(capGeo, capMat); cap.position.copy(m.position); cap.scale.copy(m.scale); m.castShadow = true; cap.castShadow = true; trees.push(m); scene.add(m, cap); } // ёлки со снежными шапками и тенями
-const arches = []; const bulbColors = [0xffd76b, 0xffcf5c, 0xd94b5b, 0xfff0c0]; // золотые и бордовые лампочки гирлянд
-for (let i = 0; i < 10; i++) { // 10 арок через каждые 26 метров
-  const g = new THREE.Group(); // группа, чтобы двигать арку целиком
-  g.add(new THREE.Mesh(new THREE.TorusGeometry(4.4, 0.06, 6, 24, Math.PI), new THREE.MeshStandardMaterial({ color: 0x4a3324 }))); // полуокружность торus = бронзовая дуга
-  for (let b = 0; b <= 8; b++) { const a = (b / 8) * Math.PI; const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 6, 6), new THREE.MeshStandardMaterial({ color: bulbColors[b % 4], emissive: bulbColors[b % 4], emissiveIntensity: 1.4 })); bulb.position.set(Math.cos(a) * 4.4, Math.sin(a) * 4.4, 0); g.add(bulb); } // равномерно распределяем 9 лампочек по углам 0..180°
-  g.position.z = -i * 26; arches.push(g); scene.add(g); // ставим арку в ряд
-} // конец арок
-// Фонарные столбы вдоль путей: полюс + тёплая лампа — добавляют глубину и реализм ночной улицы
-const lamps = []; // массив фонарей для переработки за спиной игрока
-const lampPoleGeo = new THREE.CylinderGeometry(0.05, 0.07, 3.6, 6); // тонкий столб
-const lampPoleMat = new THREE.MeshStandardMaterial({ color: 0x2a2f38, metalness: 0.8, roughness: 0.4 }); // тёмный металл полюса
-const lampBulbGeo = new THREE.SphereGeometry(0.16, 8, 6); // стеклянный шар лампы
-for (let i = 0; i < 14; i++) { // 14 фонарей через каждые ~29 метров по обеим сторонам
-  const g = new THREE.Group(); // группа одного фонаря
-  const pole = new THREE.Mesh(lampPoleGeo, lampPoleMat); pole.position.y = 1.8; pole.castShadow = true; g.add(pole); // полюс с тенью
-  const bulbMat = new THREE.MeshStandardMaterial({ color: 0xffe6b3, emissive: 0xffcf5c, emissiveIntensity: 2.2 }); // тёплый свет лампы
-  const bulb = new THREE.Mesh(lampBulbGeo, bulbMat); bulb.position.y = 3.6; g.add(bulb); // светящийся шар наверху
-  g.position.set(i % 2 ? 4.4 : -4.4, 0, -i * 29); // чередуем левую и правую стороны
-  lamps.push({ group: g, bulbMat }); scene.add(g); // сохраняем и ставим фонарь
-} // конец фонарей
-// Дальние горы за городом: тёмный силуэт придаёт глубину горизонту
-const mountains = []; // массив гор для переработки за спиной игрока
-const mountainMat = new THREE.MeshStandardMaterial({ color: 0x2a2f3d, roughness: 1 }); // тёмно-серый камень
-for (let i = 0; i < 10; i++) { // 10 конусов-гор вдали
-  const m = new THREE.Mesh(new THREE.ConeGeometry(28, 26 + (i % 3) * 8, 5), mountainMat); // большая тёмная гора
-  m.position.set((i % 2 ? 1 : -1) * (55 + (i % 4) * 12), 0, -i * 70 - 60); // по обеим сторонам за зданиями
-  mountains.push(m); scene.add(m); // сохраняем и ставим гору
-} // конец гор
+
+// ---------- РАЗНЫЕ ФАСАДЫ ДОМОВ ПОД КАЖДУЮ ПОГОДУ (не перекраска, а разные текстуры) ----------
+function facadeVariant(base, lit, dark, seam) { // рисует фасад дома под тему погоды
+  return canvasTex(128, 128, (g, w, h) => { // окна в цвете темы
+    g.fillStyle = base; g.fillRect(0, 0, w, h); // основа фасада
+    g.strokeStyle = seam; for (let y = 0; y < h; y += 16) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } // ряды кладки
+    for (let y = 12; y < 108; y += 28) for (let x = 14; x < 110; x += 28) { g.fillStyle = Math.random() < 0.65 ? lit : dark; g.fillRect(x, y, 12, 16); g.strokeStyle = '#202020'; g.strokeRect(x, y, 12, 16); } // окна: 65% горящие, 35% тёмные
+  }); // конец варианта фасада
+}
+const FACADES = [ // четыре фасада: стекло, кирпич, неон, коттедж
+  facadeVariant('#1c2a4a', '#9fe8ff', '#0f1a30', 'rgba(180,210,255,.2)'), // дождь: стеклянные синие небоскрёбы
+  facadeVariant('#7a2e35', '#ffd76b', '#3a2220', 'rgba(40,15,15,.35)'), // оранжевый: бордовый кирпич с тёплыми окнами
+  facadeVariant('#12081f', '#f0abfc', '#1d1030', 'rgba(240,171,252,.25)'), // киберпанк: тёмные башни с неоновыми окнами
+  facadeVariant('#1d3d20', '#c3f584', '#16281a', 'rgba(195,245,132,.25)'), // зелёное: зелёные коттеджи
+]; // конец фасадов
+// ---------- ФАБРИКИ ОБЪЕКТОВ СТАТИЧНОГО МИРА ----------
+const boxGeo = new THREE.BoxGeometry(1, 1, 1); boxGeo.translate(0, 0.5, 0); // общая геометрия куба с опорой на землю
+const treeGeo = new THREE.ConeGeometry(1.1, 2.6, 7); treeGeo.translate(0, 1.3, 0); // конус кроны с опорой на землю
+const capGeo = new THREE.ConeGeometry(0.55, 1.1, 7); capGeo.translate(0, 2.6, 0); // конус снежной шапки на ёлке
+const roofCapMat = new THREE.MeshStandardMaterial({ color: 0xf0ece4, roughness: 1 }); // общий материал снежных шапок
+const envObjects = []; // все объекты окружения, которые существуют в статичных мировых координатах
+function addHouse(x, z, far, variant) { // поставить дом в мировых координатах (variant = индекс фасада под погоду)
+  const g = new THREE.Group(); // группа дома
+  const body = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ map: FACADES[variant], roughness: 0.85 })); // корпус с фасадом темы
+  body.scale.set(far ? 8 : 5.5, far ? 14 : 5, 6); body.castShadow = true; g.add(body); // высотка или дом
+  if (!far) { const roof = new THREE.Mesh(boxGeo, roofCapMat); roof.scale.set(5.7, 0.22, 6.2); roof.position.y = 5.0; g.add(roof); } // снежная крыша на низком доме
+  g.position.set(x, 0, z); scene.add(g); // ставим в статичные мировые координаты
+  envObjects.push({ mesh: g, z, kind: 'house', far, facadeMat: body.material }); // сохраняем для темы и зачистки позади
+} // конец дома
+function addTree(x, z) { // поставить ёлку со снежной шапкой
+  const g = new THREE.Group(); // группа дерева
+  const trunk = new THREE.Mesh(treeGeo, new THREE.MeshStandardMaterial({ roughness: 0.95 })); trunk.castShadow = true; g.add(trunk); // конус кроны
+  const cap = new THREE.Mesh(capGeo, new THREE.MeshStandardMaterial({ roughness: 1 })); cap.castShadow = true; g.add(cap); // шапка
+  g.scale.setScalar(0.7 + Math.random() * 0.8); // случайный размер дерева
+  g.position.set(x, 0, z); scene.add(g); // ставим в статичные мировые координаты
+  envObjects.push({ mesh: g, z, kind: 'tree', trunkMat: trunk.material, capMat: cap.material, capMesh: cap }); // сохраняем для темы и зачистки позади
+} // конец дерева
+function addArch(z) { // поставить арку с гирляндой
+  const g = new THREE.Group(); // группа арки
+  g.add(new THREE.Mesh(new THREE.TorusGeometry(4.4, 0.06, 6, 24, Math.PI), new THREE.MeshStandardMaterial({ color: 0x4a3324 }))); // бронзовая дуга
+  for (let b = 0; b <= 8; b++) { const a = (b / 8) * Math.PI; const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 6, 6), new THREE.MeshStandardMaterial({ color: 0xffcf5c, emissive: 0xffcf5c, emissiveIntensity: 1.4 })); bulb.position.set(Math.cos(a) * 4.4, Math.sin(a) * 4.4, 0); g.add(bulb); } // 9 лампочек на дуге
+  g.position.set(0, 0, z); scene.add(g); // ставим в статичные мировые координаты
+  envObjects.push({ mesh: g, z, kind: 'arch' }); // сохраняем для зачистки позади
+} // конец арки
+function addLamp(x, z) { // поставить фонарный столб
+  const g = new THREE.Group(); // группа фонаря
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 3.6, 6), new THREE.MeshStandardMaterial({ color: 0x2a2f38, metalness: 0.8, roughness: 0.4 })); pole.position.y = 1.8; pole.castShadow = true; g.add(pole); // металлический полюс
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), new THREE.MeshStandardMaterial({ color: 0xffe6b3, emissive: 0xffcf5c, emissiveIntensity: 2.2 })); bulb.position.y = 3.6; g.add(bulb); // тёплая лампа
+  g.position.set(x, 0, z); scene.add(g); // ставим в статичные мировые координаты
+  envObjects.push({ mesh: g, z, kind: 'lamp' }); // сохраняем для зачистки позади
+} // конец фонаря
+function addMountain(x, z) { // поставить дальнюю гору
+  const m = new THREE.Mesh(new THREE.ConeGeometry(28, 26 + Math.random() * 8, 5), new THREE.MeshStandardMaterial({ color: 0x2a2f3d, roughness: 1 })); // тёмная гора
+  m.position.set(x, 0, z); scene.add(m); // ставим в статичные мировые координаты
+  envObjects.push({ mesh: m, z, kind: 'mountain' }); // сохраняем для зачистки позади
+} // конец горы
+let nextEnvZ = 0; // курсор генерации окружения впереди игрока
+function spawnEnvAhead() { // догенерируем окружение до 420 м впереди игрока
+  while (nextEnvZ > pz - 420) { // пока впереди осталось меньше 420 м
+    for (const side of [-1, 1]) { // дома по обе стороны улицы
+      addHouse(side * (10.5 + Math.random() * 1.5), nextEnvZ - Math.random() * 10, false, weatherIdx); // ближний дом
+      if (Math.random() < 0.6) addHouse(side * (22 + Math.random() * 8), nextEnvZ - Math.random() * 12, true, weatherIdx); // дальняя высотка
+    }
+    for (const side of [-1, 1]) if (Math.random() < 0.8) addTree(side * (5.8 + Math.random() * 2.4), nextEnvZ - Math.random() * 8); // ёлки по обеим сторонам
+    if (Math.random() < 0.35) addArch(nextEnvZ); // арка с гирляндой через ~26 м
+    if (Math.random() < 0.5) addLamp((Math.random() < 0.5 ? -1 : 1) * 4.4, nextEnvZ - Math.random() * 6); // фонарь через ~29 м
+    if (Math.random() < 0.15) addMountain((Math.random() < 0.5 ? -1 : 1) * (55 + Math.random() * 20), nextEnvZ - Math.random() * 40); // редкая дальняя гора
+    if (Math.random() < 0.2) { const z = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 5), zebraMat); z.rotation.x = -Math.PI / 2; z.position.set(0, 0.015, nextEnvZ - 5); crosswalks.push(z); scene.add(z); envObjects.push({ mesh: z, z: nextEnvZ - 5, kind: 'zebra' }); } // пешеходный переход
+    nextEnvZ -= 16 + Math.random() * 10; // следующая порция через 16–26 м
+  }
+} // конец генерации впереди
+function cullEnvBehind() { // удаляем объекты, оставшиеся на 60+ м позади игрока (с чисткой памяти)
+  for (let i = envObjects.length - 1; i >= 0; i--) { // обратный цикл для безопасного splice
+    if (envObjects[i].z > pz + 60) { disposeMesh(envObjects[i].mesh); envObjects.splice(i, 1); } // убираем проеханное навсегда
+  }
+} // конец зачистки позади
 
 // ===================== 4. СКИНЫ ИГРОКА =====================
 // Логика: все скины реализуют один и тот же интерфейс { group, update(dt, speed) }.
@@ -308,17 +341,21 @@ let powSpeed = 0, powMagnet = 0, powGhost = 0, hasShield = false, nextZ = -30, c
 let best = +(localStorage.getItem('vr_best') || 0); // читаем рекорд из памяти браузера; унарный + превращает строку в число
 $('best').textContent = best; // сразу выводим рекорд в панель счёта
 let weatherIdx = 1, nextWeatherT = 20, wFogN = 40, wFogF = 140; // текущая погода, время смены и целевые границы тумана
-function applyStructurePalette(w) { // перекрашивает здания, ёлки, арки и снег под цвет выбранной погоды
-  ground.material.color.setHex(w.gnd); // окрашиваем снежное поле под палитру погоды
-  let i = 0; // счётчик домов для чередования цветов фасадов
-  for (const b of buildings) { const far = b.scale.y > 7; b.material.color.setHex(far ? w.tower : w.houses[i++ % 4]); } // высотки и дома получают цвета из палитры погоды
-  i = 0; // сброс счётчика для ёлок
-  for (const t of trees) { t.material.color.setHex(i++ % 2 ? w.treeB : w.treeA); } // оливковые и тёмные ёлки по теме
-  for (const a of arches) { // красим каждую арку и её лампочки
-    a.children[0].material.color.setHex(w.arch); // металлическая дуга в цвете погоды
-    for (let b = 1; b < a.children.length; b++) { a.children[b].material.color.setHex(w.bulbs[(b - 1) % 4]); a.children[b].material.emissive.setHex(w.bulbs[(b - 1) % 4]); } // лампочки гирлянды в цвете погоды
+function applyThemeModels(w) { // меняет САМИ фасады домов и виды деревьев под тему погоды (пол остаётся всегда одинаковым)
+  const TRUNK = [0x2e4a3a, 0x4c5228, 0x3d2a4a, 0x2f6b3a]; // кроны ёлок: мокрая сосна, оливковая, сухая фиолетовая, сочная зелёная
+  const CAP = [0xbfd4e8, 0xf0ece4, 0x2a1a30, 0xa8e6a0]; // шапки ёлок: ледяная, белый снег, тёмная, светло-зелёная
+  const CAP_ON = [true, true, false, false]; // у киберпанка и зелени снежных шапок нет (сухие/летние деревья)
+  for (const o of envObjects) { // идём по всем объектам окружения
+    if (o.kind === 'house') { // дом: подменяем фасадную ТЕКСТУРУ на текстуру текущей погоды
+      o.facadeMat.map = FACADES[weatherIdx]; // новая фасадная текстура под тему
+      o.facadeMat.needsUpdate = true; // пересобираем материал с новой текстурой
+    } else if (o.kind === 'tree') { // дерево: меняем цвет кроны и шапки + видимость шапки
+      o.trunkMat.color.setHex(TRUNK[weatherIdx]); // цвет кроны под тему
+      o.capMat.color.setHex(CAP[weatherIdx]); // цвет шапки под тему
+      o.capMesh.visible = CAP_ON[weatherIdx]; // у зелёной и киберпанк темы шапки прячем
+    }
   }
-} // конец окраски окружения
+} // конец смены моделей под тему
 const wTarget = { sky: new THREE.Color(), fog: new THREE.Color(), hemiSky: new THREE.Color(), hemiGnd: new THREE.Color(), sun: new THREE.Color(), part: new THREE.Color() }; // целевые цвета для плавного перехода
 function applyWeather(idx, instant = false) { // переключает погоду и палитру (instant=true — мгновенно, иначе плавный переход)
   weatherIdx = ((idx % WEATHERS.length) + WEATHERS.length) % WEATHERS.length; // нормализуем индекс в диапазон 0..3
@@ -327,7 +364,7 @@ function applyWeather(idx, instant = false) { // переключает пого
   wTarget.hemiSky.setHex(w.hemiSky); wTarget.hemiGnd.setHex(w.hemiGnd); wTarget.sun.setHex(w.sun); // целевые цвета освещения
   wTarget.part.setHex(w.part); // целевой цвет осадков
   wFogN = w.fogN; wFogF = w.fogF; // целевые дальности тумана под погоду (у дождя и зелени он ближе и гуще)
-  applyStructurePalette(w); // перекрашиваем здания, ёлки, арки и снег под тему погоды
+  applyThemeModels(w); // меняем сами фасады домов и виды деревьев под тему погоды (пол не трогаем)
   partMat.map = PART_TEX[w.tex]; // подбираем форму спрайта: косая полоса, вертикаль, кружок или листик
   partMat.size = w.size; // размер частицы под тип осадков
   partMat.opacity = w.op; // прозрачность/яркость осадков
@@ -364,6 +401,8 @@ function startRun() { // полный сброс и запуск нового з
   $('intro').style.display = 'block'; // показываем подсказку внизу
   for (const o of obstacles) disposeMesh(o.mesh); obstacles.length = 0; // уничтожаем старые препятствия вместе с их GPU-ресурсами
   for (const m of macs) disposeMesh(m.mesh); macs.length = 0; // уничтожаем старые макбуки
+  for (const o of envObjects) disposeMesh(o.mesh); envObjects.length = 0; // уничтожаем старое окружение статичного мира
+  nextEnvZ = 0; // возвращаем курсор генерации окружения в начало
   laneIdx = 1; px = 0; py = 0; vy = 0; grounded = true; speed = SPEED_START; pz = 0; dist = 0; macsGot = 0; score = 0; // сброс позиции, скорости, прыжка и счёта
   powSpeed = powMagnet = powGhost = 0; hasShield = false; nextZ = -30; chunkN = 0; time = 0; // сброс усилений и генератора (первая пачка появится на -30 м)
   weatherIdx = Math.floor(Math.random() * WEATHERS.length); // случайная стартовая погода на новый забег
@@ -508,12 +547,14 @@ function loop(now) { // now передаёт браузерный таймер r
     if (partPos[i*3+2] > pz + 12) partPos[i*3+2] -= 65; // ушедшие за спину частицы переносим вперёд
   }
   partGeo.attributes.position.needsUpdate = true; // отправляем обновлённые координаты на видеокарту
-  ground.position.z = road.position.z = rails[0].position.z = rails[1].position.z = pz - 150; moon.position.z = pz - 230; stars.position.z = pz; // дорога и небо всегда вокруг игрока
-  for (const b of buildings) { const span = b.scale.y > 7 ? 528 : 384; while (b.position.z > pz + 24) b.position.z -= span; while (b.position.z < pz - span + 24) b.position.z += span; } // дома перепрыгивают за спиной на длину кольца (24×22 или 24×16)
-  for (const t of trees) { while (t.position.z > pz + 12) t.position.z -= 480; while (t.position.z < pz - 468) t.position.z += 480; } // 60 ёлок образуют кольцо длиной 480 м
-  for (const a of arches) { while (a.position.z > pz + 8) a.position.z -= 260; while (a.position.z < pz - 252) a.position.z += 260; } // 10 арок образуют кольцо длиной 260 м
-  for (const l of lamps) { while (l.group.position.z > pz + 12) l.group.position.z -= 406; while (l.group.position.z < pz - 394) l.group.position.z += 406; } // 14 фонарей образуют кольцо длиной 406 м
-  for (const m of mountains) { while (m.position.z > pz + 30) m.position.z -= 700; while (m.position.z < pz - 670) m.position.z += 700; } // 10 гор образуют кольцо длиной 700 м
+  // СТАТИЧНЫЙ МИР: пол и объекты стоят на месте в мировых координатах, а персонаж физически идёт сквозь них.
+  // Пол сдвигается дискретно на целый 400-метровый сегмент (ровно 60 плиток текстуры) — швы незаметны, а мир не ездит под ногами.
+  const segCenter = Math.round((pz - 150) / 400) * 400; // ближайший 400-метровый сегмент вокруг игрока
+  ground.position.z = road.position.z = segCenter - 150; // снежное поле и пути (центр сегмента)
+  rails[0].position.z = rails[1].position.z = road.position.z; // рельсы вместе с полотном
+  moon.position.z = pz - 230; stars.position.z = pz; // небо идёт за игроком (это фон, а не мир)
+  spawnEnvAhead(); // догенерируем дома, деревья, арки, фонари и горы впереди игрока
+  cullEnvBehind(); // навсегда убираем объекты, оставшиеся на 60+ м позади
   const p = players[skinIdx]; // выбранный скин
   p.group.position.set(px, py, pz); // привязываем позицию скина к физике игрока
   p.group.traverse((o) => { if (o.isMesh) o.castShadow = true; }); // персонаж отбрасывает тень на снег и пути
@@ -525,6 +566,7 @@ function loop(now) { // now передаёт браузерный таймер r
   renderer.render(scene, camera); // финальный шаг: рисуем сцену с точки зрения камеры на экран
 } // конец кадра
 applyWeather(1, true); // стартовая погода для титульного экрана (оранжевая)
+spawnEnvAhead(); // генерируем первые 420 м статичного мира (вызываем после объявления pz, чтобы не было ошибки TDZ)
 showMenu(); // при загрузке страницы показываем титульный экран
 requestAnimationFrame(loop); // запускаем бесконечный цикл отрисовки
 </script> <!-- конец игрового скрипта -->

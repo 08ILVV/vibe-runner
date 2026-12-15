@@ -38,7 +38,7 @@ pre.code { background: #2a1218; border: 1px solid #6b3a30; border-radius: 10px; 
 <div id="banner"><div id="bannerTitle"></div><div class="sub" id="bannerSub"></div></div> <!-- верхний баннер подбора усиления или срабатывания щита -->
 <div id="intro"><div class="bar">controls.js — выполни каждую строку</div><pre><span class="kw">if</span> (key === <span class="str">'a'</span>) <span class="fn">player.moveLeft</span>() <span class="cmt">// влево</span>
 <span class="kw">if</span> (key === <span class="str">'d'</span>) <span class="fn">player.moveRight</span>() <span class="cmt">// вправо</span>
-<span class="kw">if</span> (key === <span class="str">' '</span>) <span class="fn">player.jump</span>() <span class="cmt">// прыжок</span></pre></div> <!-- управление показано как код -->
+<span class="kw">if</span> (key === <span class="str">' '</span>) <span class="fn">player.jump</span>() <span class="cmt">// прыжок (зажми — серия)</span></pre></div> <!-- управление показано как код -->
 <div id="screen"><div class="panel" id="panel"></div></div> <!-- оверлей меню: JS заполняет #panel текстом по состоянию игры -->
 <script src="https://unpkg.com/three@0.147.0/build/three.min.js"></script> <!-- подключаем Three.js как глобальный объект THREE (не нужна сборка) -->
 <script src="https://unpkg.com/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script> <!-- добавляет THREE.GLTFLoader для чтения .glb-моделей -->
@@ -293,7 +293,9 @@ function generate() { // генератор «бесконечной» доро�
 } // конец генерации
 
 // ===================== 7. КЛАВИАТУРА =====================
+let spaceHeld = false; // храним факт удержания пробела отдельно от события нажатия
 addEventListener('keydown', (e) => { // единый обработчик клавиатуры на всё окно
+  if (e.code === 'Space') spaceHeld = true; // фиксируем зажатие пробела
   if (e.repeat) return; // отсекаем повторные события при зажатой клавише — иначе полоса пролетала бы за один кадр
   if (state === 'title' && e.code === 'KeyS') { // смена скина доступна только в меню
     players[skinIdx].group.visible = false; // скрываем текущую модель
@@ -309,6 +311,8 @@ addEventListener('keydown', (e) => { // единый обработчик кла
   else if (e.code === 'KeyR' && state !== 'title') startRun(); // быстрый рестарт из паузы или game over
   else if (e.code === 'KeyT' && state === 'gameover') { state = 'title'; showMenu(); } // возврат в главное меню
 }); // конец обработчика клавиатуры
+addEventListener('keyup', (e) => { if (e.code === 'Space') spaceHeld = false; }); // при отпускании пробела серия прыжков прекращается
+addEventListener('blur', () => { spaceHeld = false; }); // если окно потеряло фокус (Alt+Tab), сбрасываем зажатие, чтобы прыжки не шли сами
 
 // ===================== 8. ГЛАВНЫЙ ЦИКЛ =====================
 // Каждый кадр (обычно 60 раз в секунду): считаем dt → обновляем логику (если playing) → двигаем мир → ставим камеру → рендерим
@@ -324,6 +328,7 @@ function loop(now) { // now передаёт браузерный таймер r
     pz -= spd * dt; dist += spd * dt; // игрок бежит в -Z: координата Z уменьшается, а пройденный путь растёт
     px += (LANES[laneIdx] - px) * (1 - Math.exp(-12 * dt)); // экспоненциальное сглаживание (damp): скорость съезда не зависит от FPS — на 30 и 120 Гц траектория одинаковая
     if (!grounded) { vy -= GRAVITY * dt; py += vy * dt; if (py <= 0) { py = 0; vy = 0; grounded = true; } } // интеграция гравитации: vy уменьшается каждый кадр, py поднимается по параболе и приземляется на 0
+    if (grounded && spaceHeld) { grounded = false; vy = JUMP_V; } // пока пробел зажат, персонаж сразу прыгает снова после каждого приземления
     generate(); // догенерируем дорогу впереди
     // Обратный цикл (с конца к началу): при удалении элемента через splice индексы ещё не проверенных элементов не сдвигаются
     for (let i = obstacles.length - 1; i >= 0; i--) { // обход препятствий

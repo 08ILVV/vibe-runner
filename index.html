@@ -58,11 +58,11 @@ const POWERS = { // единая таблица усилений: новые б�
   ghost:  { name: 'призрак', color: 0xa8b83c, css: '#a8b83c', desc: 'неуязвимость · 5 сек',  time: 5 }, // временная неуязвимость на 5 секунд
 }; // конец таблицы усилений
 const $ = (id) => document.getElementById(id); // короткое имя $ сокращает поиск DOM-элементов по id
-const WEATHERS = [ // таблица погод и палитр: небо, туман, свет и тип осадков
-  { name: 'дождь',      sky: 0x0d1b3a, fog: 0x1b3a6b, hemiSky: 0x9fc5ff, hemiGnd: 0x16263f, sun: 0x8ab8ff, part: 0x9cd4ff, kind: 'rain', speed: 30, size: 0.34, accent: '#67e8f9' }, // синий ливень
-  { name: 'оранжевый',  sky: 0x2b1620, fog: 0x4a2c2a, hemiSky: 0xffe0b3, hemiGnd: 0x5a2e22, sun: 0xffd27a, part: 0xfff0d4, kind: 'snow', speed: 2.6, size: 0.20, accent: '#ffcf5c' }, // тёплая оранжево-бордовая метель
-  { name: 'киберпанк',  sky: 0x140a24, fog: 0x2a1245, hemiSky: 0xe0a3ff, hemiGnd: 0x2a0f3d, sun: 0xc084fc, part: 0xf5c2ff, kind: 'neon', speed: 12, size: 0.28, accent: '#e879f9' }, // фиолетово-неоновый дождь
-  { name: 'зелёное',    sky: 0x0f2418, fog: 0x1d4028, hemiSky: 0xa7f3c0, hemiGnd: 0x1c3320, sun: 0xbbf7d0, part: 0x9df5b8, kind: 'leaf', speed: 1.8, size: 0.22, accent: '#4ade80' }, // зелёная дымка и споры
+const WEATHERS = [ // таблица погод и палитр: небо, туман, свет и тип осадков (каждая погода ведёт себя по-разному)
+  { name: 'дождь',      sky: 0x0d1b3a, fog: 0x1b3a6b, fogN: 30, fogF: 110, hemiSky: 0x9fc5ff, hemiGnd: 0x16263f, sun: 0x8ab8ff, part: 0x9cd4ff, kind: 'rain', tex: 'diag', speed: 32, size: 0.34, count: 900, op: 0.9, sway: 0.8, accent: '#67e8f9' }, // синий косой ливень и близкий туман
+  { name: 'оранжевый',  sky: 0x2b1620, fog: 0x4a2c2a, fogN: 45, fogF: 150, hemiSky: 0xffe0b3, hemiGnd: 0x5a2e22, sun: 0xffd27a, part: 0xfff0d4, kind: 'snow', tex: 'dot', speed: 2.6, size: 0.24, count: 600, op: 0.95, sway: 3.0, accent: '#ffcf5c' }, // редкий крупный пушистый снег
+  { name: 'киберпанк',  sky: 0x140a24, fog: 0x2a1245, fogN: 35, fogF: 120, hemiSky: 0xe0a3ff, hemiGnd: 0x2a0f3d, sun: 0xc084fc, part: 0xf5c2ff, kind: 'neon', tex: 'vert', speed: 12, size: 0.30, count: 900, op: 1.0, sway: 0.2, accent: '#e879f9' }, // прямой фиолетовый цифровой дождь
+  { name: 'зелёное',    sky: 0x0f2418, fog: 0x1d4028, fogN: 28, fogF: 100, hemiSky: 0xa7f3c0, hemiGnd: 0x1c3320, sun: 0xbbf7d0, part: 0x9df5b8, kind: 'leaf', tex: 'leaf', speed: -1.4, size: 0.26, count: 400, op: 0.9, sway: 5.0, accent: '#4ade80' }, // редкие споры, которые медленно взлетают вверх с большим качанием
 ]; // конец таблицы погод
 
 // ===================== 2. СЦЕНА, КАМЕРА, СВЕТ =====================
@@ -139,9 +139,12 @@ const partPos = new Float32Array(P_COUNT * 3); // координаты кажд�
 const partSpeed = new Float32Array(P_COUNT); // индивидуальная скорость падения частицы
 for (let i = 0; i < P_COUNT; i++) { partPos[i*3] = (Math.random()-0.5)*36; partPos[i*3+1] = Math.random()*20; partPos[i*3+2] = (Math.random()-0.5)*60; partSpeed[i] = 0.7 + Math.random()*0.6; } // равномерно заполняем коробку вокруг игрока
 partGeo.setAttribute('position', new THREE.BufferAttribute(partPos, 3)); // загружаем координаты на GPU
-const partTexStreak = canvasTex(16, 32, (g) => { const grad = g.createLinearGradient(0, 0, 0, 32); grad.addColorStop(0, 'rgba(255,255,255,0)'); grad.addColorStop(0.25, 'rgba(255,255,255,1)'); grad.addColorStop(0.85, 'rgba(255,255,255,1)'); grad.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = grad; g.fillRect(5, 0, 6, 32); }); // заметная вертикальная полоса для дождя и неона
-const partTexDot = canvasTex(16, 16, (g) => { const grad = g.createRadialGradient(8, 8, 1, 8, 8, 8); grad.addColorStop(0, 'rgba(255,255,255,1)'); grad.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = grad; g.fillRect(0, 0, 16, 16); }); // мягкий кружок для снега и спор
-const partMat = new THREE.PointsMaterial({ map: partTexStreak, color: 0x7cc4ff, size: 0.12, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending }); // additive-свечение: осадки не темнят сцену
+const partTexDiag = canvasTex(32, 32, (g) => { const grad = g.createLinearGradient(6, 4, 26, 28); grad.addColorStop(0, 'rgba(255,255,255,0)'); grad.addColorStop(0.3, 'rgba(255,255,255,1)'); grad.addColorStop(0.8, 'rgba(255,255,255,1)'); grad.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = grad; g.fillRect(0, 0, 32, 32); g.globalCompositeOperation = 'destination-in'; g.fillStyle = grad; g.fillRect(0, 0, 32, 32); g.globalCompositeOperation = 'source-over'; }); // косая полоса под углом ~45° для настоящего ливня
+const partTexVert = canvasTex(16, 32, (g) => { const grad = g.createLinearGradient(0, 0, 0, 32); grad.addColorStop(0, 'rgba(255,255,255,0)'); grad.addColorStop(0.25, 'rgba(255,255,255,1)'); grad.addColorStop(0.85, 'rgba(255,255,255,1)'); grad.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = grad; g.fillRect(5, 0, 6, 32); }); // строго вертикальная яркая полоса неона
+const partTexDot = canvasTex(16, 16, (g) => { const grad = g.createRadialGradient(8, 8, 1, 8, 8, 8); grad.addColorStop(0, 'rgba(255,255,255,1)'); grad.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = grad; g.fillRect(0, 0, 16, 16); }); // мягкий кружок для снега
+const partTexLeaf = canvasTex(24, 12, (g) => { const grad = g.createRadialGradient(12, 6, 1, 12, 6, 12); grad.addColorStop(0, 'rgba(255,255,255,1)'); grad.addColorStop(0.7, 'rgba(255,255,255,0.7)'); grad.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = grad; g.beginPath(); g.ellipse(12, 6, 10, 4, 0.35, 0, Math.PI * 2); g.fill(); }); // вытянутая спора-листочек с поворотом
+const PART_TEX = { diag: partTexDiag, vert: partTexVert, dot: partTexDot, leaf: partTexLeaf }; // соответствие типа погоды и спрайта
+const partMat = new THREE.PointsMaterial({ map: partTexDiag, color: 0x7cc4ff, size: 0.12, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending }); // additive-свечение: осадки не темнят сцену
 const weatherParts = new THREE.Points(partGeo, partMat); // объект осадков
 weatherParts.frustumCulled = false; // частицы всегда вокруг камеры — не отсекаем
 scene.add(weatherParts); // добавляем осадки в сцену
@@ -260,7 +263,7 @@ let state = 'title', laneIdx = 1, px = 0, py = 0, vy = 0, grounded = true, speed
 let powSpeed = 0, powMagnet = 0, powGhost = 0, hasShield = false, nextZ = -30, chunkN = 0, time = 0; // остатки времени бустов, флаг щита и курсор генератора nextZ
 let best = +(localStorage.getItem('vr_best') || 0); // читаем рекорд из памяти браузера; унарный + превращает строку в число
 $('best').textContent = best; // сразу выводим рекорд в панель счёта
-let weatherIdx = 1, nextWeatherT = 20; // текущая погода (индекс в WEATHERS) и время следующей случайной смены
+let weatherIdx = 1, nextWeatherT = 20, wFogN = 40, wFogF = 140; // текущая погода, время смены и целевые границы тумана
 const wTarget = { sky: new THREE.Color(), fog: new THREE.Color(), hemiSky: new THREE.Color(), hemiGnd: new THREE.Color(), sun: new THREE.Color(), part: new THREE.Color() }; // целевые цвета для плавного перехода
 function applyWeather(idx, instant = false) { // переключает погоду и палитру (instant=true — мгновенно, иначе плавный переход)
   weatherIdx = ((idx % WEATHERS.length) + WEATHERS.length) % WEATHERS.length; // нормализуем индекс в диапазон 0..3
@@ -268,13 +271,16 @@ function applyWeather(idx, instant = false) { // переключает пого
   wTarget.sky.setHex(w.sky); wTarget.fog.setHex(w.fog); // целевые цвета неба и тумана
   wTarget.hemiSky.setHex(w.hemiSky); wTarget.hemiGnd.setHex(w.hemiGnd); wTarget.sun.setHex(w.sun); // целевые цвета освещения
   wTarget.part.setHex(w.part); // целевой цвет осадков
-  partMat.map = w.kind === 'snow' || w.kind === 'leaf' ? partTexDot : partTexStreak; // круглые хлопья для снега/спор, полосы для дождя/неона
+  wFogN = w.fogN; wFogF = w.fogF; // целевые дальности тумана под погоду (у дождя и зелени он ближе и гуще)
+  partMat.map = PART_TEX[w.tex]; // подбираем форму спрайта: косая полоса, вертикаль, кружок или листик
   partMat.size = w.size; // размер частицы под тип осадков
+  partMat.opacity = w.op; // прозрачность/яркость осадков
   partMat.needsUpdate = true; // пересобираем материал при смене текстуры
+  weatherParts.geometry.setDrawRange(0, w.count); // регулируем густоту осадков количеством видимых частиц
   $('weather').textContent = `// погода: ${w.name} [C]`; // обновляем подпись в углу экрана
   $('weather').style.borderColor = w.accent; // рамка индикатора в цвет погоды
   document.documentElement.style.setProperty('--accent', w.accent); // акцентный цвет интерфейса
-  if (instant) { scene.background.copy(wTarget.sky); scene.fog.color.copy(wTarget.fog); hemi.color.copy(wTarget.hemiSky); hemi.groundColor.copy(wTarget.hemiGnd); sun.color.copy(wTarget.sun); partMat.color.copy(wTarget.part); } // при старте ставим цвета сразу, без затемнения
+  if (instant) { scene.background.copy(wTarget.sky); scene.fog.color.copy(wTarget.fog); scene.fog.near = wFogN; scene.fog.far = wFogF; hemi.color.copy(wTarget.hemiSky); hemi.groundColor.copy(wTarget.hemiGnd); sun.color.copy(wTarget.sun); partMat.color.copy(wTarget.part); } // при старте ставим цвета и туман сразу, без затемнения
 } // конец переключения погоды
 function randomWeather() { // выбирает случайную ДРУГУЮ погоду и планирует следующую смену через 25–35 секунд
   let next = Math.floor(Math.random() * (WEATHERS.length - 1)); // выбираем из N-1 вариантов
@@ -433,14 +439,17 @@ function loop(now) { // now передаёт браузерный таймер r
   const wCur = WEATHERS[weatherIdx]; // параметры текущей погоды
   const wLerp = 1 - Math.exp(-1.6 * dt); // плавный переход палитры за ~1.5 секунды без скачка яркости
   scene.background.lerp(wTarget.sky, wLerp); scene.fog.color.lerp(wTarget.fog, wLerp); // плавно смешиваем цвета неба и тумана
+  scene.fog.near += (wFogN - scene.fog.near) * wLerp; scene.fog.far += (wFogF - scene.fog.far) * wLerp; // плавно подстраиваем дальность тумана под погоду
   hemi.color.lerp(wTarget.hemiSky, wLerp); hemi.groundColor.lerp(wTarget.hemiGnd, wLerp); sun.color.lerp(wTarget.sun, wLerp); // плавно меняем освещение
   partMat.color.lerp(wTarget.part, wLerp); // плавно меняем цвет осадков
   const pwKind = wCur.kind; // тип частиц текущей погоды
-  const drift = pwKind === 'snow' ? 1.4 : pwKind === 'leaf' ? 3.2 : 0.6; // снег и листья кружатся, дождь падает почти вертикально
+  const drift = wCur.sway; // боковое качание от ветра (у спор самое большое)
+  const swayFreq = pwKind === 'leaf' ? 1.2 : 2.0; // споры покачиваются медленно и плавно, остальные быстрее
   for (let i = 0; i < P_COUNT; i++) { // двигаем частицы осадков вокруг камеры
-    partPos[i*3+1] -= wCur.speed * partSpeed[i] * dt; // падение вниз по вертикали
-    partPos[i*3] += Math.sin(time * 2 + i) * drift * dt; // боковое покачивание от ветра
-    if (partPos[i*3+1] < 0) { partPos[i*3+1] = 16 + Math.random() * 6; partPos[i*3] = px + (Math.random()-0.5)*36; partPos[i*3+2] = pz - 25 - Math.random() * 40; } // упавшая частица возрождается высоко впереди игрока
+    partPos[i*3+1] -= wCur.speed * partSpeed[i] * dt; // вертикальное движение: у дождя и неона вниз, у спор вверх (speed отрицательный)
+    partPos[i*3] += Math.sin(time * swayFreq + i) * drift * dt; // боковое качание от ветра
+    if (wCur.speed > 0 && partPos[i*3+1] < 0) { partPos[i*3+1] = 16 + Math.random() * 6; partPos[i*3] = px + (Math.random()-0.5)*36; partPos[i*3+2] = pz - 25 - Math.random() * 40; } // упавшая частица возрождается высоко впереди игрока
+    if (wCur.speed < 0 && partPos[i*3+1] > 22) { partPos[i*3+1] = 0.4; partPos[i*3] = px + (Math.random()-0.5)*36; partPos[i*3+2] = pz - 25 - Math.random() * 40; } // взлетевшая спора начинает путь заново от земли
     if (partPos[i*3+2] > pz + 12) partPos[i*3+2] -= 65; // ушедшие за спину частицы переносим вперёд
   }
   partGeo.attributes.position.needsUpdate = true; // отправляем обновлённые координаты на видеокарту

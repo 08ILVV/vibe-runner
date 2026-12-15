@@ -341,8 +341,8 @@ function applyWeather(idx, instant = false) { // переключает пого
 function randomWeather() { // выбирает случайную ДРУГУЮ погоду и планирует следующую смену через 25–35 секунд
   let next = Math.floor(Math.random() * (WEATHERS.length - 1)); // выбираем из N-1 вариантов
   if (next >= weatherIdx) next++; // пропускаем текущую погоду — погода всегда реально меняется
-  applyWeather(next); // плавно переходим к новой погоде
-  nextWeatherT = time + 25 + Math.random() * 10; // следующая случайная смена через 25–35 секунд
+  applyWeather(next); // плавно переходим к новой погоде (и к новым цветам домов и деревьев)
+  nextWeatherT = time + 10 + Math.random() * 5; // следующие автоматические смены каждые 10–15 секунд
 } // конец случайной погоды
 
 function showMenu() { // перерисовывает HTML-меню под текущее состояние ('title', 'paused' или 'gameover')
@@ -368,7 +368,7 @@ function startRun() { // полный сброс и запуск нового з
   powSpeed = powMagnet = powGhost = 0; hasShield = false; nextZ = -30; chunkN = 0; time = 0; // сброс усилений и генератора (первая пачка появится на -30 м)
   weatherIdx = Math.floor(Math.random() * WEATHERS.length); // случайная стартовая погода на новый забег
   applyWeather(weatherIdx, true); // применяем её сразу, чтобы не было тёмного экрана
-  nextWeatherT = 25 + Math.random() * 10; // дальше погода будет меняться сама каждые 25–35 секунд
+  nextWeatherT = 4 + Math.random() * 2; // первая автоматическая смена погоды уже через 4–6 секунд забега
   clearTimeout(activatePower.timer); $('banner').classList.remove('show'); $('chips').innerHTML = ''; // убираем баннер и плашки прошлой попытки
   $('screen').classList.add('hidden'); // скрываем меню — игрок видит дорогу
 } // конец старта

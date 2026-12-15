@@ -72,13 +72,22 @@ scene.fog = new THREE.Fog(0x4a2c2a, 40, 140); // туман: с 40 м объек
 const camera = new THREE.PerspectiveCamera(68, innerWidth / innerHeight, 0.1, 400); // угол обзора 68°; near 0.1 и far 400 отсекают слишком близкое и слишком далёкое
 const renderer = new THREE.WebGLRenderer({ antialias: true }); // WebGL-контекст со сглаживанием рёбер
 renderer.outputEncoding = THREE.sRGBEncoding; // переводит цвета текстур из sRGB в линейное пространство, чтобы освещение выглядело естественно
+renderer.toneMapping = THREE.ACESFilmicToneMapping; // кинематографичная экспозиция: света не выжигаются в белое
+renderer.toneMappingExposure = 1.06; // немного поднимаем яркость после тонового маппинга
+renderer.shadowMap.enabled = true; // включаем отбрасывание теней от объектов
+renderer.shadowMap.type = THREE.PCFSoftShadowMap; // мягкие края теней вместо жёстких блоков
 renderer.setSize(innerWidth, innerHeight); // растягиваем холст на всё окно браузера
 document.body.appendChild(renderer.domElement); // вставляем созданный canvas в DOM
 const hemi = new THREE.HemisphereLight(0xffe0b3, 0x5a2e22, 0.85); // полусферический свет: тёплое небо сверху и коричневый отблеск земли снизу (мягкие тени)
 scene.add(hemi); // добавляем полусферический свет в сцену
 const sun = new THREE.DirectionalLight(0xffd27a, 1.45); // направленный свет луны даёт объём и блики на металле
 sun.position.set(-6, 14, 6); // свет идёт сверху-слева-сзади
-scene.add(sun); // добавляем источник света в сцену
+sun.castShadow = true; // луна отбрасывает тени от персонажа, деревьев и серверов
+sun.shadow.mapSize.set(1024, 1024); // разрешение карты теней: детализация без большой нагрузки
+sun.shadow.camera.left = -30; sun.shadow.camera.right = 30; sun.shadow.camera.top = 30; sun.shadow.camera.bottom = -30; sun.shadow.camera.far = 80; // область теней вокруг игрока
+sun.shadow.bias = -0.0006; // сдвиг глубины, чтобы тени не полосились
+sun.target.position.set(0, 0, 0); // точка, куда направлен свет
+scene.add(sun); scene.add(sun.target); // добавляем свет и его цель (цель будет следовать за игроком)
 
 // ===================== 3. ПРОЦЕДУРНЫЕ ТЕКСТУРЫ И ОКРУЖЕНИЕ =====================
 // Логика процедурных текстур: вместо загрузки картинок из интернета рисуем узор на 2D-канвасе и замощаем им поверхность
@@ -111,8 +120,10 @@ const snowTex = canvasTex(128, 128, (g, w, h) => { // тёплый снег с �
 }, 30, 30); // мелкий повтор 30×30 по полю 400×400 м
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ map: snowTex })); // снежная равнина
 ground.rotation.x = -Math.PI / 2; ground.position.y = -0.02; scene.add(ground); // опускаем на 2 см ниже дороги, чтобы избежать z-fighting (мерцания поверхностей)
+ground.receiveShadow = true; // снег принимает тени от персонажа и объектов
 const road = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 400), new THREE.MeshStandardMaterial({ map: railTex, roughness: 0.95 })); // полотно железной дороги
 road.rotation.x = -Math.PI / 2; scene.add(road); // лежит горизонтально на y = 0
+road.receiveShadow = true; // пути принимают тени
 const rails = []; // два рельса вдоль полотна
 for (const rx of [-2.2, 2.2]) { const r = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 400), railMat); r.position.set(rx, 0.08, 0); rails.push(r); scene.add(r); } // рельсы над шпалами на высоте 8 см
 const walkTex = canvasTex(128, 128, (g, w, h) => { // коричневая каменная плитка тротуара
@@ -127,6 +138,8 @@ const crosswalks = []; // массив пешеходных переходов
 for (let i = 0; i < 5; i++) { const z = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 5), zebraMat); z.rotation.x = -Math.PI / 2; z.position.set(0, 0.015, -i * 55 - 25); crosswalks.push(z); scene.add(z); } // переход каждые 55 метров
 const moon = new THREE.Mesh(new THREE.CircleGeometry(9, 24), new THREE.MeshBasicMaterial({ color: 0xffe6a3, fog: false })); // плоский диск луны (BasicMaterial не затемняется светом)
 moon.position.set(60, 85, -230); scene.add(moon); // fog:false важен: иначе туман «съел» бы далёкую луну
+const moonGlow = new THREE.Mesh(new THREE.CircleGeometry(20, 32), new THREE.MeshBasicMaterial({ color: 0xffe6a3, transparent: true, opacity: 0.14, fog: false })); // мягкий ореол вокруг луны
+moonGlow.position.set(60, 85, -231); scene.add(moonGlow); // большой полупрозрачный круг чуть позади луны
 const starGeo = new THREE.BufferGeometry(); const starPos = new Float32Array(400 * 3); // один массив координат вместо 400 отдельных мешей — экономия draw calls
 for (let i = 0; i < 400; i++) { starPos[i*3] = (Math.random()-0.5)*500; starPos[i*3+1] = 30 + Math.random()*200; starPos[i*3+2] = -Math.random()*500; } // 400 звёзд высоко над игроком
 starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3)); // передаём координаты на видеокарту
@@ -155,10 +168,16 @@ for (const side of [-1, 1]) for (let i = 0; i < 24; i++) { // два ряда п
   const m = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ map: facadeTex, color: far ? 0x8e4a4a : houseColors[i % 4] })); // одинаковый куб масштабируется под размер здания
   m.scale.set(far ? 8 : 5.5, far ? 14 : 5, 6); // высотка 14 м, дом 5 м
   m.position.set(side * (far ? 24 : 10.5), 0, -i * 16 - Math.random() * 5); // лёгкий разброс по Z, чтобы улица не выглядела строем
+  m.castShadow = true; // дома отбрасывают тени на снег
+  if (!far) { const roof = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ color: 0xf0ece4, roughness: 1 })); roof.scale.set(5.7, 0.22, 6.2); roof.position.set(m.position.x, 5.0, m.position.z); scene.add(roof); } // снежная крыша на низких домах
   buildings.push(m); scene.add(m); // сохраняем для переработки за спиной игрока
 } // конец домов
+const rimLight = new THREE.PointLight(0x9fc5ff, 0.7, 18); // холодный контровой свет за персонажем: выделяет его силуэт на фоне
+rimLight.position.set(0, 4.5, 4); scene.add(rimLight); // добавляем мягкую подсветку сзади
 const trees = []; const treeGeo = new THREE.ConeGeometry(1.1, 2.6, 7); treeGeo.translate(0, 1.3, 0); // конус кроны с опорой на землю
-for (let i = 0; i < 60; i++) { const m = new THREE.Mesh(treeGeo, new THREE.MeshStandardMaterial({ color: i % 2 ? 0x4c5228 : 0x5a3a28 })); m.scale.setScalar(0.7 + Math.random() * 0.8); m.position.set((i % 2 ? 1 : -1) * (5.8 + Math.random() * 2.4), 0, -i * 8); trees.push(m); scene.add(m); } // оливковые и коричневые ёлки через 8 м
+const capGeo = new THREE.ConeGeometry(0.55, 1.1, 7); capGeo.translate(0, 2.6, 0); // конус снежной шапки на верхушке ёлки
+const capMat = new THREE.MeshStandardMaterial({ color: 0xf0ece4, roughness: 1 }); // матовый снег на ёлках
+for (let i = 0; i < 60; i++) { const m = new THREE.Mesh(treeGeo, new THREE.MeshStandardMaterial({ color: i % 2 ? 0x4c5228 : 0x5a3a28 })); m.scale.setScalar(0.7 + Math.random() * 0.8); m.position.set((i % 2 ? 1 : -1) * (5.8 + Math.random() * 2.4), 0, -i * 8); const cap = new THREE.Mesh(capGeo, capMat); cap.position.copy(m.position); cap.scale.copy(m.scale); m.castShadow = true; cap.castShadow = true; trees.push(m); scene.add(m, cap); } // ёлки со снежными шапками и тенями
 const arches = []; const bulbColors = [0xffd76b, 0xffcf5c, 0xd94b5b, 0xfff0c0]; // золотые и бордовые лампочки гирлянд
 for (let i = 0; i < 10; i++) { // 10 арок через каждые 26 метров
   const g = new THREE.Group(); // группа, чтобы двигать арку целиком
@@ -229,13 +248,13 @@ function makeObstacle(kind, lane, z) { // создать препятствие:
   const x = isWide ? (lane === 0 ? -1.1 : 1.1) : LANES[lane]; // центр двойного шкафа — между двумя полосами
   let ledMat = null; // материал диодов этого шкафа (для мигания)
   if (kind === 'bug') { // низкий полосатый барьер: его можно перепрыгнуть
-    const s = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.85, 0.4), new THREE.MeshStandardMaterial({ map: stripeTex })); s.position.y = 0.425; g.add(s); // центр поднят на половину высоты, чтобы барьер стоял на земле
+    const s = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.85, 0.4), new THREE.MeshStandardMaterial({ map: stripeTex })); s.position.y = 0.425; s.castShadow = true; g.add(s); // центр поднят на половину высоты, чтобы барьер стоял на земле
   } else if (kind === 'rack') { // одиночный серверный шкаф: перепрыгнуть нельзя, нужно сменить полосу
-    const body = new THREE.Mesh(new THREE.BoxGeometry(1.7, 3.1, 0.9), new THREE.MeshStandardMaterial({ map: serverTex, color: 0xb8c0cc, metalness: 0.5, roughness: 0.5 })); body.position.y = 1.55; g.add(body); // корпус с серверной текстурой
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.7, 3.1, 0.9), new THREE.MeshStandardMaterial({ map: serverTex, color: 0xb8c0cc, metalness: 0.5, roughness: 0.5 })); body.position.y = 1.55; body.castShadow = true; g.add(body); // корпус с серверной текстурой и тенью
     ledMat = new THREE.MeshStandardMaterial({ color: 0x1c1410, emissive: 0xff5b5b, emissiveIntensity: 1.6 }); // красный аварийный маячок сверху
     const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), ledMat); beacon.position.set(0.6, 3.18, 0); g.add(beacon); // маячок на крыше шкафа
   } else { // большой двойной серверный блок вместо стены: закрывает две полосы
-    const body = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.9, 0.95), new THREE.MeshStandardMaterial({ map: serverTex, color: 0xa8b0bc, metalness: 0.55, roughness: 0.45 })); body.position.y = 1.45; g.add(body); // широкий серверный массив
+    const body = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.9, 0.95), new THREE.MeshStandardMaterial({ map: serverTex, color: 0xa8b0bc, metalness: 0.55, roughness: 0.45 })); body.position.y = 1.45; body.castShadow = true; g.add(body); // широкий серверный массив с тенью
     ledMat = new THREE.MeshStandardMaterial({ color: 0x1c1410, emissive: 0xffcf5c, emissiveIntensity: 1.6 }); // жёлтая сигнальная полоса сверху
     const strip = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.08, 0.06), ledMat); strip.position.set(0, 2.96, 0.46); g.add(strip); // светящаяся полоса наверху блока
   }
@@ -459,7 +478,10 @@ function loop(now) { // now передаёт браузерный таймер r
   for (const a of arches) { while (a.position.z > pz + 8) a.position.z -= 260; while (a.position.z < pz - 252) a.position.z += 260; } // 10 арок образуют кольцо длиной 260 м
   const p = players[skinIdx]; // выбранный скин
   p.group.position.set(px, py, pz); // привязываем позицию скина к физике игрока
+  p.group.traverse((o) => { if (o.isMesh) o.castShadow = true; }); // персонаж отбрасывает тень на снег и пути
   p.update(dt, speed); // вызываем анимацию (процедурную или миксер костей)
+  rimLight.position.set(px * 0.8, 4.5, pz + 4); // контровой свет следует позади игрока
+  sun.position.set(px - 6, 14, pz + 6); sun.target.position.set(px, 0, pz); // солнце-луна и её тени идут за игроком
   camera.position.set(px * 0.55, 3.2 + py * 0.35, pz + 7.2); // камера следует позади, частично повторяя смещение по X и высоту прыжка
   camera.lookAt(px * 0.8, 1.3 + py * 0.5, pz - 7); // направляем взгляд чуть впереди игрока на уровне груди
   renderer.render(scene, camera); // финальный шаг: рисуем сцену с точки зрения камеры на экран

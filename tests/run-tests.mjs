@@ -1,4 +1,5 @@
 // Автотесты Vibe Runner: node tests/run-tests.mjs (нужен playwright в node_modules)
+import { parse } from "@babel/parser";
 import { chromium } from "playwright";
 import http from "http";
 import fs from "fs";
@@ -23,6 +24,17 @@ function check(name, ok, extra = "") {
   if (!ok) errors.push(name);
 }
 
+// Парсер отличает настоящие комментарии от строк интерфейса и кода GLSL.
+const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
+const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
+const lines=script.split("\n");
+const comments=parse(script).comments.filter(c=>c.type==="CommentLine" && /[а-яё]/i.test(c.value));
+const covered=new Set(comments.map(c=>c.loc.start.line));
+const missing=lines.flatMap((line,i)=>line.trim() && !covered.has(i+1)?[i+1]:[]);
+check("Russian comments on every JS line",!missing.length,missing.length?missing.join(", "):covered.size+" lines");
+check("HTML blocks annotated, no inline event handlers",html.split("<body>")[1].split("<script>")[0]
+  .split("\n").every(l=>!l.trim() || /<!--.*[а-яё].*-->/i.test(l)) && !/\son\w+=["']/i.test(html));
+
 const browser = await chromium.launch();
 const page = await browser.newPage({viewport:{width:960,height:640}});
 const musicRequests=[];
@@ -37,6 +49,10 @@ check("page loads", await page.evaluate(() => state === "title"));
 await page.waitForFunction(() => players.every(p => p.ready), null, {timeout: 60000});
 check("all models loaded", await page.evaluate(() => players.length === 6 && players.every(p => p.ready)));
 
+check("title links real commands",await page.evaluate(()=>
+  $("startKey").textContent==="if (key === 'Space') game.start()" &&
+  $("panel").textContent.includes("runner.collect('macbooks')") &&
+  [...document.querySelectorAll("[data-command]")].every(el=>typeof uiCommands[el.dataset.command]==="function")));
 await page.click("#concertButton");
 await page.waitForSelector("#beginShow:enabled");
 check("concert opens showmenu", await page.evaluate(() =>
@@ -50,7 +66,13 @@ await page.keyboard.press("KeyQ");
 check("concert hero keyboard selection", await page.evaluate(() => show.hero === 0));
 // Проверяем реальные аудиочасы, смену окружения и сигнал на выходе микшера.
 for(let i=0;i<3;i++){
-  await page.evaluate(i=>{selectShow('track',i-show.track);selectShow('level',i-show.level)},i);
+  await page.evaluate(i=>{selectShow('track',i-show.track);selectShow('level',i-showLevels.indexOf(selectedLevel()))},i);
+  check("level and audio readout "+i,await page.evaluate(()=>{
+    const level=selectedLevel(),track=show.tracks[show.track];
+    return $("setName").textContent==="show.level = '"+level.name+"'" &&
+      $("levelInfo").textContent.includes("±"+level.window+"с · −"+level.cost+"% · ×"+level.mult) &&
+      $("trackName").textContent==="audio.play('"+track.name+"')" && $("trackInfo").textContent.includes(track.bpm+" BPM");
+  }));
   await page.click("#beginShow");
   await page.waitForFunction(()=>show.synth?.ctx.state==="running" && showTime()>.1);
   const info=await page.evaluate(async()=>{
@@ -100,7 +122,7 @@ const demo=await page.evaluate(()=>{
 check("demo clock works without synth",demo);
 await page.click("#concertButton");
 check("no music files requested",!musicRequests.length && !await page.locator("audio").count());
-await page.evaluate(()=>{selectShow("level",-show.level);selectShow("track",-show.track)});
+await page.evaluate(()=>{selectShow("level",-showLevels.indexOf(selectedLevel()));selectShow("track",-show.track)});
 async function startVirtual(){
   await page.click("#beginShow");
   await page.waitForFunction(()=>show.synth?.ctx.state==="running");
@@ -110,7 +132,7 @@ async function startVirtual(){
     show.stage.userData.clear();
     show.next=show.interval*1.5;
     show.index=0;show.notes=[];$("showNotes").replaceChildren();
-    show.score=0;show.hp=100;show.combo=0;
+    show.score=0;rhythm.hp=100;show.combo=0;
   });
 }
 await startVirtual();
@@ -133,16 +155,17 @@ const rehearsal = await page.evaluate(() => {
         show.synth.ctx.currentTime=note.at;
         times.push(note.at);
         pattern+=note.el.textContent;
+        perfect=perfect && $("judgeCode").textContent==="if (key === '"+keys[note.key]+"') judgeNote('"+note.key+"')";
         const before=show.score;
         if(!hits){
           for(const key of ["KeyW","KeyA","KeyS","KeyD"]) send(key);
-          ignored=show.hp===100 && show.score===before && show.notes[0]===note;
+          ignored=rhythm.hp===100 && show.score===before && show.notes[0]===note;
         }
         blocked=send(keys[expected[times.length-1]]) && blocked;
         if(show.score>before) hits++;
         perfect=perfect && $("judgement").textContent==="300" && !!show.trick;
       }
-      minHP=Math.min(minHP,show.hp);
+      minHP=Math.min(minHP,rhythm.hp);
     }
     return {hits,minHP,pattern,blocked,ignored,perfect,times,expected};
   } finally {renderer.render=render;}
@@ -180,7 +203,13 @@ await page.evaluate(()=>{
 await page.keyboard.press("KeyW");
 await page.keyboard.press("ArrowUp");
 check("browser ArrowUp hits the first arrow",await page.evaluate(() =>
-  show.combo===1 && show.hp===100 && $("judgement").textContent==="300"));
+  show.combo===1 && rhythm.hp===100 && $("judgement").textContent==="300"));
+check("live concert HUD",await page.evaluate(()=>{
+  updateShow(.016);
+  return $("award").textContent==="show.score += 50 * "+selectedLevel().mult &&
+    Number($("stagePoints").textContent)===show.score && $("rhythmValue").textContent===rhythm.hp+"%" &&
+    $("stageCombo").textContent==="show.combo × "+show.combo;
+}));
 // На быстром уровне вторая нота уже может быть видна в момент первого попадания.
 for(const [offset,key,expected] of [[.12,"ArrowUp","100"],[.21,"ArrowDown","50"],[0,"ArrowLeft","MISS"]]){
   await page.evaluate(delay=>{
@@ -200,7 +229,7 @@ check("concert stage, note barriers and upper-left rhythm meter", await page.eva
 check("concert runner and two pulsing edges", await page.evaluate(() =>
   show.runner === SHOW_HEROES[0].player && show.runner.group.parent === scene &&
   !players[skinIdx].group.visible && show.stage.children[0].children.filter(m=>m.name==="beatStrip").length===2));
-await page.evaluate(() => { show.hp = 0; });
+await page.evaluate(() => { rhythm.hp = 0; });
 await page.waitForFunction(() => state === "showmenu");
 check("zero rhythm fails back to showmenu", await page.evaluate(() =>
   $("bannerTitle").textContent === "show.failed()" && !show.synth && !show.env && !show.stage.parent &&
@@ -225,6 +254,20 @@ await page.keyboard.press("Space");
 await page.waitForFunction(() => py > 0.1);
 check("Space jumps", await page.evaluate(() => py > 0.1));
 
+check("live controls, collection, combo, tickets and shield",await page.evaluate(()=>{
+  const before=macbooks;
+  for(let i=0;i<3;i++) runner.collect("macbooks");
+  powerup.activate("shield");
+  renderRunHUD();
+  const ok=macbooks===before+3 && Number($("gold").textContent)===macbooks &&
+    Number($("score").textContent)===score && Number($("best").textContent)===best &&
+    $("chips").textContent.includes("powerup.active('shield')") && $("chips").textContent.includes("combo = x"+combo) &&
+    $("tickets").textContent.includes("// rank: "+RANKS[rankIdx]) &&
+    $("bindings").textContent.includes("if (key === 'a') player.moveLeft(); // влево");
+  shield.absorb();
+  renderRunHUD();
+  return ok && !$("chips").textContent.includes("shield") && $("bannerTitle").textContent==="shield.absorb()";
+}));
 // 3. пауза
 await page.keyboard.press("Escape");
 await page.waitForTimeout(200);
@@ -232,7 +275,7 @@ const pausedDist = await page.evaluate(() => dist);
 await page.keyboard.press("Space");
 await page.keyboard.press("Enter");
 check("pause keeps progress", await page.evaluate(d => state === "paused" && dist === d && !spaceHeld, pausedDist));
-check("Escape pauses", await page.evaluate(() => state === "paused"));
+check("Escape pauses", await page.evaluate(() => state === "paused" && $("panel").textContent.includes("state = 'paused'")));
 await page.keyboard.press("Escape");
 await page.waitForTimeout(200);
 check("Escape resumes", await page.evaluate(() => state === "playing"));
@@ -269,15 +312,15 @@ check("biomes unlocked to localStorage", await page.evaluate(() => JSON.parse(lo
 // 7. game over и возврат в меню
 await page.evaluate(() => endRun());
 await page.waitForTimeout(200);
-check("game over state", await page.evaluate(() => state === "gameover"));
+check("game over state", await page.evaluate(() => state === "gameover" && $("panel").textContent.includes("// SPACE — заново • T — в меню") && Number(document.querySelector("#panel .num").textContent)===score));
 await page.keyboard.press("KeyT");
 await page.waitForTimeout(200);
 check("T returns to menu", await page.evaluate(() => state === "title"));
 
 // 8. карусель: выбор сохраняется, модель уменьшена и видна
-await page.evaluate(() => openCharSelect());
+await page.click('[data-command="openCharSelect"]');
 await page.waitForTimeout(300);
-check("carousel opens", await page.evaluate(() => state === "charselect"));
+check("carousel opens", await page.evaluate(() => state === "charselect" && $("perkTitle").textContent===heroThemes[SKINS[skinIdx]][5] && $("heroNumber").textContent.endsWith("skinIdx = "+skinIdx)));
 await page.evaluate(() => document.fonts.ready);
 for (const [width, height] of [[1280,720], [390,760], [844,390], [320,568]]) {
   await page.setViewportSize({width,height});
@@ -351,7 +394,7 @@ const cases = await page.evaluate(() => {
     speed = SPEED_MAX; powSpeed = 5; powMagnet = hero === 3 ? 0 : 5;
     makeMac(2, -10, null);
     for(let i=0;i<8;i++) simulate(.05);
-    tests["magnet at 32.4 m/s, hero " + hero] = macsGot === 1;
+    tests["magnet at 32.4 m/s, hero " + hero] = macbooks === 1;
   }
   reset();
   for(let i=0;i<3;i++) makeMac(1,0,null);
@@ -367,7 +410,7 @@ const cases = await page.evaluate(() => {
   dist = target;
   simulate(.05);
   tests["fast collision stops collection and saves final score"] =
-    state === "gameover" && macsGot === 0 && score === target && best === target &&
+    state === "gameover" && macbooks === 0 && score === target && best === target &&
     localStorage.getItem('vr_best') === String(target) && document.querySelector('#panel .num').textContent === String(target);
   reset();
   nextBiome = 3; nextBiomeDist = 90;
@@ -412,7 +455,7 @@ const cases = await page.evaluate(() => {
   for(const id of [0,1,2,3,4,5]) {
     reset(id);
     if(id===0||id===2) makeObstacle('rack',1,-.4);
-    if(id===1) { macsGot=9; makeMac(1,-.5,null); makeObstacle('rack',2,-12); }
+    if(id===1) { macbooks=9; makeMac(1,-.5,null); makeObstacle('rack',2,-12); }
     if(id===3) makeMac(0,-6,null);
     if(id===4) laneIdx=2;
     if(id===5) {grounded=false;py=1.2;vy=-2;}

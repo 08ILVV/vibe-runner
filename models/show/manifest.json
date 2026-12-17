@@ -1,11 +1,14 @@
 {
   "heroes": [
-    { "name": "Pulse", "file": null, "color": "#45efff" },
-    { "name": "Nova", "file": null, "color": "#ff769e" }
-  ],
-  "performers": {
-    "show": { "file": null, "color": "#ff582c" },
-    "stadium": { "file": null, "color": "#ff66ba" },
-    "experimental": { "file": null, "color": "#ffffff" }
-  }
+    {
+      "name": "Pulse",
+      "file": null,
+      "color": "#45efff"
+    },
+    {
+      "name": "Nova",
+      "file": null,
+      "color": "#ff769e"
+    }
+  ]
 }

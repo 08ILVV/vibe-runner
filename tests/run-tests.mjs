@@ -46,6 +46,63 @@ check("concert hero selection is independent", await page.evaluate(skin =>
   $("showHeroName").textContent === SHOW_HEROES[1].name && portrait3D.hero === SHOW_HEROES[1].player, mainSkin));
 await page.keyboard.press("KeyQ");
 check("concert hero keyboard selection", await page.evaluate(() => show.hero === 0));
+// Виртуальное время заменяет только аудиочасы, нажатия проходят через обработчик окна.
+await page.click("#beginShow");
+await page.waitForFunction(() => state === "show" && show.audio.currentTime > 0);
+await page.evaluate(() => {
+  show.audio.pause();
+  Object.defineProperties(show.audio, {
+    duration:{configurable:true,value:40},
+    currentTime:{configurable:true,writable:true,value:0}
+  });
+});
+const rehearsal = await page.evaluate(() => {
+  const keys={"↑":"ArrowUp","←":"ArrowLeft","↓":"ArrowDown","→":"ArrowRight"};
+  const expected="↑↑↓↓↑←↓→↓→↑←→↑↑←";
+  const send=code=>!window.dispatchEvent(new KeyboardEvent("keydown",{code,cancelable:true}));
+  const render=renderer.render;
+  let hits=0, minHP=100, pattern="", blocked=true, ignored=true, perfect=true;
+  const times=[];
+  // Имитируем 30 секунд при 60 Гц без синхронного рендера 1800 кадров.
+  renderer.render=()=>{};
+  try {
+    for(let frame=0;frame<=1800;frame++){
+      const now=frame/60;
+      show.audio.currentTime=now;
+      updateShow(1/60);
+      const note=show.notes[0];
+      if(note && note.at<=now){
+        show.audio.currentTime=note.at;
+        times.push(note.at);
+        pattern+=note.el.textContent;
+        const before=show.score;
+        if(!hits){
+          for(const key of ["KeyW","KeyA","KeyS","KeyD"]) send(key);
+          ignored=show.hp===100 && show.score===before && show.notes[0]===note;
+        }
+        blocked=send(keys[expected[times.length-1]]) && blocked;
+        if(show.score>before) hits++;
+        perfect=perfect && $("judgement").textContent==="300" && !!show.trick;
+      }
+      minHP=Math.min(minHP,show.hp);
+    }
+    return {hits,minHP,pattern,blocked,ignored,perfect,times,expected};
+  } finally {renderer.render=render;}
+});
+check("rehearsal / show at 120 BPM: 30s centered hits", rehearsal.hits>=.9*16 && rehearsal.minHP>=60,
+  rehearsal.hits+"/16, min HP "+rehearsal.minHP+"%");
+check("warm-up and first 12 arrows", rehearsal.pattern===rehearsal.expected &&
+  rehearsal.times.every((t,i,a)=>!i || Math.abs(t-a[i-1]-(i<4?2.4:1.6))<.001));
+check("arrow keys prevent scrolling and trigger 300 judgements", rehearsal.blocked && rehearsal.perfect);
+check("show ignores WASD", rehearsal.ignored);
+check("fast tracks respect 700ms minimum", await page.evaluate(() =>
+  showLevels.every(level=>noteInterval(400,level)===.7)));
+await page.evaluate(() => {
+  delete show.audio.currentTime;
+  delete show.audio.duration;
+});
+await page.keyboard.press("Escape");
+await page.click("#concertButton");
 await page.click("#artistPick");
 const venueTracks = [];
 for (let i=0; i<3; i++) {
@@ -62,22 +119,40 @@ await page.setInputFiles("#recording", path.join(root,"music/track_1.mp3"));
 await page.click("#beginShow");
 await page.waitForFunction(() => state === "show" && show.audio.currentTime > 0);
 await page.waitForFunction(() => show.notes.length > 0);
+await page.evaluate(() => {
+  show.audio.pause();
+  Object.defineProperty(show.audio,"currentTime",{configurable:true,writable:true,value:show.notes[0].at});
+});
+await page.keyboard.press("KeyW");
+await page.keyboard.press("ArrowUp");
+check("browser ArrowUp hits the first arrow",await page.evaluate(() =>
+  show.combo===1 && show.hp===100 && $("judgement").textContent==="300"));
+// На быстром уровне вторая нота уже может быть видна в момент первого попадания.
+for(const [offset,key,expected] of [[.12,"ArrowUp","100"],[.21,"ArrowDown","50"],[0,"ArrowLeft","MISS"]]){
+  await page.evaluate(delay=>{
+    const target=show.notes[0]?.at ?? show.next;
+    show.audio.currentTime=target+delay;
+    updateShow(.016);
+  },offset);
+  await page.keyboard.press(key);
+  check("arrow judgement "+expected,await page.evaluate(value=>$("judgement").textContent===value,expected));
+}
+await page.evaluate(() => { delete show.audio.currentTime; });
 check("concert stage, note barriers and upper-left rhythm meter", await page.evaluate(() => {
   const meter = $("rhythmMeter").getBoundingClientRect();
   return show.stage.parent === scene && show.notes.every(n => n.gate.visible && n.gate.userData.at === n.at)
     && meter.left < innerWidth * .1 && meter.top < innerHeight * .15;
 }));
-check("separate runner and track performer on stage", await page.evaluate(() =>
+check("concert runner and two pulsing edges", await page.evaluate(() =>
   show.runner === SHOW_HEROES[0].player && show.runner.group.parent === scene &&
-  !players[skinIdx].group.visible && show.act === stageArtists.experimental &&
-  show.act.player.group.parent === show.stage));
+  !players[skinIdx].group.visible && show.stage.children[0].children.filter(m=>m.name==="beatStrip").length===2));
 await page.evaluate(() => { show.hp = 0; });
 await page.waitForFunction(() => state === "showmenu");
 check("zero rhythm fails back to showmenu", await page.evaluate(() =>
   $("bannerTitle").textContent === "show.failed()" && show.audio.paused && !show.stage.parent &&
   !$("showmenu").classList.contains("hidden") && $("showHUD").classList.contains("hidden") &&
   score === 0 && !show.notes.length && weatherParts.visible && players[skinIdx].group.visible &&
-  !show.act.player.group.parent && show.runner.group.parent === portrait3D.view));
+  show.runner.group.parent === portrait3D.view));
 await page.keyboard.press("Escape");
 check("leaving experimental restores title colors", await page.evaluate(() =>
   state === "title" && !document.body.classList.contains("monoShow") && $("concertPlayer").hidden));

@@ -95,8 +95,6 @@ body:has(#showmenu:not(.hidden), #screen:not(.hidden) #concertButton) #banner.sh
 }
 
 .titleChoices {display:flex;justify-content:center;align-items:baseline;gap:8px;font-size:12px}
-#showmenu[data-venue="show"] .deck {background:linear-gradient(145deg,#481715,#1b0b10 65%);border-color:#a74337}
-#showmenu[data-venue="stadium"] .deck {background:linear-gradient(155deg,#661540,#210d24 67%);border-color:#e55094}
 body.monoShow > canvas,body.monoShow #showHUD,body.monoShow #banner,body.monoShow #showmenu {filter:grayscale(1)}
 body.monoShow #showmenu {background:#080808e6}
 body.monoShow #showmenu .deck {background:linear-gradient(135deg,#242424,#060606);border-color:#eee;border-radius:4px}
@@ -119,15 +117,35 @@ body.monoShow .showNote {background:#f2f2f2;color:#111;border-color:#444;text-sh
 #showmenu .sectionTitle {margin-top:9px;padding-top:8px}
 #showmenu .choice {margin-top:7px}
 @media(max-height:700px){#showmenu .wave {display:none} #showmenu h2 {font-size:26px;margin:3px} #showmenu .deck {margin:5px auto} #heroPortrait{width:60px;height:60px}}
+#showmenu {background:radial-gradient(ellipse at 75% 15%,#722aff55,transparent 58%),linear-gradient(130deg,#070614f5,#230e31ee)}
+#showmenu .deck {position:relative;overflow:hidden;border:1px solid #aa85ff99;border-radius:16px;box-shadow:0 20px 90px #070314,0 0 42px #bd31fc20}
+#showmenu[data-venue] .deck {background:linear-gradient(160deg,#2c1555,#100b21 42%,#130c22)}
+#showmenu .poster {position:relative;isolation:isolate;margin:-16px -32px 10px;padding:13px 0 18px;background:repeating-linear-gradient(120deg,transparent 0 9px,#10071d26 9px 11px),linear-gradient(112deg,#7131fa,#ff347e 70%,#ffb33a);clip-path:polygon(0 0,100% 0,100% 88%,0 100%)}
+#showmenu .poster small {display:flex;justify-content:space-between;margin:0 10%;font:bold 10px monospace;letter-spacing:2px;color:#160727}
+#showmenu h2 {margin:3px 0 6px;font:1000 clamp(38px,7vh,62px)/1 "Arial Black","Helvetica Neue",Arial,sans-serif;letter-spacing:-.05em;transform:skewX(-11deg) rotate(-2deg) scaleX(.9);color:#fff7d9;text-shadow:-3px 1px #37eaff,3px -1px #ff287b,0 5px #140627;-webkit-text-stroke:1px #190831}
+#showmenu h2:after {content:attr(data-label);position:absolute;inset:0;clip-path:polygon(0 40%,100% 40%,100% 48%,0 48%);transform:translateX(5px);color:white}
+#showmenu .wave {position:absolute;inset:25% 0 0;height:auto;margin:0;z-index:-1;gap:7px;opacity:.42}
+#showmenu .wave i {background:#ffe27d;width:5px}
+#showmenu .sectionTitle {color:#bfa5ff}
+#showmenu .choice button {background:#21133c;border-color:#8055ca;color:#e3c9ff}
+#showmenu #beginShow {background:linear-gradient(100deg,#ffcc5d,#ff7886);color:#1f072c;box-shadow:0 0 18px #ff4f9038}
+#showmenu button.ghost {background:#21183a;color:#fff;border-color:#684a9c;box-shadow:none}
+#receiver {border-color:#f8edff;box-shadow:0 0 0 4px #a764ff,0 0 0 7px #fc51bb55,inset 0 0 19px #8e56ff,0 0 27px #eb45ff99}
+#receiver:before {content:"";position:absolute;inset:-12px;border:2px dashed #7eeaff;border-radius:50%;opacity:.8}
+.showNote {font:900 clamp(28px,5vmin,44px)/1 Arial,sans-serif}
+#judgement {left:calc(var(--target) * .5 + 20px);padding:3px 10px;border:2px solid currentColor;border-radius:8px;box-shadow:0 0 12px currentColor;background:#0d071e;font:900 italic clamp(15px,3.5vmin,26px)/1.1 Arial,sans-serif}
+@media(max-height:650px){#showmenu .poster {padding:8px 0 10px} #showmenu h2 {font-size:38px} #showmenu .deck {padding-block:16px 10px}}
 </style> <!-- конец стилей -->
 </head> <!-- конец head -->
 <body> <!-- видимая часть страницы -->
 <section id="showmenu" class="hidden" aria-label="Меню концерта">
   <div class="deck">
-    <div class="annotation">// ритм-трюки</div>
-    <h2>КОНЦЕРТ<span>_</span></h2>
-    <div class="wave" id="soundWave" aria-hidden="true"></div>
-    <div class="annotation">Нажми W A S D, когда буква попадёт в круг</div>
+    <header class="poster">
+      <small><span>VIBE RUNNER</span><span>✦ LIVE / 03</span></small>
+      <h2 data-label="КОНЦЕРТ">КОНЦЕРТ</h2>
+      <div class="wave" id="soundWave" aria-hidden="true"></div>
+    </header>
+    <div class="annotation">Нажми ↑ ← ↓ →, когда стрелка войдёт в круг</div>
     <div class="choice">
       <button aria-label="Предыдущий герой концерта" onclick="selectShowHero(-1)">◀</button>
       <div id="heroBadge"><canvas aria-hidden="true" id="heroPortrait"></canvas>
@@ -2075,14 +2093,13 @@ const SHOW_HEROES = [
   {name:'Pulse',color:'#45efff'},
   {name:'Nova',color:'#ff769e'}
 ];
-const stageArtists={};
 let castReady, portrait3D;
-function concertDummy(color,style,singer=false){
+function concertDummy(color,style){
   const group=new THREE.Group(), actions={};
   const paint=(c,glow=0)=>new THREE.MeshStandardMaterial({
     color:c,roughness:.5,metalness:.22,emissive:c,emissiveIntensity:glow
   });
-  const shell=paint(singer?0x10111a:style===1?0xffefe2:0x20243b,.16);
+  const shell=paint(style===1?0xffefe2:0x20243b,.16);
   const suit=paint(0x121322,.12), neon=paint(color,1.4), chrome=paint(0xc5cfe3,.18);
   function joint(parent,x,y,z){
     const node=new THREE.Group();parent.add(node);node.position.set(x,y,z);return node;
@@ -2105,13 +2122,6 @@ function concertDummy(color,style,singer=false){
   ball(chest,neon,0,.04,0,.207,.04,.159);
   ball(chest,neon,0,.29,.15,.093,.093,.022);
   ball(chest,suit,0,.29,.17,.052,.052,.014);
-  if(singer){
-    // Световой эквалайзер на груди и крупные наплечники видны с конца дорожки.
-    for(let i=-2;i<=2;i++){
-      ball(chest,neon,i*.053,.22,-.15,.019,.13-.035*Math.abs(i),.032);
-    }
-    for(const s of [-1,1]) ball(chest,shell,s*.2,.36,0,.14,.12,.17);
-  }
   const head=joint(chest,0,.63,0);
   ball(head,shell,0,0,0,.213,.222,.202);
   ball(head,suit,0,0,-.082,.204,.156,.168);
@@ -2119,11 +2129,6 @@ function concertDummy(color,style,singer=false){
   for(const s of [-1,1]){
     ball(head,neon,s*.208,0,0,.04,.094,.084);
     if(style===1) capsule(joint(head,s*.13,.18,.01),shell,.047,.107,.04).rotation.z=-s*.32;
-  }
-  if(singer){
-    if(style===2) ball(head,neon,0,.236,0,.28,.018,.28);
-    if(style===0) ball(head,neon,0,.116,-.127,.245,.023,.24);
-    for(const s of [-1,1]) ball(head,chrome,s*.22,0,0,.055,.121,.11);
   }
   const limbs=[];
   for(const s of [-1,1]){
@@ -2138,44 +2143,23 @@ function concertDummy(color,style,singer=false){
     capsule(elbow,suit,.072,.155,-.122);
     ball(elbow,neon,0,-.192,0,.076,.033,.076);
     ball(elbow,chrome,0,-.27,0,.078,.08,.076);
-    if(singer && s===1){
-      const mic=joint(elbow,0,-.27,0);
-      capsule(mic,suit,.036,.21,-.055);
-      ball(mic,neon,0,-.185,0,.064,.067,.064);
-    }
     limbs.push({s,hip,knee,arm,elbow});
   }
   let mode='idle',phase=0;
-  return {group,actions,play(name){mode=name;},update(dt,beat=0){
+  return {group,actions,play(name){mode=name;},update(dt){
     phase+=dt*(mode==='run'?16:3);
     const run=mode==='run', air=mode==='jump', wave=Math.sin(phase);
-    const bounce=Math.cos(beat*Math.PI*2);
-    const accent=beat%4;
-    const leap=singer && style===1 ? Math.max(0,Math.sin(Math.PI*(accent-2)))*(accent>=2?1:0):0;
-    pelvis.position.y=singer ? .77+.042*bounce+.36*leap : .84+(run ? .045*Math.abs(wave) : .014*wave);
-    chest.rotation.x=singer ? -.16-.14*bounce : air ? -.3 : run ? -.21 : 0;
-    chest.rotation.y=singer?.4*Math.sin(beat*1.57):.14*wave;
-    head.rotation.x=singer?-.2+.24*bounce:.045*wave;
+    pelvis.position.y=.84+(run ? .045*Math.abs(wave) : .014*wave);
+    chest.rotation.x=air ? -.3 : run ? -.21 : 0;
+    chest.rotation.y=.14*wave;
+    head.rotation.x=.045*wave;
     for(const {s,hip,knee,arm,elbow} of limbs){
-      if(singer){
-        hip.rotation.z=s*.31;
-        hip.rotation.x=.22+.13*bounce+.25*leap;
-        knee.rotation.x=-2*hip.rotation.x;
-        if(s===1){
-          arm.rotation.set(.85,0,.12);
-          elbow.rotation.set(1.95,.5,.5);
-        } else {
-          const raise=style===0?1.12+.78*bounce:style===1?2.45+.45*bounce:1.55+1.23*Math.sin(beat*.79);
-          arm.rotation.set(.4,0,-raise);elbow.rotation.x=.52+.33*bounce;
-        }
-      } else {
-        const swing=wave*s;
-        hip.rotation.x=air?(s===1?1.35:.54):run?.86*swing+.15:.05;
-        knee.rotation.x=air?-1.35:run?-.22-1.08*Math.max(0,-s*Math.cos(phase)):-.1;
-        arm.rotation.z=s*(air?.74:.15);
-        arm.rotation.x=air?.8:run?-.78*swing-.45:.07*swing;
-        elbow.rotation.x=run?1.2:air?.75:.22;
-      }
+      const swing=wave*s;
+      hip.rotation.x=air?(s===1?1.35:.54):run?.86*swing+.15:.05;
+      knee.rotation.x=air?-1.35:run?-.22-1.08*Math.max(0,-s*Math.cos(phase)):-.1;
+      arm.rotation.z=s*(air?.74:.15);
+      arm.rotation.x=air?.8:run?-.78*swing-.45:.07*swing;
+      elbow.rotation.x=run?1.2:air?.75:.22;
     }
   }};
 }
@@ -2215,19 +2199,12 @@ async function initConcertCast(){
   const response=await fetch('./models/show/manifest.json',{signal:AbortSignal.timeout(4000)}).catch(()=>null);
   const config=response?.ok?await response.json().catch(()=>null):null;
   if(Array.isArray(config?.heroes) && config.heroes.length) SHOW_HEROES.splice(0,SHOW_HEROES.length,...config.heroes);
-  const slots=[...SHOW_HEROES];
-  for(const [i,level] of showLevels.entries()){
-    const slot=config?.performers?.[level.name] || {color:['#ff582c','#ff66ba','#ffffff'][i]};
-    stageArtists[level.name]=slot;
-    slots.push(slot);
-  }
-  await Promise.all(slots.map(async (slot,i)=>{
-    const singer=i>=SHOW_HEROES.length;
+  await Promise.all(SHOW_HEROES.map(async (slot,i)=>{
     if(slot.file){
       try { slot.player=await loadConcertModel(slot); }
       catch(error){console.warn('Concert model unavailable:',slot.file,error);}
     }
-    slot.player ??= concertDummy(slot.color||'#ffffff',singer?i-SHOW_HEROES.length:i%2,singer);
+    slot.player ??= concertDummy(slot.color||'#ffffff',i%2);
   }));
   show.hero=0;
   selectShowHero(0);
@@ -2261,32 +2238,36 @@ function attachConcertCast(){
   players[skinIdx].group.visible=false;
   scene.add(show.runner.group);
   show.runner.play('run');
-  const track=show.tracks[show.track];
-  const routine=track.venue || showLevels[show.level].name;
-  show.act=stageArtists[routine] || stageArtists.show;
-  const artist=show.act.player;
-  artist.group.scale.setScalar(1.93);
-  artist.play('perform');
-  show.stage.add(artist.group);
 }
-function animateConcertAct(beat,dt){
-  const artist=show.act.player, g=artist.group;
-  const sway=Math.sin(beat*Math.PI/4);
-  g.position.set(2.1*sway,1.46,-18.5);
-  g.rotation.set(0,Math.PI+.39*sway,0);
-  if(artist.mixer && artist.actions.perform){
-    // Один цикл сценического клипа занимает указанное число долей.
-    const beats=show.act.beats || 4;
-    artist.actions.perform.time=artist.actions.perform.getClip().duration*(beat%beats)/beats;
-    artist.mixer.update(0);
-  } else artist.update(dt,beat);
-}
-
 const showLevels = [
-  {name:'show', factor:1.2, window:.25, cost:6, mult:2},
-  {name:'stadium', factor:.9, window:.18, cost:9, mult:3},
-  {name:'experimental', factor:.72, window:.13, cost:12, mult:4}
+  {name:'show', factor:3.2, window:.45, cost:3, mult:2},
+  {name:'stadium', factor:2.4, window:.35, cost:4, mult:3},
+  {name:'experimental', factor:1.8, window:.25, cost:6, mult:4}
 ];
+const APPROACH=1.2;
+const arrowKeys={ArrowUp:'↑',ArrowLeft:'←',ArrowDown:'↓',ArrowRight:'→'};
+const arrowColors={'↑':'#65dbff','←':'#ff9ccc','↓':'#ffc770','→':'#a897ff'};
+const introNotes='↑↑↓↓', mainNotes='↑←↓→↓→↑←→↑↑←';
+function noteInterval(bpm,level){
+  return Math.max(.7,60/bpm*level.factor);
+}
+function concertArrow(i){
+  if(i<introNotes.length) return introNotes[i];
+  const pos=i-introNotes.length;
+  if(pos%12===0){
+    // Сохраняем рисунок и двойную ноту, меняем направления раз в 12 шагов.
+    const arrows=Object.values(arrowKeys);
+    if(pos){
+      for(let j=arrows.length-1;j>0;j--){
+        const k=Math.floor(Math.random()*(j+1));
+        [arrows[j],arrows[k]]=[arrows[k],arrows[j]];
+      }
+      if(arrows[0]===show.pattern.at(-1)) [arrows[0],arrows[1]]=[arrows[1],arrows[0]];
+    }
+    show.pattern=Array.from(mainNotes,key=>arrows['↑←↓→'.indexOf(key)]);
+  }
+  return show.pattern[pos%12];
+}
 const placeholders = [1,2,3].map(n=>({file:'track_'+n+'.mp3',bpm:120,offset:0}));
 const show = {
   tracks:placeholders, level:0, track:0, notes:[], audio:$('showAudio'),
@@ -2309,7 +2290,7 @@ function selectShow(field,delta) {
   const track=show.tracks[show.track];
   document.body.classList.toggle('monoShow',level.name==='experimental');
   $('showmenu').dataset.venue=level.name;
-  show.interval=60/track.bpm*level.factor;
+  show.interval=noteInterval(track.bpm,level);
   $('setName').textContent=level.name;
   $('levelInfo').textContent='// '+show.interval.toFixed(2)+' с · ±'+level.window+' с · −'+level.cost+'% · ×'+level.mult;
   $('trackName').textContent=track.title || track.file;
@@ -2351,8 +2332,7 @@ async function startShowMenu() {
   selectShow('track',0);
 }
 function createStage(name) {
-  const club=name==='show', mono=name==='experimental';
-  const trim=club?'#fa3e21':mono?'#eeeeee':'#ff60ae';
+  const trim=name==='show'?'#995bf9':name==='stadium'?'#ff509c':'#eeeeee';
   const stage=new THREE.Group();
   function floor(width,height,y,material) {
     const mesh=new THREE.Mesh(new THREE.PlaneGeometry(width,height),new THREE.MeshBasicMaterial(material));
@@ -2380,163 +2360,33 @@ function createStage(name) {
     }
   },1,12);
   floor(8,96,0,{map});
-  // Подиум остаётся на горизонте, дорожка и трибуны движутся вдоль него.
-  const venue=new THREE.Group(), rig=new THREE.Group();
-  venue.add(stage,rig);
-  rig.position.z=-24;
-  const beams=[], barriers=[];
-  const podium=new THREE.Mesh(new THREE.CylinderGeometry(4.3,4.6,1.46,48),new THREE.MeshBasicMaterial({color:0x100b15}));
-  podium.position.set(0,.73,-18.5);venue.add(podium);
-  const lip=new THREE.Mesh(new THREE.TorusGeometry(4.3,.055,8,56),new THREE.MeshBasicMaterial({color:trim,fog:false}));
-  lip.rotation.x=Math.PI/2;lip.position.set(0,1.44,-18.5);venue.add(lip);
-  function panel(parent,x,y,z,w,h,material){
-    const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial(material));
-    parent.add(m); m.position.set(x,y,z);
-    return m;
-  }
-  // Площадка окружает трассу. Обычное небо остаётся за стенами зала.
-  const back=canvasTex(2048,1024,(g,w,h)=>{
-    const bg=g.createRadialGradient(w/2,710,10,w/2,710,900);
-    bg.addColorStop(0,club?'#aa1711':mono?'#474747':'#a34c67');
-    bg.addColorStop(.46,club?'#460709':mono?'#181818':'#570929');
-    bg.addColorStop(1,'#08070c');
-    g.fillStyle=bg; g.fillRect(0,0,w,h);
-    for(let i=0;i<1800;i++){
-      const x=w*(.5+.49*Math.sin(i*31.1)), y=820-110*Math.pow((x-1024)/1024,2)+47*Math.cos(i*57);
-      g.fillStyle=i%4?'#fff9':'#fff'; g.fillRect(x,y,2,3);
-    }
-  });
-  panel(rig,0,10,-3,96,48,{map:back,fog:false});
-  const truss=canvasTex(1024,32,(g,w,h)=>{
-    g.fillStyle='#100e12'; g.fillRect(0,0,w,5);g.fillRect(0,27,w,5);
-    g.strokeStyle='#30282e';g.lineWidth=4;
-    for(let x=0;x<w;x+=32){
-      g.beginPath();g.moveTo(x,29);g.lineTo(x+16,3);g.lineTo(x+32,29);g.stroke();
-    }
-  });
-  const girder=(parent,x,y,z,width)=>{
-    const mesh=panel(parent,x,y,z,width,width/32,{map:truss,alphaTest:.4});
-    return mesh;
-  };
-  if(club){
-    const ceiling=canvasTex(512,512,(g,w,h)=>{
-      g.fillStyle='#1f1011';g.fillRect(0,0,w,h);
-      const wash=g.createRadialGradient(256,256,1,256,256,280);
-      wash.addColorStop(0,'#e62913');wash.addColorStop(1,'#2c1111');
-      g.fillStyle=wash;g.fillRect(0,0,w,h);
-      g.fillStyle='#0c0609aa';
-      for(let x=0;x<512;x+=128) g.fillRect(x,0,6,h);
-      g.fillRect(0,0,w,18);g.fillRect(0,260,w,7);
-    },3,6);
-    panel(stage,0,6.6,0,30,96,{map:ceiling}).rotation.x=Math.PI/2;
-    for(let i=0;i<6;i++) girder(stage,0,6,40-i*16,22);
-    for(const s of [-1,1]) panel(stage,s*7,3,0,96,8,{color:0x230c0f}).rotation.y=-s*Math.PI/2;
-  } else if(!mono){
-    for(let i=0;i<3;i++) girder(rig,0,10+i*2.2,-1,38-i*3);
-    for(const s of [-1,1]){
-      girder(rig,s*13,7,0,18).rotation.z=Math.PI/2;
-      for(let row=0;row<3;row++){
-        const tier=panel(stage,s*(11+row*2),3.7+row*1.65,0,96,1.9,{color:0x380d23});
-        tier.rotation.y=-s*Math.PI/2;
-      }
-    }
-  }
-  const screen=canvasTex(1024,512,(g,w,h)=>{
-    const bg=g.createLinearGradient(0,0,0,h);
-    bg.addColorStop(0,club?'#250205':'#911338');
-    bg.addColorStop(1,club?'#ed2816':'#310615');
-    g.fillStyle=bg;g.fillRect(0,0,w,h);
-    g.textAlign='center';g.fillStyle='#ffebe4';
-    g.shadowColor='#ff6c48';g.shadowBlur=22;
-    g.font='italic 900 156px sans-serif';g.fillText(club?'LIVE':'ARENA',512,287);
-    g.font='bold 34px monospace';g.fillText('V I B E   /   R U N N E R',512,363);
-    g.fillStyle='#0c011d55';g.shadowBlur=0;
-    for(let y=0;y<h;y+=5) g.fillRect(0,y,w,2);
-  });
-  if(!mono) panel(rig,0,club?3.2:5.7,0,club?9:18,club?4.5:9,{map:screen,fog:false});
-  const glow=canvasTex(256,256,(g,w,h)=>{
-    const gradient=g.createRadialGradient(128,128,0,128,128,128);
-    for(const [r,a] of [[0,1],[.08,.94],[.2,.46],[.55,.14],[1,0]]) gradient.addColorStop(r,'rgba(255,255,255,'+a+')');
+  const venue=new THREE.Group(), barriers=[];
+  venue.add(stage);
+  // Тёмная дымка ограничена дорожкой концерта, небо забега не меняется.
+  const mist=canvasTex(8,256,(g,w,h)=>{
+    const gradient=g.createLinearGradient(0,0,0,h);
+    gradient.addColorStop(0,'#03020a'); gradient.addColorStop(.82,'#100921');
+    gradient.addColorStop(.94,'#25103d');gradient.addColorStop(1,'#0b0819');
     g.fillStyle=gradient;g.fillRect(0,0,w,h);
   });
-  const haze=canvasTex(512,256,(g,w,h)=>{
-    for(let i=0;i<110;i++){
-      const x=256+149*Math.sin(i*7.7), y=128+55*Math.cos(i*3.4);
-      const cloud=g.createRadialGradient(x,y,1,x,y,66);
-      cloud.addColorStop(0,'#ffffff3c');cloud.addColorStop(1,'#ffffff00');
-      g.fillStyle=cloud;g.fillRect(x-66,y-66,132,132);
-    }
-  });
-  const shaft=canvasTex(128,512,(g,w,h)=>{
-    for(let y=0;y<h;y++){
-      const t=y/h, r=3+60*t;
-      const grad=g.createLinearGradient(64-r,0,64+r,0);
-      grad.addColorStop(0,'#fff0');grad.addColorStop(.5,'#fff');grad.addColorStop(1,'#fff0');
-      g.globalAlpha=(1-t)**1.2;g.fillStyle=grad;g.fillRect(0,y,w,1);
-    }
-  });
-  function lightCard(x,y,z,w,h,map,color){
-    return panel(rig,x,y,z,w,h,{map,color,transparent:true,opacity:.8,depthWrite:false,blending:THREE.AdditiveBlending,fog:false});
-  }
-  const lamps=[],clouds=[];
-  for(const s of [-1,1]){
-    if(!mono){
-      const x=club?5.4:10.8;
-      for(let i=0;i<(club?4:8);i++){
-        const speaker=new THREE.Mesh(new THREE.BoxGeometry(club?1.1:2,.62,1),new THREE.MeshBasicMaterial({color:0x100c12}));
-        speaker.position.set(s*x,(club?5.4:10)-i*.68,1+i*i*.023);
-        rig.add(speaker);
-      }
-    }
-    const count=club?4:mono?5:9;
-    for(let i=0;i<count;i++){
-      const x=s*(club?1.5+i*1.5:mono?1.7+i*2.2:1+i*1.5);
-      const y=club?5.6:mono?6+Math.sin(i*2)*.75:10.4+(i%2)*2.2;
-      const z=club?6+i*3:2;
-      const beam=lightCard(x,y,z,club?4:8,club?10:21,shaft,mono?0xeeeeee:club?0xff2914:0xff9aae);
-      beam.geometry.translate(0,-(club?5:10.5),0);
-      beams.push(beam);
-      lamps.push(lightCard(x,y,z+.04,club?3:2.6,club?3:2.6,glow,club?0xff6655:0xfffafa));
-    }
-    for(let i=0;i<3;i++){
-      const smoke=lightCard(s*(5+i*5),club?3:5+i,3+i,mono?30:19,mono?23:12,haze,mono?0xffffff:club?0xe42a16:0xff9dbc);
-      smoke.userData.x=smoke.position.x;clouds.push(smoke);
-    }
-  }
-  const crowd=canvasTex(1024,256,(g,w,h)=>{
-    for(let row=0;row<3;row++){
-      for(let i=0;i<32;i++){
-        const x=i*32+16+6*Math.cos(i*13+row), y=86+row*53+14*Math.sin(i*17+row);
-        g.fillStyle=(club?['#792920','#371212','#100a0a']:['#78304c','#40182a','#170d18'])[row];
-        g.beginPath(); g.arc(x,y,13,0,7); g.fill();
-        g.beginPath(); g.ellipse(x,y+47,21,36,0,0,7); g.fill();
-        for(const sign of [-1,1]){
-          g.save(); g.translate(x+sign*13,y+25); g.rotate(sign*(.4+.46*Math.sin(i*5+row+sign)));
-          g.fillRect(-4,-47,8,50);
-          if((i+row+sign)%3===0){
-            g.fillStyle='#0a0808';g.fillRect(-8,-68,16,27);
-            g.fillStyle=g.shadowColor=i%2?'#fff5ee':trim;g.shadowBlur=8;
-            g.fillRect(-6,-65,12,20);
-          }
-          g.restore();
-        }
-      }
-    }
-  },6,1);
-  crowd.wrapT=THREE.ClampToEdgeWrapping;
+  mist.wrapT=THREE.ClampToEdgeWrapping;
+  const horizon=new THREE.Mesh(new THREE.PlaneGeometry(600,82),new THREE.MeshBasicMaterial({map:mist,fog:false}));
+  horizon.position.set(0,40,-62);venue.add(horizon);
+  const lights=[];
+  const ribbon=canvasTex(128,256,(g,w,h)=>{
+    const glow=g.createLinearGradient(0,0,w,0);
+    for(const [x,a] of [[0,0],[.4,.15],[.48,.65],[.5,1],[.52,.65],[.6,.15],[1,0]])
+      glow.addColorStop(x,'rgba(255,255,255,'+a+')');
+    g.fillStyle=glow;g.fillRect(0,0,w,h);
+    g.fillStyle='#fffd';
+    for(let i=0;i<4;i++) g.fillRect(56,64*i+3,16,24);
+  },1,12);
   for(const side of [-1,1]){
-    const fans=panel(stage,side*(club?5:mono?7:6),1.8,0,96,4,{map:crowd,alphaTest:.3});
-    fans.rotation.y=-side*Math.PI/2;
-    if(!club){
-      for(let i=0;i<(mono?2:3);i++){
-        const fansBack=panel(stage,side*(10.9+i*2),mono?2.3+i*.55:3.85+i*1.65,i*3,96,mono?3:2.1,{map:crowd,alphaTest:.35});
-        fansBack.rotation.y=fans.rotation.y;
-      }
-    }
-    const rail=panel(stage,side*4.6,.5,0,96,1,{color:0x090609,fog:false});
-    rail.rotation.y=-side*Math.PI/2;
-    const strip=panel(stage,side*4.6,1.02,0,96,.055,{color:trim});
-    strip.rotation.y=rail.rotation.y;
+    const mat=new THREE.MeshBasicMaterial({map:ribbon,color:side<0?'#62c6ff':trim,
+      transparent:true,blending:THREE.AdditiveBlending,depthWrite:false});
+    const edge=new THREE.Mesh(new THREE.PlaneGeometry(2.6,96),mat);
+    edge.rotation.x=-Math.PI/2; edge.position.set(side*4.28,.018,0);
+    edge.name='beatStrip';stage.add(edge);lights.push(mat);
   }
   const warning=canvasTex(512,96,(g,w,h)=>{
     g.fillStyle='#19182a'; g.fillRect(0,0,w,h);
@@ -2564,15 +2414,7 @@ function createStage(name) {
     stage.position.z=Math.floor(pz/16)*16-32-pz;
     venue.position.z=pz;
     const pulse=.5+.5*Math.cos(beat*Math.PI*2);
-    beams.forEach((beam,i)=>{
-      beam.rotation.z=-Math.sign(beam.position.x)*(.35+.57*Math.sin(beat*.41+i*1.5));
-      beam.material.opacity=(mono?.09:club?.48:.14)+.07*pulse;
-      lamps[i].material.opacity=.65+.35*pulse;
-    });
-    clouds.forEach((cloud,i)=>{
-      cloud.position.x=cloud.userData.x+2.7*Math.sin(now*.55+i);
-      cloud.material.opacity=(mono?.19:club?.19:.14)+.08*Math.sin(beat*.71+i);
-    });
+    for(const light of lights) light.opacity=.26+.56*pulse**3;
     for(const gate of barriers){
       if(!gate.visible) continue;
       const {at,hit}=gate.userData;
@@ -2625,7 +2467,7 @@ function startConcertStream(track){
       if(!active()) return;
       stream.playing=true;
       stream.stamp=performance.now();
-      hint.textContent='// W A S D · ESC — выход';
+      hint.textContent='// ↑ ← ↓ → · ESC — выход';
       window.focus();
       document.activeElement?.blur();
     });
@@ -2689,12 +2531,14 @@ function startShow() {
   skill.kind=''; spaceHeld=false;
   attachConcertCast();
   Object.assign(show,{hp:100,score:0,combo:0,index:0,trick:null,fallback:0});
-  $('stageHint').textContent='// W A S D  ·  ESC — выход';
+  $('stageHint').textContent='// ↑ ← ↓ → · ESC — выход';
   $('judgement').getAnimations().forEach(a=>a.cancel());
   const audio=show.audio;
   function syncTrack(){
     const track=show.tracks[show.track];
-    show.next=track.offset+Math.max(0,Math.ceil((.8-track.offset)/show.interval))*show.interval;
+    show.index=0;
+    const warmup=show.interval*1.5;
+    show.next=track.offset+Math.max(0,Math.ceil((APPROACH-track.offset)/warmup))*warmup;
     $('stageTrack').textContent=track.title || track.file;
     $('stageLevel').textContent='// '+showLevels[show.level].name+' · '+track.bpm+' BPM';
   }
@@ -2717,7 +2561,7 @@ function startShow() {
     $('showNotes').replaceChildren(); show.notes.length=0;
     syncTrack();
     show.fallback=performance.now(); show.beat=0;
-    $('stageHint').textContent='// демо без трека · W A S D · ESC — выход';
+    $('stageHint').textContent='// демо без трека · ↑ ← ↓ → · ESC — выход';
   };
   audio.onerror=fallback;
   audio.play().catch(fallback);
@@ -2729,10 +2573,10 @@ function showTime(){
   return show.fallback ? (performance.now()-show.fallback)/1000 : show.audio.currentTime;
 }
 function spawnNote(at){
-  const i=show.index++, key='WASDWDASAWDS'[i%12];
+  const i=show.index++, key=concertArrow(i);
   const el=document.createElement('div');
   el.className='showNote'; el.textContent=key;
-  const color=({W:'#65dbff',A:'#ff9ccc',S:'#ffc770',D:'#a897ff'})[key];
+  const color=arrowColors[key];
   el.style.setProperty('--ink',color);
   $('showNotes').append(el);
   const note={el,key,at,side:i%2?1:-1};
@@ -2789,7 +2633,8 @@ function updateShow(dt){
   }
   const margin=showLevels[show.level].window;
   while(show.next<=now+1.65 && show.next+margin<=duration){
-    spawnNote(show.next); show.next+=show.interval;
+    spawnNote(show.next);
+    show.next+=show.interval*(show.index<introNotes.length?1.5:1);
   }
   while(show.notes.length && now-show.notes[0].at>margin){
     judgeNote(null,now);
@@ -2797,9 +2642,9 @@ function updateShow(dt){
   }
   if(stream ? stream.ended : (show.fallback ? now>=duration : show.audio.ended)) return show.complete();
   for(const n of show.notes){
-    n.el.hidden=n.at-now>.8;
+    n.el.hidden=n.at-now>APPROACH;
     if(n.el.hidden) continue;
-    const t=Math.max(0,(n.at-now)/.8);
+    const t=Math.max(0,(n.at-now)/APPROACH);
     n.el.style.transform='translate(-50%,-50%) translate('+(n.side*30*t)+'vw,'+(13*t*t)+'vh) scale('+(1+.55*t)+')';
   }
   $('stageProgress').style.transform='scaleX('+(duration?Math.min(1,now/duration):0)+')';
@@ -2813,7 +2658,6 @@ function updateShow(dt){
   const track=show.tracks[show.track];
   const beat=Math.max(0,now-track.offset)*track.bpm/60;
   show.stage.userData.update(now,beat);
-  animateConcertAct(beat,dt);
   const p=show.runner, g=p.group;
   g.rotation.set(0,0,0); g.position.set(0,0,0);
   const t=show.trick?THREE.MathUtils.clamp((now-show.trick.start)/show.trick.duration,0,1):1;
@@ -2853,7 +2697,6 @@ function endShow(result){
     px=py=pz=vy=dist=0; grounded=true; speed=SPEED_START; nextEnvZ=10;
     const p=show.runner;
     p.group.removeFromParent();
-    show.act.player.group.removeFromParent();
     players[skinIdx].group.visible=true;
     selectShowHero(0);
     applyWeather(0,true);
@@ -2881,11 +2724,12 @@ function endShow(result){
 let spaceHeld = false; // храним факт удержания пробела отдельно от события нажатия
 addEventListener('keydown', (e) => { // единый обработчик клавиатуры на всё окно
   if (state==='showmenu' || state==='show') {
+    if(e.code.startsWith('Arrow')) e.preventDefault();
     if(e.repeat) return;
     if(e.code==='Escape') endShow('exit');
     else if(state==='show'){
       if(show.stream && (!show.stream.playing || !show.stream.time)) return;
-      if(/^Key[WASD]$/.test(e.code)){ e.preventDefault(); judgeNote(e.code.slice(-1)); }
+      if(e.code.startsWith('Arrow') && arrowKeys[e.code]) judgeNote(arrowKeys[e.code]);
     } else if(e.code==='Enter' && e.target.tagName!=='BUTTON') startShow();
     else if(e.code==='KeyQ' || e.code==='KeyE') selectShowHero(e.code==='KeyQ'?-1:1);
     else if(e.code==='ArrowLeft' || e.code==='ArrowRight') selectShow('track',e.code==='ArrowLeft'?-1:1);

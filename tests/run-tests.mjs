@@ -5,7 +5,7 @@ import fs from "fs";
 import path from "path";
 
 const root = path.resolve(process.cwd());
-const MIME = { ".html": "text/html", ".js": "text/javascript", ".glb": "model/gltf-binary" };
+const MIME = { ".mp3": "audio/mpeg", ".json": "application/json", ".html": "text/html", ".js": "text/javascript", ".glb": "model/gltf-binary" };
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, "http://localhost");
   const p = path.join(root, url.pathname === "/" ? "index.html" : url.pathname);
@@ -34,6 +34,20 @@ await page.waitForSelector("canvas");
 check("page loads", await page.evaluate(() => state === "title"));
 await page.waitForFunction(() => players.every(p => p.ready), null, {timeout: 60000});
 check("all models loaded", await page.evaluate(() => players.length === 6 && players.every(p => p.ready)));
+
+await page.click("#concertButton");
+await page.waitForSelector("#beginShow:enabled");
+check("concert opens showmenu", await page.evaluate(() =>
+  state === "showmenu" && !$("showmenu").classList.contains("hidden") && $("trackName").textContent));
+await page.click("#beginShow");
+await page.waitForFunction(() => state === "show" && show.audio.currentTime > 0);
+await page.evaluate(() => { show.hp = 0; });
+await page.waitForFunction(() => state === "showmenu");
+check("zero rhythm fails back to showmenu", await page.evaluate(() =>
+  $("bannerTitle").textContent === "show.failed()" && show.audio.paused && !show.stage.parent &&
+  !$("showmenu").classList.contains("hidden") && $("showHUD").classList.contains("hidden") &&
+  score === 0 && !show.notes.length && weatherParts.visible));
+await page.keyboard.press("Escape");
 
 // 2. старт игры и управление
 await page.keyboard.press("Space");

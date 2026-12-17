@@ -1,0 +1,5 @@
+[
+  { "file": "track_1.mp3", "title": "After Hours", "bpm": 120, "offset": 0.025 },
+  { "file": "track_2.mp3", "title": "Laser Steps", "bpm": 140, "offset": 0.025 },
+  { "file": "track_3.mp3", "title": "Velvet Circuit", "bpm": 108, "offset": 0.025 }
+]

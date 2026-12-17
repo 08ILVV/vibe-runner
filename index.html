@@ -112,6 +112,13 @@ body.monoShow .showNote {background:#f2f2f2;color:#111;border-color:#444;text-sh
 #showmenu .filePick {cursor:pointer;display:inline-block;text-decoration:underline;padding:4px 8px}
 #showmenu .filePick[hidden] {display:none}
 @media(max-width:650px){#concertPlayer {top:120px;width:min(96vw,340px);height:120px}}
+#heroBadge {display:flex;align-items:center;justify-content:center;gap:12px;border:1px solid var(--heroColor,#555);border-radius:12px;background:#100e18}
+#heroPortrait {width:72px;height:72px;background:radial-gradient(ellipse,#443e58,transparent 70%)}
+#showmenu #showHeroName {color:var(--heroColor,#fff)}
+#showmenu .deck {padding-block:16px}
+#showmenu .sectionTitle {margin-top:9px;padding-top:8px}
+#showmenu .choice {margin-top:7px}
+@media(max-height:700px){#showmenu .wave {display:none} #showmenu h2 {font-size:26px;margin:3px} #showmenu .deck {margin:5px auto} #heroPortrait{width:60px;height:60px}}
 </style> <!-- конец стилей -->
 </head> <!-- конец head -->
 <body> <!-- видимая часть страницы -->
@@ -121,6 +128,13 @@ body.monoShow .showNote {background:#f2f2f2;color:#111;border-color:#444;text-sh
     <h2>КОНЦЕРТ<span>_</span></h2>
     <div class="wave" id="soundWave" aria-hidden="true"></div>
     <div class="annotation">Нажми W A S D, когда буква попадёт в круг</div>
+    <div class="choice">
+      <button aria-label="Предыдущий герой концерта" onclick="selectShowHero(-1)">◀</button>
+      <div id="heroBadge"><canvas aria-hidden="true" id="heroPortrait"></canvas>
+        <div><div class="annotation">// герой · Q / E</div><strong id="showHeroName" aria-live="polite">…</strong></div>
+      </div>
+      <button aria-label="Следующий герой концерта" onclick="selectShowHero(1)">▶</button>
+    </div>
     <div class="sectionTitle">Сложность</div>
     <div class="choice">
       <button aria-label="Предыдущая сложность" onclick="selectShow('level',-1)">◀</button>
@@ -1398,13 +1412,14 @@ function createStride(model, wooden) {
   };
 }
 
+const modelLoader=new THREE.GLTFLoader();
 function createGlbPlayer(url, clipName, height, fallbackBuilder, rotY = Math.PI) { // загружаем GLB-скин и приводим его к нужному размеру; rotY — разворот лицом по трассе (у некоторых моделей перед уже на -Z)
   const g = new THREE.Group(); scene.add(g); // внешняя группа: модель загрузится асинхронно позже, а группа уже существует
   const obj = { id: clipName || url, group: g, mixer: null, ready: false, actions: {}, current: null, // actions: именованные клипы idle/run/jump
     play(name) { const a = this.actions[name] || this.actions._def; if (!a || this.current === a) return; if (this.current) this.current.fadeOut(0.15); a.reset().fadeIn(0.15).play(); this.current = a; }, // плавный переход между клипами
     update(dt, speed) { if (this.mixer) this.mixer.update(dt); g.rotation.x = 0.06 + speed * 0.005; // миксер + наклон корпуса
       if (this.stepBob && state === 'playing' && grounded) { this._ph = (this._ph || 0) + dt * (6 + speed * 0.55); g.position.y += Math.abs(Math.sin(this._ph)) * 0.06; } } }; // шаговое подпрыгивание корпуса для цельных моделей (паузится в меню и прыжке)
-  const loader = new THREE.GLTFLoader(); // загрузчик модели
+  const loader = modelLoader; // загрузчик модели
   loader.load(url, (gltf) => { // колбэк вызовется, когда файл и текстуры дойдут до браузера
     const wooden = fallbackBuilder === buildTungTung;
     const model = wooden ? rigSahur(gltf.scene) : gltf.scene;
@@ -2055,6 +2070,218 @@ function generate() { // генератор «бесконечной» доро�
 
 // ===================== 7. КЛАВИАТУРА =====================
 // ================= SHOW MODE =================
+// У концерта собственные модели и анимации, без привязки к skinIdx.
+const SHOW_HEROES = [
+  {name:'Pulse',color:'#45efff'},
+  {name:'Nova',color:'#ff769e'}
+];
+const stageArtists={};
+let castReady, portrait3D;
+function concertDummy(color,style,singer=false){
+  const group=new THREE.Group(), actions={};
+  const paint=(c,glow=0)=>new THREE.MeshStandardMaterial({
+    color:c,roughness:.5,metalness:.22,emissive:c,emissiveIntensity:glow
+  });
+  const shell=paint(singer?0x10111a:style===1?0xffefe2:0x20243b,.16);
+  const suit=paint(0x121322,.12), neon=paint(color,1.4), chrome=paint(0xc5cfe3,.18);
+  function joint(parent,x,y,z){
+    const node=new THREE.Group();parent.add(node);node.position.set(x,y,z);return node;
+  }
+  function part(parent,geo,mat,x,y,z){
+    const mesh=new THREE.Mesh(geo,mat);
+    mesh.position.set(x,y,z);parent.add(mesh);return mesh;
+  }
+  function ball(parent,mat,x,y,z,w,h,d){
+    const m=part(parent,new THREE.SphereGeometry(1,24,16),mat,x,y,z);
+    m.scale.set(w,h,d);return m;
+  }
+  function capsule(parent,mat,r,len,y){
+    return part(parent,new THREE.CapsuleGeometry(r,len,6,16),mat,0,y,0);
+  }
+  // Нейтральная поза смотрит вдоль -Z. У конечностей отдельные суставы.
+  const pelvis=joint(group,0,.84,0), chest=joint(pelvis,0,.05,0);
+  ball(pelvis,suit,0,0,0,.19,.15,.145);
+  capsule(chest,shell,.21,.23,.22).scale.z=.74;
+  ball(chest,neon,0,.04,0,.207,.04,.159);
+  ball(chest,neon,0,.29,.15,.093,.093,.022);
+  ball(chest,suit,0,.29,.17,.052,.052,.014);
+  if(singer){
+    // Световой эквалайзер на груди и крупные наплечники видны с конца дорожки.
+    for(let i=-2;i<=2;i++){
+      ball(chest,neon,i*.053,.22,-.15,.019,.13-.035*Math.abs(i),.032);
+    }
+    for(const s of [-1,1]) ball(chest,shell,s*.2,.36,0,.14,.12,.17);
+  }
+  const head=joint(chest,0,.63,0);
+  ball(head,shell,0,0,0,.213,.222,.202);
+  ball(head,suit,0,0,-.082,.204,.156,.168);
+  ball(head,neon,0,.007,-.234,.137,.025,.02);
+  for(const s of [-1,1]){
+    ball(head,neon,s*.208,0,0,.04,.094,.084);
+    if(style===1) capsule(joint(head,s*.13,.18,.01),shell,.047,.107,.04).rotation.z=-s*.32;
+  }
+  if(singer){
+    if(style===2) ball(head,neon,0,.236,0,.28,.018,.28);
+    if(style===0) ball(head,neon,0,.116,-.127,.245,.023,.24);
+    for(const s of [-1,1]) ball(head,chrome,s*.22,0,0,.055,.121,.11);
+  }
+  const limbs=[];
+  for(const s of [-1,1]){
+    const hip=joint(pelvis,s*.105,0,0), knee=joint(hip,0,-.376,0);
+    capsule(hip,suit,.096,.215,-.18);
+    capsule(knee,shell,.078,.215,-.175);
+    ball(knee,neon,0,-.28,0,.083,.031,.083);
+    ball(knee,suit,0,-.38,-.045,.098,.075,.16);
+    ball(knee,neon,0,-.425,-.045,.1,.024,.161);
+    const arm=joint(chest,s*.242,.375,0), elbow=joint(arm,0,-.293,0);
+    capsule(arm,shell,.085,.16,-.116);
+    capsule(elbow,suit,.072,.155,-.122);
+    ball(elbow,neon,0,-.192,0,.076,.033,.076);
+    ball(elbow,chrome,0,-.27,0,.078,.08,.076);
+    if(singer && s===1){
+      const mic=joint(elbow,0,-.27,0);
+      capsule(mic,suit,.036,.21,-.055);
+      ball(mic,neon,0,-.185,0,.064,.067,.064);
+    }
+    limbs.push({s,hip,knee,arm,elbow});
+  }
+  let mode='idle',phase=0;
+  return {group,actions,play(name){mode=name;},update(dt,beat=0){
+    phase+=dt*(mode==='run'?16:3);
+    const run=mode==='run', air=mode==='jump', wave=Math.sin(phase);
+    const bounce=Math.cos(beat*Math.PI*2);
+    const accent=beat%4;
+    const leap=singer && style===1 ? Math.max(0,Math.sin(Math.PI*(accent-2)))*(accent>=2?1:0):0;
+    pelvis.position.y=singer ? .77+.042*bounce+.36*leap : .84+(run ? .045*Math.abs(wave) : .014*wave);
+    chest.rotation.x=singer ? -.16-.14*bounce : air ? -.3 : run ? -.21 : 0;
+    chest.rotation.y=singer?.4*Math.sin(beat*1.57):.14*wave;
+    head.rotation.x=singer?-.2+.24*bounce:.045*wave;
+    for(const {s,hip,knee,arm,elbow} of limbs){
+      if(singer){
+        hip.rotation.z=s*.31;
+        hip.rotation.x=.22+.13*bounce+.25*leap;
+        knee.rotation.x=-2*hip.rotation.x;
+        if(s===1){
+          arm.rotation.set(.85,0,.12);
+          elbow.rotation.set(1.95,.5,.5);
+        } else {
+          const raise=style===0?1.12+.78*bounce:style===1?2.45+.45*bounce:1.55+1.23*Math.sin(beat*.79);
+          arm.rotation.set(.4,0,-raise);elbow.rotation.x=.52+.33*bounce;
+        }
+      } else {
+        const swing=wave*s;
+        hip.rotation.x=air?(s===1?1.35:.54):run?.86*swing+.15:.05;
+        knee.rotation.x=air?-1.35:run?-.22-1.08*Math.max(0,-s*Math.cos(phase)):-.1;
+        arm.rotation.z=s*(air?.74:.15);
+        arm.rotation.x=air?.8:run?-.78*swing-.45:.07*swing;
+        elbow.rotation.x=run?1.2:air?.75:.22;
+      }
+    }
+  }};
+}
+async function loadConcertModel(slot){
+  const asset=await modelLoader.loadAsync('./models/show/'+encodeURIComponent(slot.file));
+  const group=new THREE.Group(), model=asset.scene;
+  model.rotation.y=(slot.yaw??180)*Math.PI/180;
+  const bounds=new THREE.Box3().setFromObject(model);
+  const height=bounds.max.y-bounds.min.y;
+  if(!Number.isFinite(height) || height<=0) throw new Error('Empty concert GLB');
+  const center=bounds.getCenter(new THREE.Vector3()), scale=1.8/height;
+  model.scale.multiplyScalar(scale);
+  model.position.sub(new THREE.Vector3(center.x,bounds.min.y,center.z)).multiplyScalar(scale);
+  group.add(model);
+  const mixer=new THREE.AnimationMixer(model), actions={};
+  const names={idle:/idle|stand/i,run:/run|sprint|walk/i,jump:/jump|leap/i,
+    flip:/flip/i,roll:/roll/i,vault:/vault/i,perform:/perform|dance|sing/i};
+  for(const [key,re] of Object.entries(names)){
+    const clip=asset.animations.find(c=>c.name===slot.clips?.[key]) || asset.animations.find(c=>re.test(c.name));
+    if(clip) actions[key]=mixer.clipAction(clip);
+  }
+  if(asset.animations.length) actions.base=mixer.clipAction(asset.animations[0]);
+  let current;
+  return {group,actions,mixer,play(key){
+    const next=actions[key] || (key==='jump'?actions.run:null) || actions.idle || actions.base;
+    if(!next || next===current) return;
+    if(current) current.fadeOut(.08);
+    const once=['flip','roll','vault','jump'].includes(key) && actions[key]===next;
+    next.reset().setLoop(once?THREE.LoopOnce:THREE.LoopRepeat,once?1:Infinity);
+    next.clampWhenFinished=once;
+    next.play();
+    if(current) next.fadeIn(.08);
+    current=next;
+  },update(dt){mixer.update(dt);}};
+}
+async function initConcertCast(){
+  const response=await fetch('./models/show/manifest.json',{signal:AbortSignal.timeout(4000)}).catch(()=>null);
+  const config=response?.ok?await response.json().catch(()=>null):null;
+  if(Array.isArray(config?.heroes) && config.heroes.length) SHOW_HEROES.splice(0,SHOW_HEROES.length,...config.heroes);
+  const slots=[...SHOW_HEROES];
+  for(const [i,level] of showLevels.entries()){
+    const slot=config?.performers?.[level.name] || {color:['#ff582c','#ff66ba','#ffffff'][i]};
+    stageArtists[level.name]=slot;
+    slots.push(slot);
+  }
+  await Promise.all(slots.map(async (slot,i)=>{
+    const singer=i>=SHOW_HEROES.length;
+    if(slot.file){
+      try { slot.player=await loadConcertModel(slot); }
+      catch(error){console.warn('Concert model unavailable:',slot.file,error);}
+    }
+    slot.player ??= concertDummy(slot.color||'#ffffff',singer?i-SHOW_HEROES.length:i%2,singer);
+  }));
+  show.hero=0;
+  selectShowHero(0);
+}
+function selectShowHero(step){
+  if(!SHOW_HEROES.every(slot=>slot.player)) return;
+  show.hero=(show.hero+step+SHOW_HEROES.length)%SHOW_HEROES.length;
+  const slot=SHOW_HEROES[show.hero];
+  $('showHeroName').textContent=slot.name;
+  $('heroBadge').style.setProperty('--heroColor',slot.color||'#fff');
+  if(!portrait3D){
+    const view=new THREE.Scene(), cam=new THREE.OrthographicCamera(-1,1,1,-1,.1,12);
+    cam.position.set(0,.9,4);
+    view.add(new THREE.HemisphereLight(0xffffff,0x9393bc,1.55));
+    const key=new THREE.DirectionalLight(0xffffff,1.2);
+    key.position.set(2,4,3);view.add(key);
+    const canvas=$('heroPortrait');
+    const draw=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true});
+    draw.setSize(156,156,false);draw.outputEncoding=THREE.sRGBEncoding;
+    portrait3D={view,cam,draw};
+  }
+  portrait3D.hero?.group.removeFromParent();
+  portrait3D.hero=slot.player;
+  const g=slot.player.group;
+  g.position.set(0,0,0);g.rotation.set(0,Math.PI-.3,0);
+  portrait3D.view.add(g);
+  slot.player.play('idle');
+}
+function attachConcertCast(){
+  show.runner=SHOW_HEROES[show.hero].player;
+  players[skinIdx].group.visible=false;
+  scene.add(show.runner.group);
+  show.runner.play('run');
+  const track=show.tracks[show.track];
+  const routine=track.venue || showLevels[show.level].name;
+  show.act=stageArtists[routine] || stageArtists.show;
+  const artist=show.act.player;
+  artist.group.scale.setScalar(1.93);
+  artist.play('perform');
+  show.stage.add(artist.group);
+}
+function animateConcertAct(beat,dt){
+  const artist=show.act.player, g=artist.group;
+  const sway=Math.sin(beat*Math.PI/4);
+  g.position.set(2.1*sway,1.46,-18.5);
+  g.rotation.set(0,Math.PI+.39*sway,0);
+  if(artist.mixer && artist.actions.perform){
+    // Один цикл сценического клипа занимает указанное число долей.
+    const beats=show.act.beats || 4;
+    artist.actions.perform.time=artist.actions.perform.getClip().duration*(beat%beats)/beats;
+    artist.mixer.update(0);
+  } else artist.update(dt,beat);
+}
+
 const showLevels = [
   {name:'show', factor:1.2, window:.25, cost:6, mult:2},
   {name:'stadium', factor:.9, window:.18, cost:9, mult:3},
@@ -2109,6 +2336,7 @@ async function startShowMenu() {
   selectShow('track',0);
   if (show.loaded || $('beginShow').disabled) return;
   $('beginShow').disabled=true;
+  castReady ??= initConcertCast();
   try {
     const response=await fetch('./music/manifest.json',{signal:AbortSignal.timeout(4000)});
     const data=await response.json();
@@ -2117,6 +2345,7 @@ async function startShowMenu() {
       .map(t=>({...t,bpm:t.bpm>0 && t.bpm<=400 ? Number(t.bpm):120,offset:Number.isFinite(t.offset)?t.offset:0}));
     if (response.ok && tracks.length) show.tracks=tracks;
   } catch { /* Без манифеста остаются три стандартных имени. */ }
+  await castReady;
   show.loaded=true;
   $('beginShow').disabled=false;
   selectShow('track',0);
@@ -2156,6 +2385,10 @@ function createStage(name) {
   venue.add(stage,rig);
   rig.position.z=-24;
   const beams=[], barriers=[];
+  const podium=new THREE.Mesh(new THREE.CylinderGeometry(4.3,4.6,1.46,48),new THREE.MeshBasicMaterial({color:0x100b15}));
+  podium.position.set(0,.73,-18.5);venue.add(podium);
+  const lip=new THREE.Mesh(new THREE.TorusGeometry(4.3,.055,8,56),new THREE.MeshBasicMaterial({color:trim,fog:false}));
+  lip.rotation.x=Math.PI/2;lip.position.set(0,1.44,-18.5);venue.add(lip);
   function panel(parent,x,y,z,w,h,material){
     const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial(material));
     parent.add(m); m.position.set(x,y,z);
@@ -2454,7 +2687,7 @@ function startShow() {
   scene.add(show.stage);
   laneIdx=1; px=py=pz=vy=dist=0; speed=14; grounded=true;
   skill.kind=''; spaceHeld=false;
-  players[skinIdx].play('run');
+  attachConcertCast();
   Object.assign(show,{hp:100,score:0,combo:0,index:0,trick:null,fallback:0});
   $('stageHint').textContent='// W A S D  ·  ESC — выход';
   $('judgement').getAnimations().forEach(a=>a.cancel());
@@ -2538,7 +2771,7 @@ function judgeNote(key,now=showTime()){
   if(!show.hp) show.failed();
 }
 function doTrick(now){
-  const p=players[skinIdx], kind=['flip','roll','vault'][Math.floor(Math.random()*3)];
+  const p=show.runner, kind=['flip','roll','vault'][Math.floor(Math.random()*3)];
   const clip=p.actions?.[kind];
   show.trick={kind,start:now,clip,duration:Math.min(.5,show.interval)};
   vy=6; grounded=false;
@@ -2578,18 +2811,17 @@ function updateShow(dt){
   $('rhythmMeter').classList.toggle('low',show.hp<=25);
   dist=14*now; pz=-dist;
   const track=show.tracks[show.track];
-  show.stage.userData.update(now,Math.max(0,now-track.offset)*track.bpm/60);
-  const p=players[skinIdx], g=p.group;
+  const beat=Math.max(0,now-track.offset)*track.bpm/60;
+  show.stage.userData.update(now,beat);
+  animateConcertAct(beat,dt);
+  const p=show.runner, g=p.group;
   g.rotation.set(0,0,0); g.position.set(0,0,0);
   const t=show.trick?THREE.MathUtils.clamp((now-show.trick.start)/show.trick.duration,0,1):1;
   if(t>=1 && show.trick){
     show.trick=null; grounded=true; p.play('run');
   }
   py=3*t*(1-t); vy=grounded?0:6-12*t;
-  if(show.trick?.clip) p.mixer.update(dt);
-  else if(p.pose) p.pose(dt,grounded?'run':'jump',14,0,vy);
-  else if(p.souls) p.souls(p.mixer,dt,g);
-  else p.update(dt,14);
+  p.update(dt);
   if(show.trick && !show.trick.clip){
     const angle=Math.PI*2*t*t*(3-2*t), lift=Math.sin(Math.PI*t);
     if(show.trick.kind==='vault') {g.rotation.z=angle;g.rotation.x+=.6*lift;}
@@ -2619,8 +2851,11 @@ function endShow(result){
     scene.remove(show.stage); scene.fog=show.fog;
     weatherParts.visible=aura.visible=true;
     px=py=pz=vy=dist=0; grounded=true; speed=SPEED_START; nextEnvZ=10;
-    const p=players[skinIdx];
-    p.group.rotation.set(0,0,0); p.group.position.set(0,0,0); p.play('idle');
+    const p=show.runner;
+    p.group.removeFromParent();
+    show.act.player.group.removeFromParent();
+    players[skinIdx].group.visible=true;
+    selectShowHero(0);
     applyWeather(0,true);
   }
   if(result==='failed'){
@@ -2652,6 +2887,7 @@ addEventListener('keydown', (e) => { // единый обработчик кла
       if(show.stream && (!show.stream.playing || !show.stream.time)) return;
       if(/^Key[WASD]$/.test(e.code)){ e.preventDefault(); judgeNote(e.code.slice(-1)); }
     } else if(e.code==='Enter' && e.target.tagName!=='BUTTON') startShow();
+    else if(e.code==='KeyQ' || e.code==='KeyE') selectShowHero(e.code==='KeyQ'?-1:1);
     else if(e.code==='ArrowLeft' || e.code==='ArrowRight') selectShow('track',e.code==='ArrowLeft'?-1:1);
     else if(e.code==='ArrowUp' || e.code==='ArrowDown') selectShow('level',e.code==='ArrowUp'?-1:1);
     return;
@@ -2781,6 +3017,10 @@ let lastChips, lastTickets;
 function loop(now) {
   requestAnimationFrame(loop);
   const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;
+  if(state==='showmenu' && portrait3D){
+    portrait3D.hero.update(dt);
+    portrait3D.draw.render(portrait3D.view,portrait3D.cam);
+  }
   advanceSkills(dt);
   simulate(dt);
   if (state === 'playing') {

@@ -30,7 +30,7 @@ page.on("pageerror", (e) => errors.push("pageerror: " + e.message));
 
 // 1. загрузка и титульный экран
 await page.goto(base, { waitUntil: "commit", timeout: 60000 });
-await page.waitForSelector("canvas");
+await page.waitForSelector("body > canvas");
 check("page loads", await page.evaluate(() => state === "title"));
 await page.waitForFunction(() => players.every(p => p.ready), null, {timeout: 60000});
 check("all models loaded", await page.evaluate(() => players.length === 6 && players.every(p => p.ready)));
@@ -39,6 +39,13 @@ await page.click("#concertButton");
 await page.waitForSelector("#beginShow:enabled");
 check("concert opens showmenu", await page.evaluate(() =>
   state === "showmenu" && !$("showmenu").classList.contains("hidden") && $("trackName").textContent));
+const mainSkin = await page.evaluate(() => skinIdx);
+await page.click('[aria-label="Следующий герой концерта"]');
+check("concert hero selection is independent", await page.evaluate(skin =>
+  skinIdx === skin && players.length === 6 && show.hero === 1 &&
+  $("showHeroName").textContent === SHOW_HEROES[1].name && portrait3D.hero === SHOW_HEROES[1].player, mainSkin));
+await page.keyboard.press("KeyQ");
+check("concert hero keyboard selection", await page.evaluate(() => show.hero === 0));
 await page.click("#artistPick");
 const venueTracks = [];
 for (let i=0; i<3; i++) {
@@ -60,12 +67,17 @@ check("concert stage, note barriers and upper-left rhythm meter", await page.eva
   return show.stage.parent === scene && show.notes.every(n => n.gate.visible && n.gate.userData.at === n.at)
     && meter.left < innerWidth * .1 && meter.top < innerHeight * .15;
 }));
+check("separate runner and track performer on stage", await page.evaluate(() =>
+  show.runner === SHOW_HEROES[0].player && show.runner.group.parent === scene &&
+  !players[skinIdx].group.visible && show.act === stageArtists.experimental &&
+  show.act.player.group.parent === show.stage));
 await page.evaluate(() => { show.hp = 0; });
 await page.waitForFunction(() => state === "showmenu");
 check("zero rhythm fails back to showmenu", await page.evaluate(() =>
   $("bannerTitle").textContent === "show.failed()" && show.audio.paused && !show.stage.parent &&
   !$("showmenu").classList.contains("hidden") && $("showHUD").classList.contains("hidden") &&
-  score === 0 && !show.notes.length && weatherParts.visible));
+  score === 0 && !show.notes.length && weatherParts.visible && players[skinIdx].group.visible &&
+  !show.act.player.group.parent && show.runner.group.parent === portrait3D.view));
 await page.keyboard.press("Escape");
 check("leaving experimental restores title colors", await page.evaluate(() =>
   state === "title" && !document.body.classList.contains("monoShow") && $("concertPlayer").hidden));

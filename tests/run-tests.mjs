@@ -5,7 +5,7 @@ import fs from "fs";
 import path from "path";
 
 const root = path.resolve(process.cwd());
-const MIME = { ".mp3": "audio/mpeg", ".json": "application/json", ".html": "text/html", ".js": "text/javascript", ".glb": "model/gltf-binary" };
+const MIME = { ".woff2":"font/woff2", ".mp3": "audio/mpeg", ".json": "application/json", ".html": "text/html", ".js": "text/javascript", ".glb": "model/gltf-binary" };
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, "http://localhost");
   const p = path.join(root, url.pathname === "/" ? "index.html" : url.pathname);
@@ -224,20 +224,43 @@ check("T returns to menu", await page.evaluate(() => state === "title"));
 await page.evaluate(() => openCharSelect());
 await page.waitForTimeout(300);
 check("carousel opens", await page.evaluate(() => state === "charselect"));
-for (const [width, height] of [[1280,720], [390,760], [844,390]]) {
+await page.evaluate(() => document.fonts.ready);
+for (const [width, height] of [[1280,720], [390,760], [844,390], [320,568]]) {
   await page.setViewportSize({width,height});
-  check("all previews above controls " + width, await page.evaluate(() => {
+  check("carousel layout and six themes " + width, await page.evaluate(() => {
+    const accents = ["#ffb64a","#ff6265","#e8b16f","#7ce5f5","#60d9ce","#c5d97d"];
     for (let i=0; i<players.length; i++) {
       carStep(1);
       const box = new THREE.Box3().setFromObject(pivot);
-      if (box.isEmpty() || box.max.y > 1 || box.min.y < -1 || box.max.x > 1 || box.min.x < -1 ||
-          previewSize < 80 || previewSize + 10 > $('heroPanel').getBoundingClientRect().top) return false;
+      const panel=$("heroPanel").getBoundingClientRect();
+      const area=$("heroSpace").getBoundingClientRect();
+      const bottom=$("heroPanel").querySelector(".heroBack").getBoundingClientRect().bottom;
+      if(box.isEmpty() || box.max.y>1 || box.min.y< -1 || box.max.x>1 || box.min.x< -1 ||
+          previewSize<80 || previewX<area.left-1 || previewX+previewSize>area.right+1 ||
+          innerHeight-previewY-previewSize<area.top-1 || innerHeight-previewY>area.bottom+1 ||
+          bottom>panel.bottom || $("heroPanel").scrollWidth>$("heroPanel").clientWidth ||
+          $("carname2").getBoundingClientRect().right>panel.right ||
+          !$("heroSteps").children[skinIdx].classList.contains("active") ||
+          $("charui").style.getPropertyValue("--hero-accent")!==accents[skinIdx]) return false;
+      if(innerWidth===1280 && (panel.left!==820 || $("perk2").getBoundingClientRect().top!==153)) return false;
     }
     return true;
   }));
 }
+await page.emulateMedia({reducedMotion:"reduce"});
+check("carousel respects reduced motion", await page.evaluate(() =>
+  getComputedStyle($("heroPanel")).transitionDuration === "0s"));
+await page.emulateMedia({reducedMotion:"no-preference"});
 await page.setViewportSize({width:960,height:640});
-await page.evaluate(() => { carStep(1); locStep(1); });
+const point = await page.locator("#heroSpace").boundingBox();
+const yaw = await page.evaluate(() => pivot.rotation.y);
+await page.mouse.move(point.x+20,point.y+40);
+await page.mouse.down();
+await page.mouse.move(point.x+90,point.y+40);
+await page.mouse.up();
+check("drag rotates preview",await page.evaluate(angle=>pivot.rotation.y!==angle,yaw));
+await page.getByRole("button",{name:"Следующий персонаж"}).click();
+await page.getByRole("button",{name:"Следующая локация"}).click();
 await page.keyboard.press("Escape");
 check("cancel restores hero and location",await page.evaluate(() => state === 'title' && skinIdx === 0 &&
   startBiomeSel === -1 && players[0].group.visible && players.every(p => p.group.scale.x === 1 && p.group.parent === scene)));

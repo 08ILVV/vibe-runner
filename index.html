@@ -34,14 +34,98 @@ pre.code { background: #2a1218; border: 1px solid #6b3a30; border-radius: 10px; 
 .carousel { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 10px 0; } /* ряд карусели: стрелка — имя — стрелка */
 .carbtn { width: 52px; height: 64px; border: 1px solid #a8763a; border-radius: 12px; background: linear-gradient(180deg, #8e6a3c, #5a4224); color: #ffdf7e; font: 700 28px 'Fira Code', Consolas, monospace; cursor: pointer; } /* стрелки ◀ ▶ в золотисто-бронзовом градиенте */
 .carbtn:hover { background: linear-gradient(180deg, #b08a4c, #6e5430); } /* подсветка стрелки при наведении */
-#carname { min-width: 220px; font-size: 20px; color: #f5e6d0; } /* имя героя по центру карусели */
-#charui { position: absolute; inset: 0; z-index: 5; pointer-events: none; } /* HUD выбора героя прозрачен — виден 3D-мир без блюра */
-#charui button { pointer-events: auto; } /* кликабельны только стрелки и кнопки; пустое место не перехватывает вращение мышкой */
+@font-face {font-family:HeroDisplay;font-style:italic;font-weight:900;font-display:swap;src:url("vendor/fonts/montserrat/montserrat-latin-900-italic.woff2") format("woff2");}
+@font-face {font-family:HeroDisplay;font-style:italic;font-weight:900;font-display:swap;src:url("vendor/fonts/montserrat/montserrat-cyrillic-900-italic.woff2") format("woff2");unicode-range:U+0400-052F;}
+@font-face {font-family:HeroDisplay;font-style:normal;font-weight:800;font-display:swap;src:url("vendor/fonts/montserrat/montserrat-latin-800-normal.woff2") format("woff2");}
+@font-face {font-family:HeroDisplay;font-style:normal;font-weight:800;font-display:swap;src:url("vendor/fonts/montserrat/montserrat-cyrillic-800-normal.woff2") format("woff2");unicode-range:U+0400-052F;}
+@font-face {font-family:HeroBody;font-style:normal;font-weight:500;font-display:swap;src:url("vendor/fonts/manrope/manrope-latin-500-normal.woff2") format("woff2");}
+@font-face {font-family:HeroBody;font-style:normal;font-weight:500;font-display:swap;src:url("vendor/fonts/manrope/manrope-cyrillic-500-normal.woff2") format("woff2");unicode-range:U+0400-052F;}
+@font-face {font-family:HeroCode;font-style:normal;font-weight:400;font-display:swap;src:url("vendor/fonts/fira-code/fira-code-latin-400-normal.woff2") format("woff2");}
+@font-face {font-family:HeroCode;font-style:normal;font-weight:400;font-display:swap;src:url("vendor/fonts/fira-code/fira-code-cyrillic-400-normal.woff2") format("woff2");unicode-range:U+0400-052F;}
+@font-face {font-family:HeroCode;font-style:normal;font-weight:700;font-display:swap;src:url("vendor/fonts/fira-code/fira-code-latin-700-normal.woff2") format("woff2");}
+@font-face {font-family:HeroCode;font-style:normal;font-weight:700;font-display:swap;src:url("vendor/fonts/fira-code/fira-code-cyrillic-700-normal.woff2") format("woff2");unicode-range:U+0400-052F;}
+/* Карусель. Базовые размеры для макета 1280 × 720. */
+#charui {
+  --u:clamp(.78px,min(.078125vw,.138889vh),1.25px);
+  --paper:#fff9e8; --muted:#c0c7ca; --dark:#10171c;
+  position:absolute; inset:0; z-index:5; display:grid;
+  grid-template-columns:minmax(0,1fr) calc(460 * var(--u));
+  color:var(--paper); font:400 max(11px,calc(13 * var(--u)))/1.3 HeroCode,monospace;
+  user-select:none;isolation:isolate;
+}
+#charui * {box-sizing:border-box}
+body:has(#charui:not(.hidden)) > canvas {position:absolute;inset:0;z-index:0}
+#charui :is(button,.heroCard,#heroPanel,#heroSteps i,.heroCaption,#heroNumber,#perk2>div,#perkTitle),
+#charui ::after {transition:background-color .24s ease-out,color .24s ease-out,border-color .24s ease-out,box-shadow .24s ease-out}
+#charui button {display:grid;place-items:center;cursor:pointer;background:var(--dark);color:var(--paper);border:1px solid var(--hero-line);border-radius:6px;padding:0;font:700 calc(26 * var(--u))/1 HeroCode,monospace}
+#charui button:hover {filter:brightness(1.13);border-color:var(--hero-secondary)}
+#charui button:focus-visible {outline:3px solid var(--hero-secondary);outline-offset:2px}
+#charui button:active {transform:translateY(2px)}
+#heroPreview {display:grid;grid-template-rows:calc(50 * var(--u)) calc(40 * var(--u)) minmax(0,1fr) calc(32 * var(--u)) calc(20 * var(--u)) calc(38 * var(--u));
+  padding:calc(26 * var(--u)) calc(26 * var(--u)) calc(37 * var(--u));min-height:0;touch-action:none;cursor:grab;
+  background:linear-gradient(90deg,#10171c2e,#10171c08 70%,#10171cc7);text-shadow:0 2px 6px #07131bd9}
+#heroPreview:active {cursor:grabbing}
+.heroBrand {font:italic 900 calc(22 * var(--u))/1.2 HeroDisplay,sans-serif;margin-left:calc(6 * var(--u))}
+.heroBrand::after,#carname2::after {content:"";display:block;width:calc(48 * var(--u));height:calc(4 * var(--u));background:var(--hero-accent);margin-top:calc(8 * var(--u));border-radius:2px}
+.heroCaption {margin-left:calc(8 * var(--u));color:var(--hero-secondary)}
+.heroStage {display:grid;grid-template-columns:calc(54 * var(--u)) minmax(0,1fr) calc(54 * var(--u));align-items:center;margin-bottom:calc(5 * var(--u))}
+#heroSpace {align-self:stretch}
+.heroStage button {height:calc(60 * var(--u))}
+#heroSteps,.heroNote {justify-self:center;display:flex;align-items:center;background:var(--dark);border-radius:8px}
+#heroSteps {grid-row:4;width:calc(202 * var(--u));padding-left:calc(14 * var(--u))}
+#heroSteps i {flex:none;width:calc(14 * var(--u));height:calc(8 * var(--u));margin-right:calc(16 * var(--u));border-radius:4px;background:#66747d}
+#heroSteps i.active {width:calc(22 * var(--u));margin-right:calc(8 * var(--u));background:var(--hero-accent)}
+.heroNote {grid-row:6;justify-content:center;width:min(calc(380 * var(--u)),100%);border:1px solid var(--hero-line);border-radius:6px;font:800 max(10px,calc(12 * var(--u))) HeroDisplay,sans-serif}
+#heroPanel {position:relative;min-height:0;overflow:auto;background:var(--hero-panel);border-left:calc(4 * var(--u)) solid var(--hero-accent);padding:calc(34 * var(--u)) calc(28 * var(--u)) calc(28 * var(--u)) calc(24 * var(--u))}
+.heroHeading {position:relative;height:calc(119 * var(--u))}
+#heroNumber {white-space:pre;color:var(--hero-secondary)}
+#carname2 {position:absolute;top:calc(32 * var(--u));left:calc(-2 * var(--u));font:italic 900 calc(45 * var(--u))/1.2 HeroDisplay,sans-serif;text-transform:uppercase;white-space:pre-line}
+#carname2.long {top:calc(19 * var(--u));font-size:calc(29 * var(--u))}
+#carname2::after {position:absolute;top:calc(58 * var(--u));left:calc(4 * var(--u));width:calc(75 * var(--u));height:calc(5 * var(--u));background:var(--hero-secondary);margin:0}
+#carname2.long::after {top:calc(71 * var(--u))}
+.heroCard {border:1px solid var(--hero-line);background:var(--hero-card);border-radius:12px;box-shadow:0 4px #07131bb3}
+#perk2 {min-height:calc(138 * var(--u));padding:calc(13 * var(--u)) calc(15 * var(--u)) calc(10 * var(--u));color:var(--hero-secondary)}
+#perkTitle {display:block;margin-top:calc(8 * var(--u));color:var(--hero-accent);font:800 calc(26 * var(--u))/1.2 HeroDisplay,sans-serif}
+#perkDescription {margin-top:calc(10 * var(--u));white-space:pre-line;color:var(--paper);font:500 calc(16 * var(--u))/1.44 HeroBody,sans-serif}
+.heroLabel,.heroHint {margin:calc(33 * var(--u)) 0 calc(9 * var(--u)) calc(2 * var(--u));color:var(--muted)}
+.heroLocation {height:calc(67 * var(--u));display:grid;align-items:center;grid-template-columns:calc(45 * var(--u)) 1fr calc(45 * var(--u));padding:calc(9 * var(--u));text-align:center}
+.heroLocation button {height:100%}
+#locname2 {font:800 calc(19 * var(--u))/1.1 HeroDisplay,sans-serif}
+#locname2::first-letter {text-transform:uppercase}
+.heroHint {margin:calc(29 * var(--u)) 0 calc(21 * var(--u)) calc(2 * var(--u))}
+#heroPanel>button {width:100%;border-radius:9px;font:800 calc(22 * var(--u)) HeroDisplay,sans-serif}
+#heroPanel .heroPlay {height:calc(66 * var(--u));background:var(--hero-accent);color:#07131b;box-shadow:0 5px var(--hero-line)}
+#heroPanel .heroBack {height:calc(58 * var(--u));background:var(--hero-card);margin-top:calc(15 * var(--u));box-shadow:0 5px #07131b}
+@media (max-width:760px), (max-height:520px) {
+  #charui {--u:.78px;grid-template-columns:minmax(0,1fr) min(46vw,350px)}
+  #heroPanel {padding:12px 16px}
+  .heroHeading {height:79px}
+  #carname2 {font-size:clamp(23px,4.4vw,32px);top:22px}
+  #carname2.long {font-size:21px;line-height:1.04;top:17px}
+  #carname2::after,#carname2.long::after {top:43px}
+  #carname2.long::after {top:48px}
+  #perk2 {min-height:0;padding:7px 10px}
+  #perkTitle {margin:2px 0;font-size:18px}
+  #perkDescription {margin:0;font-size:13px;line-height:1.3}
+  .heroLabel {margin:11px 0 3px}
+  .heroLocation {height:44px;padding:4px;grid-template-columns:36px 1fr 36px}
+  #locname2 {font-size:14px}
+  .heroHint {display:none}
+  #charui #heroPanel>button {margin-top:10px;height:40px;font-size:16px}
+  #heroPreview {padding:12px;grid-template-rows:32px 18px minmax(0,1fr) 23px 6px 26px}
+}
+@media (max-width:620px) and (orientation:portrait), (max-width:520px) {
+  #charui {grid-template-columns:100%;grid-template-rows:minmax(128px,1fr) min(374px,64vh)}
+  #heroPanel {border-left:0;border-top:3px solid var(--hero-accent);padding-inline:6vw}
+  #carname2 {font-size:30px}
+  #heroPanel {padding-block:8px 11px}
+  .heroNote {display:none}
+  #heroPreview {grid-template-rows:32px 18px minmax(0,1fr) 23px}
+}
+@media (prefers-reduced-motion:reduce) {
+  #charui *,#charui ::after {transition:none!important}
+}
 .hidden { display: none !important; } /* utility-класс: полностью убирает элемент из раскладки */
-#heroPanel { position:absolute; bottom:3vh; left:50%; transform:translateX(-50%); text-align:center;
-  box-sizing:border-box; width:min(440px, 94vw); max-height:56vh; overflow:auto; pointer-events:auto;
-  background:rgba(36,16,20,.94); border:1px solid #6b3a30; border-radius:12px; padding:10px 18px; color:#f5e6d0; line-height:1.55; }
-@media (max-height:520px) { #heroPanel { line-height:1.15; padding:5px; } #heroPanel > .cmt, #heroPanel > br {display:none} }
 .panel { max-width:96vw; max-height:96vh; overflow:auto; box-sizing:border-box; }
 @media (max-width:520px) { .carousel { gap:5px; flex-wrap:wrap; } pre.code {white-space:pre-wrap; overflow-wrap:anywhere;} }
 /* Концерт */
@@ -201,18 +285,39 @@ body.monoShow .showNote {background:#f2f2f2;color:#111;border-color:#444;text-sh
 <span class="kw">if</span> (key === <span class="str">'d'</span>) <span class="fn">player.moveRight</span>() <span class="cmt">// вправо</span>
 <span class="kw">if</span> (key === <span class="str">' '</span>) <span class="fn">player.jump</span>() <span class="cmt">// прыжок (зажми — серия)</span></pre></div> <!-- управление показано как код -->
 <div id="screen"><div class="panel" id="panel"></div></div> <!-- оверлей меню: JS заполняет #panel текстом по состоянию игры -->
-<div id="charui" class="hidden"> <!-- прозрачный HUD выбора героя: без тёмного фона и блюра, 3D-модель видна в центре -->
-  <button class="carbtn" style="position:absolute;top:50%;left:18px;transform:translateY(-50%)" onclick="carStep(-1)">◀</button> <!-- стрелка влево у края экрана -->
-  <button class="carbtn" style="position:absolute;top:50%;right:18px;transform:translateY(-50%)" onclick="carStep(1)">▶</button> <!-- стрелка вправо у края экрана -->
-  <div id="heroPanel">
-    <div id="carname2" style="font-size:18px;color:#ffcf5c"></div> <!-- имя героя -->
-    <div class="cmt" style="font-size:12px">// листать героев (A / D)</div> <!-- подсказка у стрелок в стиле JS-комментария -->
-    <div id="perk2" style="font-size:12px;color:#e8d4b8;max-width:340px;margin:2px auto 0"></div> <!-- пассивная способность выбранного героя -->
-    <div style="font-size:13px"><span class="cmt">// локация:</span> <button class="carbtn" style="width:26px;height:26px;font-size:13px" onclick="locStep(-1)">◀</button> <span id="locname2"></span> <button class="carbtn" style="width:26px;height:26px;font-size:13px" onclick="locStep(1)">▶</button></div> <!-- переключатель открытых биомов -->
-    <button class="play" style="margin-top:8px;padding:9px 26px;font-size:16px" onclick="pickAndPlay()">ВЫБРАТЬ И ИГРАТЬ</button><br><span class="cmt" style="font-size:12px">// подтвердить и начать забег</span><br> <!-- выбрать героя и начать -->
-    <button class="play ghost" style="margin-top:6px;padding:5px 18px;font-size:13px" onclick="closeCharSelect()">◀ назад</button> <!-- назад -->
-  </div>
-</div> <!-- конец HUD выбора героя -->
+<div id="charui" class="hidden">
+  <section id="heroPreview" aria-label="Карусель персонажей">
+    <div class="heroBrand">VIBE RUNNER</div>
+    <div class="heroCaption">КАРУСЕЛЬ ПЕРСОНАЖЕЙ</div>
+    <div class="heroStage">
+      <button aria-label="Предыдущий персонаж" onclick="carStep(-1)">←</button>
+      <div id="heroSpace"></div>
+      <button aria-label="Следующий персонаж" onclick="carStep(1)">→</button>
+    </div>
+    <div id="heroSteps" aria-hidden="true"></div>
+    <div class="heroNote">3D-ПРЕВЬЮ&nbsp; / &nbsp;ВРАЩАЙ МЫШЬЮ</div>
+  </section>
+  <section id="heroPanel" aria-label="Выбор персонажа">
+    <div class="heroHeading" aria-live="polite">
+      <div id="heroNumber"></div>
+      <div id="carname2"></div>
+    </div>
+    <div id="perk2" class="heroCard">
+      <div>ПАССИВНАЯ СПОСОБНОСТЬ</div>
+      <strong id="perkTitle"></strong>
+      <div id="perkDescription"></div>
+    </div>
+    <div class="heroLabel">СТАРТОВАЯ ЛОКАЦИЯ</div>
+    <div class="heroCard heroLocation">
+      <button aria-label="Предыдущая локация" onclick="locStep(-1)">←</button>
+      <strong id="locname2" aria-live="polite"></strong>
+      <button aria-label="Следующая локация" onclick="locStep(1)">→</button>
+    </div>
+    <div class="heroHint">A / D — смена героя</div>
+    <button class="heroPlay" onclick="pickAndPlay()">ВЫБРАТЬ И ИГРАТЬ</button>
+    <button class="heroBack" onclick="closeCharSelect()">НАЗАД</button>
+  </section>
+</div>
 <script src="vendor/build/three.min.js"></script>
 <script src="vendor/examples/js/loaders/GLTFLoader.js"></script>
 <script> // ====== НАЧАЛО КОДА ИГРЫ ======
@@ -1525,14 +1630,15 @@ function buildBombardiro(g) { // Бомбардиро Крокодило: кро
   return { limbs }; // конечности для анимации
 } // конец Бомбардиро
 const HEROES = ['Tracer', 'Nevermore', 'Тунг Тунг Сахур', 'Верити', 'Тралалело Тралала', 'Бомбардиро Крокодило']; // имена героев для карусели
-const PERKS = [ // пассивные способности героев (индекс = индекс в SKINS); описание выводится в меню «ПЕРСОНАЖИ»
-  '// Хроно-скачок — раз в 20 сек при ударе отматывает позицию на 1 сек назад (голубая вспышка)', // Трейсер
-  '// Сбор душ — каждые 10 макбуков тёмная волна ломает препятствие впереди (+50 очков)', // Невермор
-  '// Удар битой — раз в забег автоматически разбивает препятствие при столкновении (щит)', // Сахур
-  '// Магнит — постоянно притягивает макбуки с соседних полос', // Верити
-  '// Спринт — на 25% быстрее смена полос · x2 очков в биоме «Пляж»', // Тралалело
-  '// Планирование — плавное замедленное снижение в прыжке', // Бомбардиро
-]; // конец таблицы перков
+// Цвет фона, основной и дополнительный акценты, карточки и рамки карусели.
+const heroThemes={
+  tracer: ['#172b3b','#ffb64a','#67d9ff','#233a4d','#44667a','Хроно-скачок','Раз в 20 сек удар отматывает\nпозицию на 1 секунду назад.'],
+  nevermore: ['#29191f','#ff6265','#ff9995','#3f232b','#73434a','Сбор душ','Каждые 10 макбуков волна ломает\nпрепятствие впереди. +50 очков.'],
+  tungtung: ['#2d211b','#e8b16f','#ffd29a','#493328','#795640','Удар битой','Один раз за забег разбивает\nпрепятствие при столкновении.'],
+  verity: ['#201f35','#7ce5f5','#b0a0fc','#302f4b','#565b80','Магнит','Постоянно притягивает макбуки\nс соседних полос.'],
+  tralala: ['#122d38','#60d9ce','#8acbff','#1f4350','#427585','Спринт','Смена полос на 25% быстрее.\nНа пляже — двойные очки.'],
+  bombardiro: ['#252e21','#c5d97d','#f5cf73','#39452e','#626d48','Планирование','Плавное замедленное снижение\nво время прыжка.']
+};
 let skinIdx = Math.min(+(localStorage.getItem('vr_skin') || 0), SKINS.length - 1); // выбранный герой сохраняется в localStorage
 const players = [createGlbPlayer('models/tracer.glb', 'Run', 1.7), createGlbPlayer('models/shadow_fiend.glb', 'Glide', 2.1), createGlbPlayer('models/tung_tung_tung_sahur.glb', null, 1.9, buildTungTung), createGlbPlayer('models/veritytm__veritytm.glb', null, 1.2, buildVerity, 0), createGlbPlayer('models/tralalero_tralala.glb', null, 1.7, buildTralala), createGlbPlayer('models/bombardino_crocodilo.glb', null, 1.4, buildBombardiro)]; // карусель: все GLB развёрнуты на 180° (спиной к камере в забеге); Верити — исключение: поворот 0 и уменьшен в 1,5 раза
 players.forEach((p, i) => { p.group.visible = i === skinIdx; }); // виден только выбранный герой
@@ -1893,20 +1999,23 @@ runner.<span class="fn">collect</span>(<span class="str">'macbooks'</span>); <sp
   $('screen').classList.remove('hidden'); // показываем оверлей меню
   $('intro').style.display = 'none'; // подсказка управления видна только во время игры
 } // конец отрисовки меню
-// Рисуем героя отдельной камерой в свободной области над панелью.
+// В карусели город и модель используют отдельные камеры.
 const preview = new THREE.Scene(), pivot = new THREE.Group();
 const portrait = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 30);
 portrait.position.z = 10;
 const keyLight = new THREE.DirectionalLight(0xffedd8, 1.8);
 keyLight.position.set(3, 5, 6);
 preview.add(pivot, new THREE.HemisphereLight(0xffffff, 0xbfb5d0, 1.4), keyLight);
-let previewSize = 1, savedSkin, savedLocation;
+let previewSize=1, previewX=0, previewY=0, savedSkin, savedLocation;
+const heroDots=SKINS.map(()=>$('heroSteps').appendChild(document.createElement('i')));
 function layoutPreview() {
-  const top = $('heroPanel').getBoundingClientRect().top;
-  previewSize = Math.max(1, Math.floor(Math.min(top - 20, innerWidth - 116)));
-  for (const button of document.querySelectorAll('#charui > button')) button.style.top = top / 2 + 'px';
+  if(state!=='charselect') return;
+  const area=$('heroSpace').getBoundingClientRect();
+  previewSize=Math.max(1,Math.floor(Math.min(area.width,area.height)));
+  previewX=Math.round(area.left+(area.width-previewSize)/2);
+  previewY=Math.round(innerHeight-area.bottom+(area.height-previewSize)/2);
 }
-new ResizeObserver(layoutPreview).observe($('heroPanel'));
+new ResizeObserver(layoutPreview).observe($('heroSpace'));
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
@@ -1930,8 +2039,17 @@ function showHero() {
   p.group.rotation.set(0, 0, 0);
   p.group.scale.setScalar(p.previewScale || 1);
   p.group.position.copy(p.center || new THREE.Vector3()).multiplyScalar(-p.group.scale.x);
-  $('carname2').textContent = HEROES[skinIdx];
-  $('perk2').textContent = PERKS[skinIdx];
+  const [panel,accent,secondary,card,line,title,description]=heroThemes[SKINS[skinIdx]];
+  for(const [key,value] of Object.entries({panel,accent,secondary,card,line})){
+    $('charui').style.setProperty('--hero-'+key,value);
+  }
+  $('heroNumber').textContent=String(skinIdx+1).padStart(2,'0')+' / '+String(SKINS.length).padStart(2,'0')+'     •     ГЕРОЙ';
+  const name=HEROES[skinIdx];
+  $('carname2').textContent=name.replace(/ (\S+)$/,'\n$1');
+  $('carname2').classList.toggle('long',name.includes(' '));
+  $('perkTitle').textContent=title;
+  $('perkDescription').textContent=description;
+  heroDots.forEach((dot,i)=>dot.classList.toggle('active',i===skinIdx));
   layoutPreview();
 }
 function releaseHero() {
@@ -1952,7 +2070,7 @@ function openCharSelect() {
   savedLocation = startBiomeSel;
   charReturnState = state;
   state = 'charselect';
-  for (const id of ['hud', 'chips', 'tickets', 'screen']) $(id).classList.add('hidden');
+  for (const id of ['hud', 'chips', 'tickets', 'weather', 'screen']) $(id).classList.add('hidden');
   $('charui').classList.remove('hidden');
   $('locname2').textContent = startBiomeSel < 0 ? 'случайный цикл' : WEATHERS[startBiomeSel].name;
   showHero();
@@ -1962,14 +2080,14 @@ function closeCharSelect() {
   skinIdx = savedSkin;
   startBiomeSel = savedLocation;
   players[skinIdx].group.visible = true;
-  for (const id of ['hud', 'chips', 'tickets']) $(id).classList.remove('hidden');
+  for (const id of ['hud', 'chips', 'tickets', 'weather']) $(id).classList.remove('hidden');
   state = charReturnState;
   showMenu();
 }
 function pickAndPlay() { // кнопка «ВЫБРАТЬ И ИГРАТЬ»: сохранить героя и начать забег
   releaseHero(); players[skinIdx].group.visible = true;
   $('charui').classList.add('hidden'); // прячем прозрачный HUD героя
-  for (const id of ['hud', 'chips', 'tickets']) $(id).classList.remove('hidden'); // возвращаем игровой HUD для забега
+  for (const id of ['hud', 'chips', 'tickets', 'weather']) $(id).classList.remove('hidden'); // возвращаем игровой HUD для забега
   localStorage.setItem('vr_skin', skinIdx); // сохраняем выбор в localStorage
   startRun(); // запускаем забег с выбранным героем
 } // конец выбора героя
@@ -2762,11 +2880,18 @@ addEventListener('keydown', (e) => { // единый обработчик кла
 }); // конец обработчика клавиатуры
 // Вращение модели мышкой/свайпом в карусели: перетаскивание крутит героя вокруг оси Y
 let dragging = false, dragX = 0; // флаг перетаскивания и последняя X-координата курсора
-function dragStart(x) { if (state === 'charselect') { dragging = true; dragX = x; } } // начало перетаскивания только в карусели
-function dragMove(x) { if (dragging) { pivot.rotation.y += (x - dragX) * 0.015; dragX = x; } } // крутим модель пропорционально сдвигу
-function dragEnd() { dragging = false; } // конец перетаскивания
-addEventListener('mousedown', (e) => dragStart(e.clientX)); addEventListener('mousemove', (e) => dragMove(e.clientX)); addEventListener('mouseup', dragEnd); // мышь
-addEventListener('touchstart', (e) => dragStart(e.touches[0].clientX), { passive: true }); addEventListener('touchmove', (e) => dragMove(e.touches[0].clientX), { passive: true }); addEventListener('touchend', dragEnd); // свайп на телефоне
+const heroPreview=$('heroPreview');
+heroPreview.addEventListener('pointerdown', e=>{
+  if(state!=='charselect' || !e.isPrimary || e.button!==0 || e.target.closest('button')) return;
+  dragging=true; dragX=e.clientX;
+  heroPreview.setPointerCapture(e.pointerId);
+});
+heroPreview.addEventListener('pointermove', e=>{
+  if(!dragging || !heroPreview.hasPointerCapture(e.pointerId)) return;
+  pivot.rotation.y+=(e.clientX-dragX)*.015;
+  dragX=e.clientX;
+});
+heroPreview.addEventListener('lostpointercapture',()=>{ dragging=false; });
 addEventListener('keyup', (e) => { if (e.code === 'Space') spaceHeld = false; }); // при отпускании пробела серия прыжков прекращается
 addEventListener('blur', () => { spaceHeld = false; }); // если окно потеряло фокус (Alt+Tab), сбрасываем зажатие, чтобы прыжки не шли сами
 
@@ -2946,6 +3071,7 @@ function loop(now) {
   rimLight.position.set(px * 0.8, 4.5, pz + 4); // контровой свет следует позади игрока
   sun.position.set(px - 6, 14, pz + 6); sun.target.position.set(px, 0, pz); // солнце-луна и её тени идут за игроком
   if (state === 'charselect') {
+    camera.setViewOffset(innerWidth,innerHeight,innerWidth/2-previewX-previewSize/2,previewY+previewSize/2-innerHeight/2,innerWidth,innerHeight);
     camera.position.set(0, 2.2, pz + 3.6);
     camera.lookAt(0, 1.5, pz - 10);
   } else { // обычная камера погони
@@ -2963,9 +3089,10 @@ function loop(now) {
   }
   renderer.render(scene, camera); // финальный шаг: рисуем сцену с точки зрения камеры на экран
   if (state === 'charselect') {
+    camera.clearViewOffset();
     renderer.autoClear = false;
     renderer.clearDepth();
-    renderer.setViewport((innerWidth - previewSize) / 2, innerHeight - previewSize - 10, previewSize, previewSize);
+    renderer.setViewport(previewX,previewY,previewSize,previewSize);
     renderer.render(preview, portrait);
     renderer.setViewport(0, 0, innerWidth, innerHeight);
     renderer.autoClear = true;

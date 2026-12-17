@@ -90,13 +90,13 @@ const WEATHERS = [ // 4 городских биома, сменяющиеся п
     houses: [0x8a7a4a, 0x6b6a42, 0x7a6a4f, 0x5a5a40], tower: 0x4a4a55, treeA: 0x4c5a28, treeB: 0x5a6b35, arch: 0x4a3a24, bulbs: [0xffd76b, 0xffcf5c, 0xffe6b3, 0xfff0c0], gnd: 0xb0a488 }, // тёплый вечер, редкая пыль в воздухе
   { name: 'неоновый город', style: 'downtown', sky: 0x140a24, fog: 0x2a1245, fogN: 35, fogF: 125, hemiSky: 0xe0a3ff, hemiGnd: 0x2a0f3d, sun: 0xc084fc, part: 0xf5c2ff, kind: 'neon', tex: 'vert', speed: 12, size: 0.3, count: 900, op: 1.0, sway: 0.2, accent: '#e879f9',
     houses: [0x4a1a4d, 0x3a1a5b, 0x5b2a6b, 0x1d2a5b], tower: 0x6b2a8e, treeA: 0x2a4a3d, treeB: 0x3d2a4a, arch: 0x3a1d52, bulbs: [0xe879f9, 0xc084fc, 0x67e8f9, 0xff5be0], gnd: 0xc4b5e8 }, // неоновый вертикальный дождь вывесок
-  { name: 'набережная', style: 'canal', sky: 0x0d1b3a, fog: 0x1b3a6b, fogN: 30, fogF: 115, hemiSky: 0x9fc5ff, hemiGnd: 0x16263f, sun: 0x8ab8ff, part: 0x9cd4ff, kind: 'rain', tex: 'diag', speed: 32, size: 0.34, count: 900, op: 0.9, sway: 0.8, accent: '#67e8f9',
+  { name: 'набережная', style: 'canal', sky: 0x0d1b3a, fog: 0x1b3a6b, fogN: 30, fogF: 115, hemiSky: 0x9fc5ff, hemiGnd: 0x16263f, sun: 0x8ab8ff, part: 0x9cd4ff, kind: 'rain', tex: 'diag', speed: 32, size: 0.34, count: 640, op: 0.67, sway: 0.8, accent: '#67e8f9',
     houses: [0x3a4a6b, 0x4a3a5b, 0x2b4a5b, 0x33394e], tower: 0x2b3552, treeA: 0x2e4a3a, treeB: 0x253a30, arch: 0x22304a, bulbs: [0x67e8f9, 0x9fe8ff, 0x4fa8ff, 0xcfefff], gnd: 0x9db4d8 }, // канал слева или справа, синий ливень
   { name: 'туннель', style: 'tunnel', sky: 0x0a0a0e, fog: 0x14141a, fogN: 14, fogF: 75, hemiSky: 0x8a8a95, hemiGnd: 0x18181e, sun: 0xffc890, part: 0xffe0b0, kind: 'snow', tex: 'dot', speed: 0.5, size: 0.15, count: 120, op: 0.6, sway: 0.3, accent: '#ffb35c',
     houses: [0x3a3a42, 0x33333a, 0x42424a, 0x2e2e36], tower: 0x26262e, treeA: 0x2a2a30, treeB: 0x24242a, arch: 0x22222a, bulbs: [0xffb35c, 0xffcf5c, 0xff8b3c, 0xffe6b3], gnd: 0x7a7a82 }, // закрытый бетонный туннель, частиц почти нет
-  { name: 'промзона', style: 'plant', sky: 0x1c2214, fog: 0x4a5a2a, fogN: 22, fogF: 95, hemiSky: 0xd9e88a, hemiGnd: 0x2c3318, sun: 0xd4e07a, part: 0xc8e86a, kind: 'leaf', tex: 'leaf', speed: -1.2, size: 0.26, count: 500, op: 0.9, sway: 4.0, accent: '#b6e35c',
+  { name: 'промзона', style: 'plant', sky: 0x1c2214, fog: 0x4a5a2a, fogN: 22, fogF: 95, hemiSky: 0xd9e88a, hemiGnd: 0x2c3318, sun: 0xd4e07a, part: 0xc8e86a, kind: 'leaf', tex: 'leaf', speed: -1.2, size: 0.26, count: 290, op: 0.68, sway: 4.0, accent: '#b6e35c',
     houses: [0x4a4a38, 0x3e4432, 0x554e3a, 0x3a3e30], tower: 0x46483a, treeA: 0x4c5a20, treeB: 0x5a6b20, arch: 0x3a3d2a, bulbs: [0xc8e86a, 0xffb35c, 0xff5b3c, 0xf5e86a], gnd: 0x8a9060 }, // кислотно-зелёный туман АЭС, взлетающие токсичные споры
-  { name: 'пляж', style: 'beach', sky: 0x2a3448, fog: 0x6a7a9a, fogN: 45, fogF: 160, hemiSky: 0xcfe4ff, hemiGnd: 0x8a7448, sun: 0xffe8b0, part: 0xfff4d8, kind: 'snow', tex: 'dot', speed: 1.2, size: 0.18, count: 250, op: 0.7, sway: 2.5, accent: '#ffd98a',
+  { name: 'пляж', style: 'beach', sky: 0x1375aa, fog: 0x96d6e2, fogN: 45, fogF: 160, hemiSky: 0xcfe4ff, hemiGnd: 0x8a7448, sun: 0xffe8b0, part: 0xfff4d8, kind: 'snow', tex: 'dot', speed: 1.2, size: 0.18, count: 85, op: 0.42, sway: 2.5, accent: '#ffd98a',
     houses: [0x8a6a42, 0x9a7448, 0x7a5c38, 0x6b5232], tower: 0x4a5a78, treeA: 0x3a6b3a, treeB: 0x2f5b30, arch: 0x6a5a3a, bulbs: [0xffd98a, 0xffe6b3, 0x9fe8ff, 0xfff0c0], gnd: 0xd8c89a }, // тёплый песчаный вечер, лёгкий бриз
 ]; // конец таблицы биомов
 
@@ -134,90 +134,417 @@ function canvasTex(w, h, draw, rx = 1, ry = 1) { // помощник: созда
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); // RepeatWrapping повторяет узор rx×ry раз по ширине и длине
   return t; // готовая текстура для материала
 } // конец помощника текстур
-const railTex = canvasTex(256, 256, (g, w, h) => { // текстура железной дороги: коричневый щебень + деревянные шпалы
-  g.fillStyle = '#5a3d2b'; g.fillRect(0, 0, w, h); // сплошной коричневый фон под щебень
-  for (let i = 0; i < 900; i++) { const v = 60 + Math.random() * 60; g.fillStyle = `rgb(${v + 20},${v},${v - 15})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); } // 900 тёплых точек — зерна гравия
-  for (const y of [10, 138]) { // на плитке две шпалы: верхняя и нижняя (через 128 px — бесшовный стык)
-    g.fillStyle = '#3b2417'; g.fillRect(14, y, w - 28, 34); // тёмная деревянная доска поперёк пути
-    g.strokeStyle = 'rgba(120,80,45,.5)'; for (let k = 0; k < 4; k++) { g.beginPath(); g.moveTo(16, y + 6 + k * 7); g.lineTo(w - 16, y + 7 + k * 7); g.stroke(); } // прожилки древесины
-    g.fillStyle = '#1c1410'; g.fillRect(52, y + 10, 8, 14); g.fillRect(w - 60, y + 10, 8, 14); // металлические скобы напротив рельсов
+// Материалы рисуются один раз. Отдельный генератор не влияет на случайность забега.
+const surfaceTextures = new Map();
+function paint(name, draw, width = 512, height = width) {
+  if (surfaceTextures.has(name)) return surfaceTextures.get(name);
+  let seed = 41;
+  for (const c of name) seed = Math.imul(seed, 31) + c.charCodeAt(0);
+  const rand = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+  const tex = canvasTex(width, height, g => {
+    g.scale(width / 512, height / 512);
+    function fill(color, x=0, y=0, w=512, h=512) {
+      g.fillStyle = color; g.fillRect(x,y,w,h);
+    }
+    function line(color, weight, ...points) {
+      g.beginPath(); g.strokeStyle = color; g.lineWidth = weight;
+      g.moveTo(points[0],points[1]);
+      for(let i=2;i<points.length;i+=2) g.lineTo(points[i],points[i+1]);
+      g.stroke();
+    }
+    function rivet(x,y) {
+      fill('#111923',x-3,y-3,6,7); fill('#acb2ae',x-2,y-2,4,4); fill('#ffffffbb',x-2,y-2,4,1);
+    }
+    function seam(x,y,w,h) {
+      fill('#080b1677',x,y,w,h);
+      fill('#fff2d433',x+(w<h?w:0),y+(h<w?h:0),w<h?1:w,h<w?1:h);
+    }
+    function grain(amount) {
+      const img = g.getImageData(0,0,width,height);
+      for (let i=0;i<img.data.length;i+=4) {
+        const d = (rand()+rand()-1)*amount;
+        for(let c=0;c<3;c++) img.data[i+c] += d;
+      }
+      g.putImageData(img,0,0);
+    }
+    function glow(x,y,r,color) {
+      const grad = g.createRadialGradient(x,y,0,x,y,r);
+      grad.addColorStop(0,color); grad.addColorStop(1,color.slice(0,7)+'00');
+      fill(grad,x-r,y-r,r*2,r*2);
+    }
+    function wood(y,h,color) {
+      fill(color,0,y,512,h); seam(0,y,512,2);
+      for (let i=0;i<42;i++) {
+        const x=rand()*560-48, v=y+rand()*h;
+        line(i%2?'#ffebbf40':'#411f183d',rand()*1.8,x,v,x+42,v+1,x+85,v);
+      }
+      const x=rand()*512;
+      for(let j=1;j<4;j++) {
+        g.beginPath(); g.ellipse(x,y+h/2,j*4,j*1.1,0,0,7); g.strokeStyle='#4b251858'; g.stroke();
+      }
+    }
+    draw({g,rand,fill,line,seam,rivet,grain,glow,wood});
+  });
+  tex.name = name;
+  tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  surfaceTextures.set(name,tex);
+  return tex;
+}
+function sharedSurface(map, roughness=.85, metalness=0, light=0, relief=.018) {
+  const m = new THREE.MeshStandardMaterial({map, roughness, metalness, bumpMap:map, bumpScale:relief});
+  if(light) { m.emissive.setHex(0xffffff); m.emissiveMap=map; m.emissiveIntensity=light; }
+  m.userData.shared = true;
+  return m;
+}
+const pavementColors = {
+  tokyo:['#514e50','#9a8274','#695c57','#ffbd5d'],
+  downtown:['#191e39','#302d49','#232239','#64ecff'],
+  canal:['#435969','#576a78','#374a5a','#8addf6'],
+  tunnel:['#31292b','#4a4442','#302829','#ee9942'],
+  plant:['#64645b','#474b43','#514e40','#f8ca36'],
+  beach:['#a8673b','#bd9769','#e5bd83','#50aea7']
+};
+function roadMap(style) {
+  return paint('track-'+style, ({g,rand,fill,line,seam,rivet,grain,glow,wood})=>{
+    fill(pavementColors[style][0]);
+    if (style==='beach') {
+      for(let y=0;y<512;y+=32) {
+        wood(y,32,['#b77848','#c28a55','#aa6943','#ce945e'][Math.floor(rand()*4)]);
+        const joint=80+Math.floor(rand()*4)*112;
+        seam(joint,y,2,32);
+        for(const x of [24, joint-9,joint+10,488]) rivet(x,y+15);
+      }
+      for(const x of [0,498]) {fill('#6c4938',x,0,14);fill('#edbf89',x+2,0,2);}
+    } else if (style==='tunnel') {
+      for(let i=0;i<5800;i++) {
+        const x=rand()*512,y=rand()*512;
+        line(i%2?'#584c45':'#201f24',3+rand()*4,x,y,x+rand()*10,y+rand()*6);
+      }
+      for(let y=0;y<512;y+=64) {
+        wood(y,31,'#65432e');
+        for(const x of [108,404]) {
+          fill('#242429',x-22,y+1,44,28);
+          for(const d of [-15,15]) rivet(x+d,y+16);
+        }
+      }
+    } else if(style==='canal') {
+      for(let y=0;y<512;y+=12) for(let x=0;x<512;x+=12) {
+        const slant=(x+y)%24?3:-3;
+        line('#adc8d33d',2,x,y,x+5,y+slant);
+      }
+      for(let y=0;y<512;y+=128) {
+        seam(0,y,512,3);
+        for(let x=16;x<512;x+=48) rivet(x,y+10);
+      }
+      for(const x of [18,182,330,494]) { seam(x-6,0,12,512); fill('#98c4cc',x-1,0,2); }
+    } else if(style==='plant') {
+      for(const x of [0,170,340]) for(const y of [0,256]) {
+        fill('#11100b18',x,y,170,256); seam(x,y,170,3); seam(x,y,3,256);
+        for(let i=0;i<4;i++) rivet(x+14+i*46,y+18);
+      }
+      for(let i=0;i<15;i++) {
+        let x=rand()*512,y=rand()*512;
+        glow(x,y,25+rand()*48,'#281a0b55');
+        for(let j=0;j<8;j++) {
+          const nx=x+rand()*24-10,ny=y+rand()*15;
+          line('#26221d99',1.5,x,y,nx,ny); x=nx; y=ny;
+        }
+      }
+      for(const x of [6,478]) {
+        fill('#252321',x,0,28);
+        for(let y=-32;y<=512;y+=32) line('#f3b92e',12,x+3,y,x+25,y+20);
+      }
+    } else {
+      const neon = style==='downtown';
+      for(const x of [108,256,404]) for(const d of [-35,35]) {
+        const grad=g.createLinearGradient(x+d-22,0,x+d+22,0);
+        grad.addColorStop(0,'#00000000');grad.addColorStop(.5,'#03061648');grad.addColorStop(1,'#00000000');
+        fill(grad,x+d-22,0,44);
+      }
+      for(const x of [16,182,330,496]) {
+        if(neon) {
+          const color=x===16||x===330?'#44e9ff':'#ff42ba';
+          for(let y=0;y<512;y+=40) glow(x,y,68,color+'40');
+          for(let i=0;i<280;i++) fill(color+'26',x+rand()*90-45,rand()*512,rand()*20,1+rand()*3);
+          fill(color,x-2,0,4);fill('#e2ffff',x,0,1);
+        } else if(x===16||x===496) {
+          fill('#edb451',x-2,0,4);
+          fill('#292a31',x-9,24,18,74);
+          for(let y=28;y<96;y+=7) fill('#777272',x-7,y,14,2);
+        } else for(let y=12;y<512;y+=128) fill('#e4dac4',x-3,y,6,66);
+      }
+      if(!neon) {
+        for(let i=0;i<1100;i++) fill('#312e2e77',rand()*512,rand()*512,rand()*5,rand()*3);
+        for(let i=0;i<4;i++) {
+          g.beginPath();g.arc(68,380,12+i*4,0,7);g.strokeStyle='#302e32';g.lineWidth=2;g.stroke();
+        }
+      }
+    }
+    grain(style==='downtown'?12:30);
+  });
+}
+function terrainMap(style,walk) {
+  return paint((walk?'kerb-':'land-')+style,({rand,fill,line,seam,rivet,grain,glow,wood})=>{
+    const [,tile,ground,trim]=pavementColors[style];
+    fill(walk?tile:ground);
+    if(style==='beach' && !walk) {
+      for(let y=0;y<512;y+=14) for(let x=0;x<512;x+=4) {
+        const wave=8*Math.sin(x*Math.PI/128+Math.sin(y*.0245));
+        fill('#fff5cc45',x,y+wave,4,2);
+      }
+      for(let i=0;i<400;i++) fill('#99663777',rand()*512,rand()*512,rand()*5,2);
+    } else if(style==='beach') {
+      for(let y=0;y<512;y+=32) wood(y,32,y%64?'#ca995d':'#daa76e');
+    } else {
+      const size=walk?128:64;
+      for(let y=0;y<512;y+=64) for(let x=0;x<512;x+=size) {
+        fill(rand()>.5?'#00000015':'#ffffff09',x,y,size,64);
+        seam(x,y,size,3); seam(x,y,3,64);
+        if(walk && style!=='tokyo') rivet(x+12,y+10);
+      }
+      for(let i=0;i<35;i++) glow(rand()*512,rand()*512,rand()*50,'#13132122');
+      if(walk) {
+        for(const x of [6,474]) {
+          fill(trim,x,0,32);
+          for(let y=0;y<512;y+=16) for(const d of [8,24]) rivet(x+d,y+8);
+        }
+      }
+    }
+    grain(32);
+  },256,512);
+}
+const trackMaterials = {};
+for(const {style} of WEATHERS) {
+  const wet = style==='downtown'||style==='canal';
+  trackMaterials[style] = {
+    road:sharedSurface(roadMap(style),wet ? .35 : .85,wet ? .28 : 0,style === 'downtown' ? .8 : .1),
+    walk:sharedSurface(terrainMap(style,true),.78,.05,.12),
+    ground:sharedSurface(terrainMap(style,false),.97,0,.08)
+  };
+}
+const railMat = new THREE.MeshStandardMaterial({color:0xbca48e,metalness:.55,roughness:.36});
+railMat.userData.shared = true;
+// Метры вдоль дороги задают UV. При переносе начала координат рисунок остаётся на месте.
+function addTrack(style,z,length) {
+  const materials=trackMaterials[style], group=new THREE.Group();
+  function strip(material,x,y,width,repeatX,period,above=false) {
+    const geo=new THREE.PlaneGeometry(width,length);
+    const uv=geo.attributes.uv;
+    for(let i=0;i<uv.count;i++) uv.setXY(i,uv.getX(i)*repeatX,(dist+pz-z+(above?1-uv.getY(i):uv.getY(i))*length)/period);
+    const mesh=new THREE.Mesh(geo,material);
+    mesh.rotation.x=above?Math.PI/2:-Math.PI/2; mesh.position.set(x,y,-length/2);
+    mesh.receiveShadow=true; group.add(mesh);
   }
-}, 1, 90); // 1 повтор по ширине, 90 по длине пути 600 м (шпалы идут с равным шагом)
-const railMat = new THREE.MeshStandardMaterial({ color: 0x7a5238, metalness: 0.85, roughness: 0.35 }); // коричневый металл: высокий metalness даёт блик от луны
-const facadeTex = canvasTex(128, 128, (g, w, h) => { // общая текстура фасада для домов и стоек
-  g.fillStyle = '#7a2e35'; g.fillRect(0, 0, w, h); // бордовая основа
-  g.strokeStyle = 'rgba(40,15,15,.35)'; for (let y = 0; y < h; y += 16) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } // горизонтальные линии рядов кладки
-  for (let y = 12; y < 108; y += 28) for (let x = 14; x < 110; x += 28) { g.fillStyle = Math.random() < 0.65 ? '#ffd76b' : '#3a2220'; g.fillRect(x, y, 12, 16); g.strokeStyle = '#2a1515'; g.strokeRect(x, y, 12, 16); } // 65% окон тёплые жёлтые, 35% тёмные
-}); // конец текстуры фасада
-const snowTex = canvasTex(128, 128, (g, w, h) => { // тёплый снег с бежевыми искринками
-  g.fillStyle = '#e9dccb'; g.fillRect(0, 0, w, h); // не чисто белый, а тёплый снег под палитру
-  for (let i = 0; i < 400; i++) { g.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,.5)' : 'rgba(160,130,105,.2)'; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); } // мелкие блики и тени на снегу
-}, 30, 45); // повтор 30×45 по полю 400×600 м (плитка остаётся квадратной)
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 600), new THREE.MeshStandardMaterial({ map: snowTex })); // снежная равнина (600 м в длину — с запасом под туман)
-ground.rotation.x = -Math.PI / 2; ground.position.y = -0.02; scene.add(ground); // опускаем на 2 см ниже дороги, чтобы избежать z-fighting (мерцания поверхностей)
-ground.receiveShadow = true; // снег принимает тени от персонажа и объектов
-const road = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 600), new THREE.MeshStandardMaterial({ map: railTex, roughness: 0.95 })); // полотно железной дороги
-road.rotation.x = -Math.PI / 2; scene.add(road); // лежит горизонтально на y = 0
-road.receiveShadow = true; // пути принимают тени
-const rails = []; // два рельса вдоль полотна
-for (const rx of [-2.2, 2.2]) { const r = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 600), railMat); r.position.set(rx, 0.08, 0); rails.push(r); scene.add(r); } // рельсы над шпалами на высоте 8 см
-const walkTex = canvasTex(128, 128, (g, w, h) => { // коричневая каменная плитка тротуара
-  g.fillStyle = '#7a5a42'; g.fillRect(0, 0, w, h); // тёплый песчаник
-  g.strokeStyle = 'rgba(45,28,18,.6)'; for (let y = 0; y <= h; y += 32) for (let x = 0; x <= w; x += 32) g.strokeRect(x, y, 32, 32); // сетка плиток
-}, 1, 90); // повтор по длине тротуара 600 м
-const walkMat = new THREE.MeshStandardMaterial({ map: walkTex }); // материал плитки
-for (const sx of [-5.2, 5.2]) { const w = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.14, 600), walkMat); w.position.set(sx, 0.07, 0); scene.add(w); } // бордюр-тротуар слева и справа от пути
-// ---------- ПОКРЫТИЯ ДОРОГИ ПО БИОМАМ (глобальный кэш: материалы создаются один раз, dispose не вызывается) ----------
-const asphaltTex = canvasTex(256, 256, (g, w, h) => { // даунтаун: серый асфальт с разметкой и бордюрами
-  g.fillStyle = '#48484c'; g.fillRect(0, 0, w, h); // серая основа асфальта
-  for (let i = 0; i < 700; i++) { const v = 58 + Math.random() * 30; g.fillStyle = `rgba(${v},${v},${v + 4},.6)`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); } // зерно щебня
-  for (const x of [w / 3, 2 * w / 3]) { g.fillStyle = '#e8e8e0'; for (let y = 0; y < h; y += 64) g.fillRect(x - 3, y, 6, 32); } // белые пунктирные разделители полос
-  g.fillStyle = '#e8c832'; g.fillRect(8, 0, 5, h); g.fillRect(w - 13, 0, 5, h); // жёлтые линии у бордюров
-  g.fillStyle = '#9a9a96'; g.fillRect(0, 0, 5, h); g.fillRect(w - 5, 0, 5, h); // светлые бордюры по краям
-}, 1, 90); // 90 повторов по длине — шаг плитки тот же, что у рельсов, сегмент стыкуется без сдвига узора
-const neonRoadTex = canvasTex(256, 256, (g, w, h) => { // неоновый центр: тёмный мокрый асфальт с неоновыми полосами
-  g.fillStyle = '#16161e'; g.fillRect(0, 0, w, h); // почти чёрный глянец
-  for (let i = 0; i < 300; i++) { const v = 24 + Math.random() * 18; g.fillStyle = `rgba(${v},${v},${v + 10},.7)`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); } // мокрая зернистость
-  g.fillStyle = '#ff4bd8'; g.fillRect(w / 3 - 3, 0, 6, h); // розовая неоновая полоса-разделитель
-  g.fillStyle = '#3ce8ff'; g.fillRect(2 * w / 3 - 3, 0, 6, h); // голубая неоновая полоса-разделитель
-  g.fillStyle = '#3ce8ff'; g.fillRect(6, 0, 4, h); g.fillStyle = '#ff4bd8'; g.fillRect(w - 10, 0, 4, h); // неоновые кромки по краям
-}, 1, 90); // тот же шаг повтора
-const bridgeTex = canvasTex(256, 256, (g, w, h) => { // мост: металлические плиты с заклёпками и швами
-  g.fillStyle = '#5c6068'; g.fillRect(0, 0, w, h); // стальная основа
-  for (let i = 0; i < 250; i++) { const v = 80 + Math.random() * 25; g.fillStyle = `rgba(${v},${v},${v + 6},.5)`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); } // потёртости металла
-  g.fillStyle = '#34373c'; for (let y = 0; y < h; y += 64) g.fillRect(0, y, w, 4); // поперечные швы между плитами
-  g.fillStyle = '#2c2e33'; for (let y = 32; y < h; y += 64) for (let x = 16; x < w; x += 48) { g.beginPath(); g.arc(x, y, 3, 0, Math.PI * 2); g.fill(); } // ряды заклёпок
-  g.fillStyle = '#78722e'; g.fillRect(0, 0, 6, h); g.fillRect(w - 6, 0, 6, h); // отбойники по краям настила
-}, 1, 90); // тот же шаг повтора
-const boardwalkTex = canvasTex(256, 256, (g, w, h) => { // пляж: деревянный дощатый променад
-  g.fillStyle = '#a87c4c'; g.fillRect(0, 0, w, h); // светлое дерево
-  for (let y = 0; y < h; y += 32) { // доски поперёк настила
-    g.fillStyle = `hsl(28, 38%, ${38 + Math.random() * 10}%)`; g.fillRect(0, y, w, 30); // тон доски чуть различается
-    g.strokeStyle = 'rgba(90,55,25,.6)'; for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(0, y + 6 + k * 9); g.lineTo(w, y + 7 + k * 9); g.stroke(); } // прожилки
-    g.fillStyle = '#5a3a1c'; g.fillRect(0, y + 30, w, 2); // тёмный зазор между досками
+  strip(materials.road,0,0,7.6,1,7.6);
+  if(style==='tunnel') {
+    strip(ceiling,0,7.6,14.8,1,9,true);
   }
-  g.fillStyle = '#6b4a26'; g.fillRect(0, 0, 7, h); g.fillRect(w - 7, 0, 7, h); // деревянные борта по краям променада
-}, 1, 90); // тот же шаг повтора
-const bunkerTex = canvasTex(256, 256, (g, w, h) => { // токсичная АЭС: потрескавшийся бетон с аварийной разметкой
-  g.fillStyle = '#76766e'; g.fillRect(0, 0, w, h); // серый бетон
-  for (let i = 0; i < 350; i++) { const v = 100 + Math.random() * 35; g.fillStyle = `rgba(${v},${v},${v - 6},.5)`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); } // пятна и выщерблины
-  g.strokeStyle = 'rgba(40,40,36,.8)'; for (let i = 0; i < 6; i++) { g.beginPath(); let cx = Math.random() * w, cy = Math.random() * h; g.moveTo(cx, cy); for (let s = 0; s < 5; s++) { cx += (Math.random() - 0.5) * 40; cy += Math.random() * 24; g.lineTo(cx, cy); } g.stroke(); } // трещины
-  for (let y = -16; y < h + 16; y += 32) { g.fillStyle = '#e8c832'; g.save(); g.translate(10, 0); g.rotate(0.5); g.fillRect(0, y, 10, 16); g.restore(); g.save(); g.translate(w - 20, 0); g.rotate(0.5); g.fillRect(10, y, 10, 16); g.restore(); } // жёлтые диагонали
-  g.fillStyle = '#1c1c14'; g.fillRect(0, 0, 4, h); g.fillRect(w - 4, 0, 4, h); // чёрная кромка аварийной разметки
-}, 1, 90); // тот же шаг повтора
-const ROAD_MATS = { // глобальный кэш материалов дороги по стилю биома (никогда не dispose)
-  downtown: new THREE.MeshStandardMaterial({ map: neonRoadTex, roughness: 0.25, metalness: 0.4 }), // неоновый город: мокрый глянец с неоном (обменяли со старым кварталом)
-  tokyo: new THREE.MeshStandardMaterial({ map: asphaltTex, roughness: 0.95 }), // старый квартал: серый асфальт с разметкой (обменяли с неоновым городом)
-  canal: new THREE.MeshStandardMaterial({ map: bridgeTex, roughness: 0.5, metalness: 0.7 }), // стальной настил моста
-  beach: new THREE.MeshStandardMaterial({ map: boardwalkTex, roughness: 0.9 }), // дощатый променад
-  plant: new THREE.MeshStandardMaterial({ map: bunkerTex, roughness: 0.95 }), // потрескавшийся бетон
-  tunnel: road.material, // туннель — родное железнодорожное полотно со шпалами
-}; // конец кэша покрытий
-let roadStyle = ''; // стиль покрытия, применённый к текущему сегменту дороги ('' — ещё не применялся)
-const zebraTex = canvasTex(128, 128, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#f5e6c8'; for (let y = 0; y < h; y += 26) g.fillRect(6, y, w - 12, 13); }); // полосы зебры на прозрачном фоне
+  for(const side of [-1,1]) {
+    strip(materials.walk,side*4.85,.012,2.1,1,5);
+    if(style==='tunnel') {
+      const rail=new THREE.Mesh(new THREE.BoxGeometry(.14,.12,length),railMat);
+      rail.position.set(side*2.2,.08,-length/2);group.add(rail);
+    }
+  }
+  const left=style==='beach'?-15:style==='canal'?-5.9:-200;
+  strip(materials.ground,(200+left)/2,-.02,200-left,(200-left)/6,10);
+  if(style==='canal') strip(materials.ground,-110,-.02,182,30,10);
+  group.position.z=z; scene.add(group);
+  envObjects.push({kind:'track',mesh:group,z,length,style});
+}
+function facadeMap(style,variant=0) {
+  return paint('front-'+style+variant,({g,fill,rand,seam,grain,line,glow,rivet,wood})=>{
+    const [base,window,lit,accent]={
+      tokyo:['#a07859','#312a33','#ffcd83','#694432'],
+      downtown:['#191837','#222345','#60e6ff','#f54cad'],
+      canal:['#384e63','#15293e','#ffcf98','#86bec9'],
+      tunnel:['#555151','#292223','#f99646','#c47432'],
+      plant:['#665e4d','#242c27','#ceee76','#9b4e27'],
+      beach:['#51a098','#185361','#ffe09c','#efdbb2']
+    }[style];
+    const glass=style==='downtown'||style==='canal', factory=style==='plant';
+    fill(base);
+    if(style==='tunnel') {
+      for(let y=0;y<512;y+=64) for(let x=0;x<512;x+=128) {
+        seam(x,y,128,3);seam(x,y,3,64);rivet(x+10,y+11);rivet(x+117,y+53);
+        for(let i=0;i<6;i++) fill('#2d1f182d',x+rand()*128,y,rand()*8,rand()*90);
+      }
+      fill('#241e1b',0,304,512,64);fill('#ffab4a',0,311,512,6);
+      for(let x=0;x<512;x+=64) line('#fbb96c',8,x+12,328,x+29,341,x+12,354);
+      fill('#291e19',0,456,512,56);
+      glow(256,90,175,'#ff934788');fill('#ffd899',192,82,128,10);grain(37);return;
+    }
+    if(style==='beach') {
+      for(let y=0;y<512;y+=32) wood(y,32,y%64?'#64aea9':'#529391');
+    } else if(factory) {
+      for(let x=0;x<512;x+=12) {
+        seam(x,0,4,512);fill('#bc5e2966',x,0,rand()*10,rand()*400);
+      }
+    } else if(!glass) {
+      for(let y=0;y<512;y+=16) for(let x=y%32?-32:0;x<512;x+=64) {
+        seam(x,y,64,1);seam(x,y,1,16);if(rand()<.38) fill('#70383144',x,y,64,16);
+      }
+    } else {
+      for(let i=0;i<12;i++) {
+        const x=rand()*512;
+        line('#bbdfff11',rand()*50,x,0,x-120,512);
+      }
+    }
+    const rows=style==='beach'?1:factory?2:glass?6:4, cols=style==='beach'?2:glass?6:4;
+    const dx=512/cols,dy=512/rows;
+    for(let row=0;row<rows;row++) {
+      const y=row*dy+(glass?8:dy*.19),h=dy*(glass ? .79 : .6);
+      seam(0,row*dy,512,glass?4:8);
+      for(let col=0;col<cols;col++) {
+        const x=col*dx+(glass?4:dx*.18),w=dx-(glass?8:dx*.36);
+        const on=rand()<(glass ? .36 : .58);
+        const lamp=style==='downtown' && rand()>.5?accent:lit;
+        if(on) glow(x+w/2,y+h/2,dx*.85,lamp+'66');
+        fill('#111521',x-4,y-4,w+8,h+8);
+        const gradient=g.createLinearGradient(x,y,x,y+h);
+        gradient.addColorStop(0,on?lamp:window);gradient.addColorStop(1,on?(glass?base:'#b46631'):'#101624');
+        fill(gradient,x,y,w,h);
+        if(on && rand()<.55) for(let j=2;j<h*.53;j+=5) fill('#14142388',x,y+j,w,2);
+        if(on && !glass) fill('#fffbd1',x+10,y+6,w-20,4);
+        fill('#211e28',x+w/2,y,4,h);fill('#161623bb',x,y+h*.32,w,3);
+        if(!glass) {
+          fill(accent,x-8,y+h,w+16,9);fill('#efd5a899',x-8,y+h,w+16,2);
+          for(let j=0;j<4;j++) fill('#130e1433',x+rand()*w,y+h+9,rand()*7,rand()*27);
+        }
+      }
+      if(glass && row%3===variant) fill(accent,0,row*dy+1,512,3);
+    }
+    if(factory) {
+      fill('#242520',0,390,512,122);fill('#d79839',0,390,512,7);
+      g.fillStyle='#dbc59f';g.font='bold 73px monospace';g.fillText(['UNIT 04','ZONE 09','SECT 12'][variant],85,480);
+    }
+    grain(glass?9:24);
+  });
+}
+const FACADES=WEATHERS.map(w=>facadeMap(w.style));
+const factories=[FACADES[4],facadeMap('plant',1),facadeMap('plant',2)];
+const alternateFacades=WEATHERS.slice(0,3).map(w=>facadeMap(w.style,1));
+function waterMap(style) {
+  return paint(style,({fill,rand,line,glow,grain})=>{
+    const sea=style==='sea';
+    fill(sea?'#157f94':'#101e3b');
+    for(let i=0;i<20;i++) glow(rand()*512,rand()*512,90,sea?'#69e7cd99':'#1f5a8888');
+    for(let i=0;i<3200;i++) {
+      const x=rand()*512, y=rand()*512;
+      const light=sea?'#aaffe875':(x%100<25?'#ffc68c94':'#74ceff64');
+      line(rand()<.55?light:'#12204355',rand()*2,x,y,x+10,y-2,x+rand()*28,y);
+    }
+    grain(8);
+  });
+}
+const crateMap=paint('crate',({wood,line,rivet,fill,grain})=>{
+  for(let y=0;y<512;y+=64) wood(y,64,'#91522c');
+  for(const color of ['#382419','#d79955']) {
+    const w=color==='#382419'?58:40;
+    line(color,w,24,24,488,488);line(color,w,24,488,488,24);
+    line(color,w,24,24,488,24,488,488,24,488,24,0);
+  }
+  for(const x of [24,488]) for(const y of [24,488]) rivet(x,y);
+  grain(34);
+},256);
+const coneMap=paint('cone',({fill,grain})=>{
+  fill('#f05416');fill('#f5f4dd',0,176,512,84);fill('#ffeed8',0,330,512,52);
+  fill('#3d3128',0,485,512,27);grain(19);
+},128);
+const ceiling=sharedSurface(paint('vault',({fill,line,rivet,seam,grain,glow})=>{
+  fill('#232125');
+  for(let y=0;y<512;y+=64) {
+    seam(0,y,512,6);
+    for(let x=14;x<512;x+=48) rivet(x,y+12);
+  }
+  for(const x of [22,238,274,490]) {
+    fill('#110f10',x-6,0,12,512);fill('#55433a',x-3,0,5,512);
+  }
+  for(const x of [150,362]) {
+    glow(x,256,115,'#ff994066');fill('#ffcd8b',x-7,186,14,140);
+  }
+  grain(22);
+}),.86,.1,.6);
+const glazing = paint('glazing',({fill,g,line,seam,grain})=>{
+  fill('#1d2434');
+  const gradient=g.createLinearGradient(0,0,0,512);
+  gradient.addColorStop(0,'#192138');gradient.addColorStop(.52,'#708ba2');gradient.addColorStop(1,'#192a42');
+  fill(gradient,16,48,480,396);
+  for(const x of [70,115,345]) line('#d8f6ff33',26,x,52,x-58,440);
+  for(const x of [164,332]) fill('#202431',x,45,16,424);
+  for(let i=0;i<5;i++) seam(20,54+i*12,470,5);
+  grain(8);
+},256,128);
+const brushed=paint('brushed',({fill,rand,grain})=>{
+  fill('#dedee4');
+  for(let i=0;i<1500;i++) fill('#3a434c23',rand()*512,rand()*512,rand()*200,1);
+  grain(16);
+},256);
+const concrete=paint('concrete',({fill,glow,rand,rivet,seam,grain})=>{
+  fill('#b4b1a9');seam(0,255,512,4);seam(0,0,4,512);
+  for(const x of [38,474]) for(const y of [42,212,296,470]) rivet(x,y);
+  for(let i=0;i<110;i++) glow(rand()*512,rand()*512,rand()*48,'#49362c36');
+  grain(48);
+},256);
+const timber=paint('timber',({wood,rivet,grain})=>{
+  for(let y=0;y<512;y+=64) {wood(y,64,'#c18353');rivet(22,y+32);rivet(490,y+32);}
+  grain(26);
+},256);
+const foliage=paint('foliage',({rand,fill,line,grain})=>{
+  fill('#c9cd9f');
+  for(let i=0;i<760;i++){
+    const x=rand()*512,y=rand()*512;
+    line(rand()<.5?'#4e6a4388':'#efffcd99',rand()*9,x,y,x+rand()*24-12,y+rand()*30);
+  }
+  grain(32);
+},256);
+const warning=paint('warning',({fill,line,grain,rivet})=>{
+  fill('#231f25');
+  for(let x=-512;x<512;x+=170) line('#ffb42c',65,x,0,x+512,512);
+  for(const y of [0,486]) {fill('#443e40',0,y,512,26);for(let x=16;x<512;x+=80) rivet(x,y+13);}
+  grain(48);
+},256,128);
+const drum=paint('drum',({fill,line,grain,g,rand})=>{
+  fill('#f7bb26');
+  for(const y of [14,96,398,478]) {fill('#252326',0,y,512,16);fill('#fff098',0,y+16,512,4);}
+  for(const x of [124,380]) {
+    g.beginPath();g.arc(x,256,93,0,7);g.fillStyle='#262621';g.fill();
+    g.beginPath();g.arc(x,256,18,0,7);g.fillStyle='#f9cf45';g.fill();
+    for(let i=0;i<3;i++) {
+      g.beginPath();g.arc(x,256,54,i*2.094,i*2.094+1.05);g.strokeStyle='#ffcb39';g.lineWidth=51;g.stroke();
+    }
+  }
+  for(let i=0;i<440;i++) fill('#5a321f77',rand()*512,rand()*512,rand()*5,rand()*12);
+  grain(30);
+},256);
+const drinks=paint('drinks',({fill,rand,glow,grain})=>{
+  fill('#282631');
+  for(let y=14;y<480;y+=124){
+    fill('#d2dfdf',12,y,488,94);
+    for(let x=24;x<490;x+=60) {
+      const c=['#ba2432','#148897','#f08031','#3045a2','#6eab51'][Math.floor(rand()*5)];
+      fill('#718997',x+9,y+8,22,10);fill(c,x,y+18,40,70);fill('#fff0de',x,y+34,40,20);
+      fill('#ffffff88',x+5,y+18,5,62);fill('#81dbf3',x+4,y+102,32,8);
+    }
+    fill('#fffdd6',12,y,488,4);
+  }
+  grain(8);
+},256);
+const terminal=paint('display',({g,fill,line,glow,rand})=>{
+  fill('#071627');
+  for(let y=0;y<512;y+=32){fill('#206070',0,y,512,1);fill('#206070',y,0,1,512);}
+  glow(256,218,206,'#0fc3ef55');
+  for(let i=0;i<3;i++) line('#7bfaff',23,150,108+i*84,256,170+i*84,362,108+i*84);
+  for(let i=0;i<31;i++) fill('#64eeff',42+i*14,448,8,-rand()*42);
+  fill('#ff64ae',42,470,428,6);
+},256);
+
+const zebraTex=paint('crossing',({fill,rand})=>{
+  for(let x=14;x<512;x+=64) fill('#efe4cfb0',x,48,35,416);
+  for(let i=0;i<3200;i++) fill('#312d2833',rand()*512,rand()*512,rand()*6,3);
+},256);
 const zebraMat = new THREE.MeshStandardMaterial({ map: zebraTex, transparent: true }); // transparent:true не даёт прозрачным частям заливать дорогу белым
-const crosswalks = []; // массив пешеходных переходов
-for (let i = 0; i < 5; i++) { const z = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 5), zebraMat); z.rotation.x = -Math.PI / 2; z.position.set(0, 0.015, -i * 55 - 25); crosswalks.push(z); scene.add(z); } // переход каждые 55 метров
+
 const moon = new THREE.Mesh(new THREE.CircleGeometry(9, 24), new THREE.MeshBasicMaterial({ color: 0xffe6a3, fog: false })); // плоский диск луны (BasicMaterial не затемняется светом)
 moon.position.set(60, 85, -230); scene.add(moon); // fog:false важен: иначе туман «съел» бы далёкую луну
 const moonGlow = new THREE.Mesh(new THREE.CircleGeometry(20, 32), new THREE.MeshBasicMaterial({ color: 0xffe6a3, transparent: true, opacity: 0.14, fog: false })); // мягкий ореол вокруг луны
@@ -227,6 +554,27 @@ for (let i = 0; i < 400; i++) { starPos[i*3] = (Math.random()-0.5)*500; starPos[
 starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3)); // передаём координаты на видеокарту
 const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffe6b3, size: 1.6, sizeAttenuation: false })); // Points рисует все звёзды одним вызовом
 scene.add(stars); // добавляем звёздное небо
+// У горизонта небо совпадает с текущим цветом тумана.
+const skyDome=new THREE.Mesh(new THREE.SphereGeometry(340,32,16),new THREE.ShaderMaterial({
+  side:THREE.BackSide,depthWrite:false,
+  uniforms:{zenith:{value:scene.background}, horizon:{value:scene.fog.color}},
+  vertexShader:`varying float altitude;
+    void main(){altitude=normalize(position).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`varying float altitude; uniform vec3 zenith,horizon;
+    void main(){
+      vec3 color=mix(horizon,zenith*.35,smoothstep(0.,.48,altitude));
+      gl_FragColor=vec4(color,1.);
+      #include <encodings_fragment>
+    }`
+}));
+skyDome.renderOrder=-10;scene.add(skyDome);
+moonGlow.material.map=paint('halo',({glow})=>glow(256,256,256,'#ffe5b6dd'),128);
+moonGlow.material.opacity=.6;
+moon.material.map=paint('moon',({rand,glow,fill,grain})=>{
+  fill('#fff2d6');
+  for(let i=0;i<50;i++) glow(rand()*512,rand()*512,rand()*85,'#ad755448');
+  grain(12);
+},128);
 // Система осадков: один буфер на 900 частиц вокруг игрока; текстура и скорость меняются под выбранную погоду
 const P_COUNT = 900; // количество капель/снежинок/спор
 const partGeo = new THREE.BufferGeometry(); // геометрия осадков
@@ -247,45 +595,7 @@ const rimLight = new THREE.PointLight(0x9fc5ff, 0.7, 18); // холодный к
 rimLight.position.set(0, 4.5, 4); scene.add(rimLight); // добавляем мягкую подсветку сзади
 
 // ---------- РАЗНЫЕ ФАСАДЫ ДОМОВ ПОД КАЖДУЮ ПОГОДУ (не перекраска, а разные текстуры) ----------
-function facadeVariant(base, lit, dark, seam) { // рисует фасад дома под тему погоды
-  return canvasTex(128, 128, (g, w, h) => { // окна в цвете темы
-    g.fillStyle = base; g.fillRect(0, 0, w, h); // основа фасада
-    g.strokeStyle = seam; for (let y = 0; y < h; y += 16) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } // ряды кладки
-    for (let y = 12; y < 108; y += 28) for (let x = 14; x < 110; x += 28) { g.fillStyle = Math.random() < 0.65 ? lit : dark; g.fillRect(x, y, 12, 16); g.strokeStyle = '#202020'; g.strokeRect(x, y, 12, 16); } // окна: 65% горящие, 35% тёмные
-  }); // конец варианта фасада
-}
-const FACADES = [ // фасады под биомы: токийская плитка, неоновое стекло, канальное стекло, туннельный бетон
-  canvasTex(128, 128, (g, w, h) => { // старый квартал: оливковая мелкая плитка с утопленными тёмными окнами (по референсу)
-    g.fillStyle = '#7d7a52'; g.fillRect(0, 0, w, h); // оливково-бежевая основа
-    g.strokeStyle = 'rgba(50,48,30,.45)'; for (let y = 0; y < h; y += 8) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } for (let x = 0; x < w; x += 8) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } // сетка мелкой плитки 8px
-    for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(40,38,25,${Math.random() * 0.15})`; g.fillRect(Math.random() * w, Math.random() * h, 8, 8); } // пятна выцветания
-    for (let y = 14; y < 112; y += 28) for (let x = 12; x < 112; x += 30) { g.fillStyle = Math.random() < 0.55 ? '#ffdf9a' : '#241f18'; g.fillRect(x, y, 16, 18); g.strokeStyle = '#3a3524'; g.lineWidth = 2; g.strokeRect(x - 1, y - 1, 18, 20); } // ниши окон утоплены вглубь: светлые шторы или тёмные
-  }), // конец токийского фасада
-  facadeVariant('#151030', '#e879f9', '#0d0a20', 'rgba(200,120,255,.25)'), // даунтаун: тёмное стекло с неоновыми окнами
-  facadeVariant('#1c2a4a', '#9fe8ff', '#0f1a30', 'rgba(180,210,255,.2)'), // набережная: синие стеклянные фасады
-  canvasTex(128, 128, (g, w, h) => { // туннель: грязный бетон, редкие сигнальные окна
-    g.fillStyle = '#4a4a50'; g.fillRect(0, 0, w, h); // серый бетон
-    for (let i = 0; i < 500; i++) { const v = 55 + Math.random() * 25; g.fillStyle = `rgba(${v},${v},${v + 4},.5)`; g.fillRect(Math.random() * w, Math.random() * h, 3, 2); } // каменная крошка
-    g.strokeStyle = 'rgba(30,30,34,.6)'; for (let y = 0; y <= h; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } // горизонтальные швы плит
-    for (let y = 20; y < 110; y += 44) for (let x = 20; x < 110; x += 44) { g.fillStyle = Math.random() < 0.4 ? '#ffb35c' : '#1c1c22'; g.fillRect(x, y, 10, 8); g.strokeStyle = '#22222a'; g.strokeRect(x, y, 10, 8); } // редкие оранжевые сигнальные окна
-  }), // конец туннельного фасада
-  canvasTex(128, 128, (g, w, h) => { // промзона: обветшалый бетон с ржавыми потёками, вентрешётками и мутно-зелёными окнами
-    g.fillStyle = '#5c5a48'; g.fillRect(0, 0, w, h); // пыльный серо-оливковый бетон
-    for (let i = 0; i < 400; i++) { const v = 70 + Math.random() * 30; g.fillStyle = `rgba(${v},${v - 5},${v - 20},.4)`; g.fillRect(Math.random() * w, Math.random() * h, 3, 2); } // бетонная крошка
-    g.strokeStyle = 'rgba(35,32,22,.6)'; for (let y = 0; y <= h; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } // горизонтальные швы плит
-    for (let i = 0; i < 30; i++) { const rx = Math.random() * w; g.strokeStyle = `rgba(140,80,30,${0.2 + Math.random() * 0.4})`; g.beginPath(); g.moveTo(rx, Math.random() * h * 0.4); g.lineTo(rx + (Math.random() - 0.5) * 4, h); g.stroke(); } // ржавые потёки вниз
-    for (let y = 14; y < 112; y += 28) for (let x = 14; x < 112; x += 30) { // ниши: половина мутно-зелёные окна, половина вентрешётки
-      if (Math.random() < 0.45) { g.fillStyle = Math.random() < 0.5 ? '#3c4a28' : '#8a9a58'; g.fillRect(x, y, 14, 16); g.strokeStyle = '#2c3020'; g.strokeRect(x, y, 14, 16); } // разбитое или мутное зелёное стекло
-      else { g.fillStyle = '#2c2c26'; g.fillRect(x, y, 14, 16); g.strokeStyle = '#6c6a58'; for (let s = 2; s < 15; s += 4) { g.beginPath(); g.moveTo(x, y + s); g.lineTo(x + 14, y + s); g.stroke(); } } // вентиляционная решётка
-    }
-  }), // конец фасада промзоны
-  canvasTex(128, 128, (g, w, h) => { // пляж: деревянные доски бунгало с тёплыми окнами
-    g.fillStyle = '#a07848'; g.fillRect(0, 0, w, h); // тёплое дерево
-    g.strokeStyle = 'rgba(70,48,24,.6)'; for (let y = 0; y <= h; y += 14) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } // горизонтальные доски
-    for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(120,90,50,${Math.random() * 0.25})`; g.fillRect(Math.random() * w, Math.random() * h, 6, 2); } // прожилки древесины
-    for (let y = 20; y < 108; y += 30) for (let x = 18; x < 110; x += 34) { g.fillStyle = Math.random() < 0.6 ? '#ffe0a0' : '#4a3822'; g.fillRect(x, y, 14, 14); g.strokeStyle = '#5a4028'; g.lineWidth = 2; g.strokeRect(x - 1, y - 1, 16, 16); } // окна бунгало
-  }), // конец пляжного фасада
-]; // конец фасадов
+
 // Вертикальная неоновая вывеска с иероглифами (как на референсе)
 const neonSignTex = canvasTex(48, 192, (g, w, h) => { // вертикальный столбик вывески
   g.fillStyle = '#0d0714'; g.fillRect(0, 0, w, h); // тёмная панель
@@ -301,23 +611,26 @@ function addCyberDetails(g, w, h, d) { // детали киберпанк-дом
   const balcony = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ color: 0x3a4048 })); balcony.scale.set(w * 0.55, 0.1, 0.8); balcony.position.set(w * 0.15, 4.0, -d / 2 - 0.4); g.add(balcony); // плита балкона
   for (let b = 0; b < 4; b++) { const rail = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ color: 0x22262c, metalness: 0.7, roughness: 0.4 })); rail.scale.set(0.05, 0.7, 0.05); rail.position.set(w * 0.15 - 0.6 + b * 0.4, 4.45, -d / 2 - 0.75); g.add(rail); } // прутья перил
   const ac = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ color: 0xb8bfc4, metalness: 0.3 })); ac.scale.set(0.7, 0.5, 0.5); ac.position.set(-w * 0.25, 4.35, -d / 2 - 0.35); g.add(ac); // кондиционер на балконе
-  const signMat = new THREE.MeshStandardMaterial({ map: neonSignTex, emissive: 0xf0abfc, emissiveIntensity: 0.7, roughness: 0.6 }); // неоновая вывеска
+  const signMat = new THREE.MeshStandardMaterial({ map: neonSignTex, emissiveMap:neonSignTex, emissive: 0xf0abfc, emissiveIntensity: 0.7, roughness: 0.6 }); // неоновая вывеска
   const sign = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.8, 0.35), signMat); sign.position.set(w / 2 + 0.05, 3.0, -d / 2 + 0.2); sign.rotation.y = Math.PI / 2; g.add(sign); // вертикальная вывеска сбоку угла дома
   const pot = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ color: 0x5b4632 })); pot.scale.set(0.4, 0.35, 0.4); pot.position.set(-w / 3, 0.35 / 2, -d / 2 - 0.5); g.add(pot); // кашпо с цветами у входа
   for (let f = 0; f < 3; f++) { const flower = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 5), new THREE.MeshStandardMaterial({ color: f % 2 ? 0xff6b9a : 0xffb0c8, emissive: 0xff4d80, emissiveIntensity: 0.4 })); flower.position.set(-w / 3 - 0.12 + f * 0.12, 0.55, -d / 2 - 0.5); g.add(flower); } // розовые цветы в кашпо
 } // конец деталей киберпанка
 function shopSignTex(text, bg, fg) { // маленькая вывеска магазинчика с текстом (SHOP, CAFE, 24/7, ПЕКАРНЯ)
-  return canvasTex(96, 32, (g, w, h) => { // горизонтальная табличка
+  return paint('shop-'+text+bg+fg,({g})=>{
+    const w=512,h=512;
+    g.scale(1,3); // горизонтальная табличка
     g.fillStyle = bg; g.fillRect(0, 0, w, h); // цветная панель вывески
-    g.fillStyle = fg; g.font = 'bold 16px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; // яркий текст
-    g.fillText(text, w / 2, h / 2); // надпись по центру
-  }); // конец текстуры вывески магазина
+    g.fillStyle = fg; g.font = 'bold 100px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; // яркий текст
+    g.fillText(text,w/2,h/6);
+    g.strokeStyle=fg;g.lineWidth=5;g.strokeRect(12,10,488,150);
+  },256,64);
 }
 function addShopDetails(g, w, d, variant) { // магазинчик на первом этаже любого дома: навес, вывеска, дверь, урна
   const door = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ color: 0x2a2320, roughness: 0.8 })); door.scale.set(1.1, 2.0, 0.15); door.position.set(-w * 0.15, 0, -d / 2 - 0.08); g.add(door); // тёмная дверь магазина
   const awning = new THREE.Mesh(new THREE.BoxGeometry(w * 0.7, 0.1, 0.9), new THREE.MeshStandardMaterial({ color: 0x8e4a3c, roughness: 0.7 })); awning.position.set(0, 2.3, -d / 2 - 0.45); awning.rotation.x = -0.12; g.add(awning); // навес над входом магазина
   const signTexts = ['SHOP', 'CAFE', '24/7', 'RAMEN', 'BOOKS']; // варианты надписей на вывесках
-  const sign = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.55, 0.08), new THREE.MeshStandardMaterial({ map: shopSignTex(signTexts[Math.floor(Math.random() * signTexts.length)], '#22303a', '#ffcf5c'), emissive: 0xffcf5c, emissiveIntensity: 0.35 })); sign.position.set(w * 0.12, 2.65, -d / 2 - 0.04); g.add(sign); // светящаяся вывеска магазина
+  const sign = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.55, 0.08), new THREE.MeshStandardMaterial({ map: shopSignTex(signTexts[Math.floor(Math.random() * signTexts.length)], '#22303a', '#ffcf5c'), emissive: 0xffcf5c, emissiveIntensity: 0.35 })); sign.material.emissiveMap=sign.material.map; sign.position.set(w * 0.12, 2.65, -d / 2 - 0.04); g.add(sign); // светящаяся вывеска магазина
   const bin = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.5, 8), new THREE.MeshStandardMaterial({ color: 0x3a4048, roughness: 0.9 })); bin.position.set(w * 0.35, 0, -d / 2 - 0.4); g.add(bin); // урна у входа
   const bag = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ color: 0x1c2024, roughness: 1 })); bag.scale.set(0.3, 0.45, 0.3); bag.position.set(w * 0.35 + 0.4, 0, -d / 2 - 0.35); g.add(bag); // мусорный мешок рядом
 } // конец деталей магазина
@@ -336,7 +649,7 @@ const treeGeo = new THREE.ConeGeometry(1.1, 2.6, 7); treeGeo.translate(0, 1.3, 0
 const capGeo = new THREE.ConeGeometry(0.55, 1.1, 7); capGeo.translate(0, 2.6, 0); // конус снежной шапки на ёлке
 const roofCapMat = new THREE.MeshStandardMaterial({ color: 0xf0ece4, roughness: 1 }); // общий материал снежных шапок
 const envObjects = []; // все объекты окружения, которые существуют в статичных мировых координатах
-const concreteMat = new THREE.MeshStandardMaterial({ color: 0x9a958a, roughness: 0.95 }); // выступающий серый бетонный каркас (по референсу)
+const concreteMat = new THREE.MeshStandardMaterial({ map: concrete, color: 0xd9d3cb, roughness: 0.95 }); // выступающий серый бетонный каркас (по референсу)
 const corniceMat = new THREE.MeshStandardMaterial({ color: 0x3d4a42, roughness: 0.85 }); // тёмно-зелёная черепичная кромка крыши
 const awningMat = new THREE.MeshStandardMaterial({ color: 0x2f7a52, roughness: 0.75 }); // зелёный полосатый маркиз (рисуем полосы текстурой ниже)
 awningMat.map = canvasTex(64, 16, (g, w, h) => { g.fillStyle = '#2f7a52'; g.fillRect(0, 0, w, h); g.fillStyle = '#e8f5e8'; for (let x = 0; x < w; x += 16) g.fillRect(x, 0, 8, h); });
@@ -346,7 +659,7 @@ function addTokyoDetails(g, w, h, d) { // объёмные детали стар
   for (let f = 1; f < h / 2.6; f++) { const beam = new THREE.Mesh(boxGeo, concreteMat); beam.scale.set(w + 0.5, 0.28, d + 0.5); beam.position.y = f * 2.6; g.add(beam); } // межэтажные балки торчат за фасад
   const cornice = new THREE.Mesh(boxGeo, corniceMat); cornice.scale.set(w + 0.8, 0.35, d + 0.8); cornice.position.y = h; g.add(cornice); // черепичный карниз сверху
   const awning = new THREE.Mesh(new THREE.BoxGeometry(w * 0.8, 0.1, 1.2), awningMat); awning.position.set(0, 2.5, -d / 2 - 0.6); awning.rotation.x = -0.14; g.add(awning); // зелёная полосатая маркиза над витриной 1-го этажа
-  const signMat = new THREE.MeshStandardMaterial({ map: neonSignTex, emissive: 0xfff0d0, emissiveIntensity: 0.55, roughness: 0.6 }); // вертикальная вывеска с иероглифами
+  const signMat = new THREE.MeshStandardMaterial({ map: neonSignTex, emissiveMap:neonSignTex, emissive: 0xfff0d0, emissiveIntensity: 0.55, roughness: 0.6 }); // вертикальная вывеска с иероглифами
   const sign = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.2, 0.45), signMat); sign.position.set(w / 2 + 0.28, 3.2, -d / 2 + 0.3); g.add(sign); // вывеска торчит сбоку угла (строго за пределами трассы)
   if (Math.random() < 0.55) { const neonC = WEATHERS[0].bulbs[Math.floor(Math.random() * 4)]; const neon = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.4, 0.08), new THREE.MeshStandardMaterial({ color: neonC, emissive: neonC, emissiveIntensity: 1.4 })); neon.position.set(-w / 4, 3.4 + Math.random() * 2, -d / 2 - 0.05); g.add(neon); } // дополнительная неоновая панель иероглифов на фасаде
   if (Math.random() < 0.5) { const wireMat2 = new THREE.MeshBasicMaterial({ color: 0x111318 }); for (let cw = 0; cw < 2; cw++) { const wallWire = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, w, 3), wireMat2); wallWire.position.set(0, 2.2 + cw * 0.5, -d / 2 - 0.06); wallWire.rotation.z = Math.PI / 2; g.add(wallWire); } } // два провода вдоль фасада — как на японских улицах
@@ -371,7 +684,7 @@ function addDowntownDetails(g, w, h, d) { // неон неонового гор�
     strip.position.set(0, 2 + Math.random() * (h - 3), -d / 2 - 0.06); g.add(strip);
     g.userData.neons.push({ m: strip, ph: Math.random() * 6 }); // регистрируем полосу со случайной фазой мерцания
   }
-  if (Math.random() < 0.45) { const bb = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.8, w * 0.4), new THREE.MeshStandardMaterial({ map: billboardTex[Math.floor(Math.random() * billboardTex.length)], emissive: 0xffffff, emissiveIntensity: 0.9 })); bb.position.set(0, h + w * 0.22, -d / 2 + 0.3); g.add(bb); g.userData.neons.push({ m: bb, ph: Math.random() * 6 }); } // билборд над крышей тоже мерцает
+  if (Math.random() < 0.45) { const bb = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.8, w * 0.4), new THREE.MeshStandardMaterial({ map: billboardTex[Math.floor(Math.random() * billboardTex.length)], emissive: 0xffffff, emissiveIntensity: 0.9 })); bb.material.emissiveMap=bb.material.map; bb.rotation.y=Math.PI; bb.position.set(0, h + w * 0.22, -d / 2 + 0.3); g.add(bb); g.userData.neons.push({ m: bb, ph: Math.random() * 6 }); } // билборд над крышей тоже мерцает
 } // конец деталей неонового города
 const skylineTex = canvasTex(128, 128, (g, w, h) => { // силуэт дальнего города на горизонте
   g.fillStyle = '#181c2a'; g.fillRect(0, 0, w, h); // тёмный силуэт
@@ -386,21 +699,18 @@ function addAlley(side, z) { // проулок: просвет между дом
   for (let p = 0; p < 2; p++) { const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 6 + Math.random() * 3, 6), concreteMat); pipe.position.set(side * (16 + p * 1.2), 3, z - p * 3); scene.add(pipe); envObjects.push({ mesh: pipe, z: z - p * 3, kind: 'pipe' }); } // трубы в глубине переулка
   addSkyline(side * (20 + Math.random() * 6), z - 18, 7); // дальняя постройка в конце проулка
 } // конец проулка
-const waterMat = new THREE.MeshStandardMaterial({ color: 0x10243f, metalness: 0.9, roughness: 0.18, emissive: 0x0a1830, emissiveIntensity: 0.5 }); // тёмная вода с «отражением» огней
+const waterMat=sharedSurface(waterMap('harbor'),.3,.25,.55,.09);
 function addCanalSide(side, z) { // набережная: вода ниже уровня улицы + ограждение из столбиков и поручня
   const water = new THREE.Mesh(new THREE.PlaneGeometry(14, 34), waterMat); water.rotation.x = -Math.PI / 2; water.position.set(side * 12.5, -0.9, z - 12); scene.add(water); envObjects.push({ mesh: water, z, kind: 'water' }); // полоса воды за тротуаром
   for (let i = 0; i < 5; i++) { const post = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ color: 0x2a3a4a, metalness: 0.6, roughness: 0.4 })); post.scale.set(0.09, 0.85, 0.09); post.position.set(side * 6.6, 0, z - i * 3); scene.add(post); envObjects.push({ mesh: post, z: z - i * 3, kind: 'railpost' }); } // столбики ограждения
   const rail = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ color: 0x2a3a4a, metalness: 0.6, roughness: 0.4 })); rail.scale.set(0.07, 0.07, 13); rail.position.set(side * 6.6, 0.85, z - 6); scene.add(rail); envObjects.push({ mesh: rail, z, kind: 'railtop' }); // верхний поручень ограждения
   if (Math.random() < 0.4) { const refl = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 5), new THREE.MeshBasicMaterial({ color: 0x9fe8ff, transparent: true, opacity: 0.25 })); refl.rotation.x = -Math.PI / 2; refl.position.set(side * (9 + Math.random() * 5), -0.88, z - 8 - Math.random() * 10); refl.userData.ph = Math.random() * 6; scene.add(refl); envObjects.push({ mesh: refl, z, kind: 'refl' }); } // вытянутое «отражение» неонового огня на воде (мерцает)
 } // конец набережной
-const tunnelWallTex = canvasTex(128, 128, (g, w, h) => { // бетон туннеля с кабельными лотками
-  g.fillStyle = '#3c3c44'; g.fillRect(0, 0, w, h); for (let i = 0; i < 400; i++) { const v = 48 + Math.random() * 20; g.fillStyle = `rgba(${v},${v},${v},.5)`; g.fillRect(Math.random() * w, Math.random() * h, 3, 2); }
-  g.strokeStyle = 'rgba(24,24,28,.7)'; for (let y = 0; y <= h; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
-  g.fillStyle = '#ffb35c'; g.fillRect(0, 20, w, 4); g.fillRect(0, 90, w, 4); // две оранжевые линии кабельных лотков по стене
-}); // конец текстуры стены туннеля
+const tunnelWallTex=FACADES[3];
+tunnelWallTex.repeat.x=4;
 function addTunnelSegment(z) { // закрытый участок туннеля: две стены с трубами, арка-потолок и сигнальные лампы
   for (const side of [-1, 1]) {
-    const wall = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ map: tunnelWallTex, roughness: 0.95 })); wall.scale.set(0.6, 5.5, 26); wall.position.set(side * 7.4, 0, z - 12); scene.add(wall); envObjects.push({ mesh: wall, z, kind: 'twall' }); // боковая стена из панелей
+    const wall = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ map: tunnelWallTex, emissiveMap:tunnelWallTex, emissive:0xffffff, emissiveIntensity:.23, roughness: 0.95 })); wall.scale.set(0.6, 7.65, 26); wall.position.set(side * 7.4, 0, z - 12); scene.add(wall); envObjects.push({ mesh: wall, z, kind: 'twall' }); // боковая стена из панелей
     const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 26, 6), new THREE.MeshStandardMaterial({ color: 0x55555e, metalness: 0.7, roughness: 0.4 })); pipe.rotation.x = Math.PI / 2; pipe.position.set(side * 7.0, 5.1, z - 12); scene.add(pipe); envObjects.push({ mesh: pipe, z, kind: 'tpipe' }); // труба вдоль стены под потолком
   }
   const arch = new THREE.Mesh(new THREE.TorusGeometry(6.8, 0.5, 6, 16, Math.PI), new THREE.MeshStandardMaterial({ color: 0x33333a, roughness: 0.95 })); arch.position.set(0, 0.4, z - 6); arch.scale.z = 0.5; scene.add(arch); envObjects.push({ mesh: arch, z: z - 6, kind: 'tarch' }); // бетонная арка поперёк трассы
@@ -414,12 +724,12 @@ const hazardTex = canvasTex(48, 48, (g, w, h) => { // предупреждающ
   g.fillStyle = '#1c1c14'; g.beginPath(); g.arc(w / 2, h * 0.68, 4, 0, Math.PI * 2); g.fill(); // центр знака радиации
   for (let s = 0; s < 3; s++) { const a = -Math.PI / 2 + s * (Math.PI * 2 / 3); g.beginPath(); g.moveTo(w / 2 + Math.cos(a) * 7, h * 0.68 + Math.sin(a) * 7); g.arc(w / 2, h * 0.68, 13, a - 0.45, a + 0.45); g.closePath(); g.fill(); } // три лепестка
 }); // конец знака опасности
-const rustMat = new THREE.MeshStandardMaterial({ color: 0x6e4520, metalness: 0.55, roughness: 0.7 }); // ржавый металл балок и труб
+const rustMat = new THREE.MeshStandardMaterial({ map: concrete, color: 0x6e4520, metalness: 0.55, roughness: 0.7 }); // ржавый металл балок и труб
 const acidMat = new THREE.MeshBasicMaterial({ color: 0x9ae83c, transparent: true, opacity: 0.8 }); // светящаяся кислотно-зелёная жидкость
 function addPlantBuilding(x, z) { // обветшалый корпус цеха: рёбра жёсткости, балки, трубы, таблички
   const g = new THREE.Group(); // группа корпуса
   const w = 6.5 + Math.random() * 2, d = 6 + Math.random() * 2, h = 3.5 + Math.random() * 3; // низкие широкие цеха
-  const body = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ map: FACADES[4], roughness: 0.95 })); body.scale.set(w, h, d); body.castShadow = true; body.receiveShadow = true; g.add(body); // тело цеха с фасадом промзоны
+  const body = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ map: factories[Math.floor(Math.random()*factories.length)], roughness: 0.95 })); body.scale.set(w, h, d); body.castShadow = true; body.receiveShadow = true; g.add(body); // тело цеха с фасадом промзоны
   for (let r = 0; r < 4; r++) { const rib = new THREE.Mesh(boxGeo, concreteMat); rib.scale.set(0.4, h, 0.5); rib.position.set(-w / 2 + (r / 3) * w, 0, -d / 2 - 0.2); rib.castShadow = true; g.add(rib); } // бетонные рёбра жёсткости через фасад
   const beam = new THREE.Mesh(boxGeo, rustMat); beam.scale.set(w + 0.6, 0.3, d + 0.6); beam.position.y = h; g.add(beam); // ржавая обвязочная балка по периметру
   const pipeC = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, h, 8), rustMat); pipeC.position.set(w / 2 + 0.3, 0, -d / 2 + 0.5); g.add(pipeC); // толстая промышленная труба у стены
@@ -432,7 +742,7 @@ function addPlantBuilding(x, z) { // обветшалый корпус цеха:
 } // конец корпуса промзоны
 const barrelGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.9, 10); barrelGeo.translate(0, 0.45, 0); // бочка с опорой на землю
 const barrelRibGeo = new THREE.TorusGeometry(0.35, 0.03, 5, 12); barrelRibGeo.rotateX(Math.PI / 2); // ребро жёсткости бочки
-const barrelMat = new THREE.MeshStandardMaterial({ color: 0xd8c020, metalness: 0.5, roughness: 0.5 }); // ярко-жёлтый металл бочки
+const barrelMat = new THREE.MeshStandardMaterial({ map: drum, metalness: 0.22, emissive: 0xffffff, emissiveMap: drum, emissiveIntensity:.23, roughness: 0.5 }); // ярко-жёлтый металл бочки
 function addBarrels(x, z, count) { // грузди жёлтых бочек с кислотой (InstancedMesh: один draw call на кластер)
   const n = count || 2 + Math.floor(Math.random() * 4); // 2–5 бочек в кластере
   const g = new THREE.Group(); // группа кластера
@@ -451,7 +761,7 @@ function addBarrels(x, z, count) { // грузди жёлтых бочек с к
 function addCoolingTower(x, z) { // огромная градирня АЭС с паром наверху (фон)
   const g = new THREE.Group(); // группа градирни
   const prof = []; for (let i = 0; i <= 8; i++) { const t = i / 8; prof.push(new THREE.Vector2(6 - 2.2 * Math.sin(t * Math.PI * 0.8), t * 24)); } // гиперболоидный профиль охладительной башни
-  const tower = new THREE.Mesh(new THREE.LatheGeometry(prof, 14), new THREE.MeshStandardMaterial({ color: 0x8a8878, roughness: 0.95, side: THREE.DoubleSide })); tower.castShadow = true; g.add(tower); // сама башня
+  const tower = new THREE.Mesh(new THREE.LatheGeometry(prof, 14), new THREE.MeshStandardMaterial({ map:concrete, color: 0xaaa998, roughness: 0.95, side: THREE.DoubleSide })); tower.castShadow = true; g.add(tower); // сама башня
   const stripe = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 6, 1.2, 14, 1, true), new THREE.MeshStandardMaterial({ color: 0x9a4838, roughness: 0.9, side: THREE.DoubleSide })); stripe.position.y = 0.6; g.add(stripe); // красная полоса у основания
   g.userData.steams = []; // шары пара для подъёма в animateEnv
   for (let s = 0; s < 3; s++) { const steam = new THREE.Mesh(new THREE.SphereGeometry(3 + s * 1.2, 8, 6), new THREE.MeshBasicMaterial({ color: 0xd8e8b8, transparent: true, opacity: 0.22 - s * 0.05 })); steam.position.set((Math.random() - 0.5) * 2, 26 + s * 4.5, 0); g.add(steam); g.userData.steams.push({ m: steam, y0: 24, ph: s * 0.7 }); } // шары пара над башней
@@ -461,7 +771,7 @@ function addCoolingTower(x, z) { // огромная градирня АЭС с 
 } // конец градирни
 function addReactorDome(x, z) { // купол реакторного блока на фоне
   const g = new THREE.Group(); // группа купола
-  const base = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ map: FACADES[4], roughness: 0.95 })); base.scale.set(10, 5, 8); g.add(base); // бетонное основание реакторного блока
+  const base = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ map: factories[Math.floor(Math.random()*factories.length)], roughness: 0.95 })); base.scale.set(10, 5, 8); g.add(base); // бетонное основание реакторного блока
   const dome = new THREE.Mesh(new THREE.SphereGeometry(5, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xb8b4a4, roughness: 0.6 })); dome.position.y = 5; g.add(dome); // светлый полукруглый купол
   g.position.set(x, 0, z); scene.add(g); // ставим на фон
   envObjects.push({ mesh: g, z, kind: 'tower', far: true, facadeMat: base.material }); // регистрируем для зачистки
@@ -493,16 +803,16 @@ function addPlantGate(z) { // индустриальный КПП вместо �
 function addPalm(x, z) { // тропическая пальма: наклонный ствол и веер плоских листьев
   const g = new THREE.Group(); // группа пальмы
   const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.14, 2.8, 6), new THREE.MeshStandardMaterial({ color: 0x8a6a42, roughness: 1 })); trunk.position.y = 1.4; trunk.rotation.z = (Math.random() - 0.5) * 0.25; trunk.castShadow = true; g.add(trunk); // наклонный ствол
-  for (let f = 0; f < 5; f++) { const frond = new THREE.Mesh(new THREE.ConeGeometry(0.28, 1.8, 4), new THREE.MeshStandardMaterial({ color: 0x3a7a3c, roughness: 0.9 })); frond.scale.set(1, 1, 0.15); const a = (f / 5) * Math.PI * 2; frond.position.set(Math.cos(a) * 0.7, 2.9, Math.sin(a) * 0.7); frond.rotation.set(Math.cos(a) * 1.1, 0, -Math.sin(a) * 1.1); frond.castShadow = true; g.add(frond); } // 5 плоских листьев веером
+  for (let f = 0; f < 5; f++) { const frond = new THREE.Mesh(new THREE.ConeGeometry(0.28, 1.8, 4), new THREE.MeshStandardMaterial({ map:foliage, color: 0x519643, roughness: 0.9 })); frond.scale.set(1, 1, 0.15); const a = (f / 5) * Math.PI * 2; frond.position.set(Math.cos(a) * 0.7, 2.9, Math.sin(a) * 0.7); frond.rotation.set(Math.cos(a) * 1.1, 0, -Math.sin(a) * 1.1); frond.castShadow = true; g.add(frond); } // 5 плоских листьев веером
   g.position.set(x, 0, z); g.userData.ph = Math.random() * 6; scene.add(g); // ставим в статичные мировые координаты
   envObjects.push({ mesh: g, z, kind: 'palm' }); // регистрируем для зачистки
 } // конец пальмы
 function addBeachHut(x, z) { // бунгало на сваях у берега — строго на поверхности песка (y = 0)
   const g = new THREE.Group(); // группа бунгало
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const stilt = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.6, 6), new THREE.MeshStandardMaterial({ color: 0x6a4a28, roughness: 1 })); stilt.position.set(sx * 1.6, 0.5, sz * 1.6); g.add(stilt); } // 4 удлинённые сваи: утоплены на 0.3 в песок, держат настил на 1.2
-  const deck = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ color: 0x8a6a42, roughness: 1 })); deck.scale.set(4.4, 0.12, 4.4); deck.position.y = 1.3; g.add(deck); // настил платформы на сваях
-  const body = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ map: FACADES[5], roughness: 0.9 })); body.scale.set(4, 2.4, 4); body.position.y = 2.56; body.castShadow = true; g.add(body); // деревянное тело бунгало стоит на настиле (низ ровно на 1.36)
-  const roof = new THREE.Mesh(new THREE.ConeGeometry(3.2, 1.4, 4), new THREE.MeshStandardMaterial({ color: 0xd8b060, roughness: 0.95 })); roof.position.y = 4.46; roof.rotation.y = Math.PI / 4; roof.castShadow = true; g.add(roof); // соломенная крыша сидит на стенах
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const stilt = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.6, 6), new THREE.MeshStandardMaterial({ map:timber, color: 0x6a4a28, roughness: 1 })); stilt.position.set(sx * 1.6, 0.5, sz * 1.6); g.add(stilt); } // 4 удлинённые сваи: утоплены на 0.3 в песок, держат настил на 1.2
+  const deck = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ map:timber, color: 0x8a6a42, roughness: 1 })); deck.scale.set(4.4, 0.12, 4.4); deck.position.y = 1.3; g.add(deck); // настил платформы на сваях
+  const body = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ map: FACADES[5], roughness: 0.9 })); body.scale.set(4, 2.4, 4); body.position.y = 1.42; body.castShadow = true; g.add(body); // деревянное тело бунгало стоит на настиле (низ ровно на 1.36)
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(3.2, 1.4, 4), new THREE.MeshStandardMaterial({ map:timber, color: 0xd8b060, roughness: 0.95 })); roof.position.y = 4.52; roof.rotation.y = Math.PI / 4; roof.castShadow = true; g.add(roof); // соломенная крыша сидит на стенах
   g.position.set(x, 0, z); scene.add(g); // группа строго на уровне земли — никаких случайных смещений по Y
   envObjects.push({ mesh: g, z, kind: 'house', far: false, facadeMat: body.material }); // регистрируем для смены фасада и зачистки
 } // конец бунгало
@@ -514,13 +824,16 @@ function addUmbrella(x, z) { // полосатый пляжный зонт с ш
   g.position.set(x, 0, z); scene.add(g); // ставим в статичные мировые координаты
   envObjects.push({ mesh: g, z, kind: 'umbrella' }); // регистрируем для зачистки
 } // конец зонта
-const sandMat = new THREE.MeshStandardMaterial({ color: 0xe8cf8e, roughness: 1, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }); // золотистый песок (polygonOffset против z-fighting с дорогой)
-const oceanMat = new THREE.MeshStandardMaterial({ color: 0x2ec4b6, roughness: 0.3, metalness: 0.15, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 }); // бирюзовый океан
-const foamMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7, polygonOffset: true, polygonOffsetFactor: 3, polygonOffsetUnits: 3 }); // белая пена прибоя
+const sandMat = new THREE.MeshStandardMaterial({ map: trackMaterials.beach.ground.map, roughness: 1, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }); // золотистый песок (polygonOffset против z-fighting с дорогой)
+const oceanMat=sharedSurface(waterMap('sea'),.32,.08,.5,.08);
+oceanMat.map.repeat.set(10,2);
+const foamMat = new THREE.MeshBasicMaterial({ map:paint('foam',({fill,rand})=>{
+  for(let i=0;i<1500;i++) fill('#ffffff88',rand()**2*512,rand()*512,rand()*64,rand()*13);
+},128), transparent: true, opacity: 0.7, polygonOffset: true, polygonOffsetFactor: 3, polygonOffsetUnits: 3 }); // белая пена прибоя
 function addBeachSide(side, z) { // пляж вместо набережной: песок с дюнами, океан с пеной
   const sand = new THREE.Mesh(new THREE.PlaneGeometry(10, 34), sandMat); sand.rotation.x = -Math.PI / 2; sand.position.set(side * 10.5, 0.02, z - 12); scene.add(sand); envObjects.push({ mesh: sand, z, kind: 'sand' }); // полоса песка у трассы
   for (let d = 0; d < 2; d++) { const dune = new THREE.Mesh(new THREE.SphereGeometry(2.2 + Math.random(), 8, 6), sandMat); dune.scale.set(1.6, 0.25, 1); dune.position.set(side * (8.5 + Math.random() * 3), 0, z - 4 - Math.random() * 16); scene.add(dune); envObjects.push({ mesh: dune, z, kind: 'dune' }); } // приплюснутые дюны
-  const ocean = new THREE.Mesh(new THREE.PlaneGeometry(40, 34), oceanMat); ocean.rotation.x = -Math.PI / 2; ocean.position.set(side * 35, -0.5, z - 12); scene.add(ocean); envObjects.push({ mesh: ocean, z, kind: 'ocean' }); // бирюзовая вода ниже песка
+  const ocean = new THREE.Mesh(new THREE.PlaneGeometry(178, 34), oceanMat); ocean.rotation.x = -Math.PI / 2; ocean.position.set(side * 104, -0.5, z - 12); scene.add(ocean); envObjects.push({ mesh: ocean, z, kind: 'ocean' }); // бирюзовая вода ниже песка
   const foam = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 34), foamMat); foam.rotation.x = -Math.PI / 2; foam.position.set(side * 15.3, -0.44, z - 12); foam.userData.baseX = side * 15.3; scene.add(foam); envObjects.push({ mesh: foam, z, kind: 'foam' }); // белая полоса прибоя на кромке (baseX — точка отсчёта наката волн)
 } // конец пляжной косы
 function addLounger(x, z) { // шезлонг: лежак и наклонная спинка на ножках
@@ -536,7 +849,7 @@ function addLifeguardTower(x, z) { // будка спасателей на вы�
   const g = new THREE.Group(); // группа вышки
   const woodMat = new THREE.MeshStandardMaterial({ color: 0xd8d0c0, roughness: 0.9 }); // побеленное дерево
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const leg = new THREE.Mesh(boxGeo, woodMat); leg.scale.set(0.12, 2.2, 0.12); leg.position.set(sx * 0.7, 1.1, sz * 0.7); g.add(leg); } // 4 сваи
-  const cabin = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ color: 0xf2f2ea, roughness: 0.8 })); cabin.scale.set(1.8, 1.4, 1.8); cabin.position.y = 2.9; cabin.castShadow = true; g.add(cabin); // белая будка
+  const cabin = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ map:FACADES[5], roughness: 0.8 })); cabin.scale.set(1.8, 1.4, 1.8); cabin.position.y = 2.9; cabin.castShadow = true; g.add(cabin); // белая будка
   const stripe = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ color: 0xd94040, roughness: 0.8 })); stripe.scale.set(1.84, 0.3, 1.84); stripe.position.y = 2.9; g.add(stripe); // красная полоса на будке
   const roof = new THREE.Mesh(boxGeo, stripe.material); roof.scale.set(2.2, 0.1, 2.2); roof.position.y = 3.65; g.add(roof); // красная крыша
   g.position.set(x, 0, z); scene.add(g); // ставим на песке
@@ -544,7 +857,7 @@ function addLifeguardTower(x, z) { // будка спасателей на вы�
 } // конец вышки спасателей
 function addPier(z) { // деревянный пирс, уходящий в океан
   const g = new THREE.Group(); // группа пирса
-  const wood = new THREE.MeshStandardMaterial({ color: 0x8a6a42, roughness: 1 }); // тёмное дерево
+  const wood = new THREE.MeshStandardMaterial({ map:timber, color: 0x8a6a42, roughness: 1 }); // тёмное дерево
   const deck = new THREE.Mesh(boxGeo, wood); deck.scale.set(16, 0.15, 2.4); deck.position.set(-22, 0.35, 0); g.add(deck); // настил от берега в воду
   for (let i = 0; i < 4; i++) for (const sz of [-1, 1]) { const pile = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 1.2, 6), wood); pile.position.set(-15 - i * 4.5, -0.2, sz * 1); g.add(pile); } // сваи под настилом
   for (let i = 0; i < 5; i++) for (const sz of [-1, 1]) { const post = new THREE.Mesh(boxGeo, wood); post.scale.set(0.09, 0.8, 0.09); post.position.set(-14.5 - i * 3.7, 0.8, sz * 1.15); g.add(post); } // столбики перил вдоль краёв настила
@@ -558,7 +871,7 @@ function addSurfboard(x, z) { // доска для сёрфа, воткнута�
   envObjects.push({ mesh: board, z, kind: 'surf' }); // регистрируем для зачистки
 } // конец доски
 function addBoardwalkEdge(side, z) { // столбики невысокого ограждения вдоль края променада
-  const wood = new THREE.MeshStandardMaterial({ color: 0x8a6a42, roughness: 1 }); // дерево в цвет настила
+  const wood = new THREE.MeshStandardMaterial({ map:timber, color: 0x8a6a42, roughness: 1 }); // дерево в цвет настила
   for (let i = 0; i < 3; i++) { const post = new THREE.Mesh(boxGeo, wood); post.scale.set(0.09, 0.5, 0.09); post.position.set(side * 3.6, 0.25, z - i * 4); scene.add(post); envObjects.push({ mesh: post, z: z - i * 4, kind: 'bpost' }); } // три столбика с шагом 4 м
 } // конец ограждения променада
 function addYacht(x, z) { // белая яхта с парусом на горизонте
@@ -571,11 +884,11 @@ function addYacht(x, z) { // белая яхта с парусом на гори
 } // конец яхты
 function addBarge(x, z) { // медленная баржа на канале: тёмный корпус, рубка, габаритные огни
   const g = new THREE.Group(); // группа баржи
-  const hull = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ color: 0x3a3430, roughness: 0.7, metalness: 0.4 })); hull.scale.set(3.2, 0.9, 8); g.add(hull); // ржавый корпус
-  const cabin = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ color: 0x6b5a48, roughness: 0.8 })); cabin.scale.set(2, 1.2, 1.8); cabin.position.set(0, 1, 2.8); g.add(cabin); // рубка у кормы
+  const hull = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ map:brushed, color: 0x7d4835, roughness: 0.7, metalness: 0.4 })); hull.scale.set(3.2, 0.9, 8); g.add(hull); // ржавый корпус
+  const cabin = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ map:glazing, roughness: 0.4 })); cabin.scale.set(2, 1.2, 1.8); cabin.position.set(0, 1, 2.8); g.add(cabin); // рубка у кормы
   g.userData.lights = []; // габаритные огни для мигания
   for (const [lx, lc] of [[-1.5, 0x3cff5c], [1.5, 0xff3c2c]]) { const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.14, 6, 5), new THREE.MeshStandardMaterial({ color: lc, emissive: lc, emissiveIntensity: 2 })); lamp.position.set(lx, 0.7, -3.6); g.add(lamp); g.userData.lights.push(lamp); } // зелёный левый, красный правый бортовой огонь
-  g.position.set(x, -0.55, z); g.userData.ph = Math.random() * 6; scene.add(g); // сидит в воде канала
+  g.position.set(x, -1.03, z); g.userData.ph = Math.random() * 6; scene.add(g); // сидит в воде канала
   envObjects.push({ mesh: g, z, kind: 'boat' }); // плывёт и качается в animateEnv
 } // конец баржи
 function addACUnit(g, w, h, d) { // наружный блок кондиционера с крутящимся вентилятором на фасаде
@@ -593,15 +906,15 @@ function addIsland(x, z) { // зелёный островок на горизо�
 function addVending(x, z) { // японский торговый автомат: светящаяся витрина с напитками
   const g = new THREE.Group(); // группа автомата
   const body = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ color: Math.random() < 0.5 ? 0xd94b4b : 0x3a6bd9, roughness: 0.5, metalness: 0.2 })); body.scale.set(0.9, 1.9, 0.7); body.castShadow = true; g.add(body); // красный или синий корпус
-  const glass = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 1.1), new THREE.MeshStandardMaterial({ color: 0xfff4d8, emissive: 0xfff0c8, emissiveIntensity: 1.1 })); glass.position.set(0, 1.25, -0.36); g.add(glass); // светящаяся витрина
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 1.1), new THREE.MeshStandardMaterial({ map:drinks, emissiveMap:drinks, emissive:0xffffff, emissiveIntensity:.65 })); glass.position.set(0, 1.25, 0.36); g.add(glass); // светящаяся витрина
   g.position.set(x, 0, z); scene.add(g); // ставим в статичные мировые координаты
   envObjects.push({ mesh: g, z, kind: 'vending' }); // регистрируем для зачистки
 } // конец торгового автомата
 function addParked(x, z) { // припаркованный кебаб-кар/фургон у обочины (строго вне трассы)
   const g = new THREE.Group(); // группа машины
   const c = [0x8e3a3a, 0x3a5a8e, 0x6b6b5a, 0xb8862e][Math.floor(Math.random() * 4)]; // случайный цвет кузова
-  const body = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ color: c, roughness: 0.4, metalness: 0.5 })); body.scale.set(1.7, 0.55, 3.4); body.position.y = 0.25; body.castShadow = true; g.add(body); // кузов
-  const cabin = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ color: 0x1c222a, roughness: 0.3, metalness: 0.6 })); cabin.scale.set(1.5, 0.5, 1.8); cabin.position.set(0, 1.0, 0.2); g.add(cabin); // тёмная кабина со стёклами
+  const body = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ map:brushed, color: c, roughness: 0.4, metalness: 0.5 })); body.scale.set(1.7, 0.55, 3.4); body.position.y = 0.25; body.castShadow = true; g.add(body); // кузов
+  const cabin = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ map:glazing, roughness: 0.3, metalness: 0.2 })); cabin.scale.set(1.5, 0.5, 1.8); cabin.position.set(0, 0.8, 0.2); g.add(cabin); // тёмная кабина со стёклами
   for (const wx of [-0.8, 0.8]) for (const wz of [-1.1, 1.1]) { const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.2, 10), new THREE.MeshStandardMaterial({ color: 0x14161a, roughness: 0.9 })); wheel.rotation.z = Math.PI / 2; wheel.position.set(wx, 0.28, wz); g.add(wheel); } // 4 колеса
   g.position.set(x, 0, z); scene.add(g); // ставим в статичные мировые координаты
   envObjects.push({ mesh: g, z, kind: 'parked' }); // регистрируем для зачистки
@@ -609,7 +922,9 @@ function addParked(x, z) { // припаркованный кебаб-кар/ф�
 for (const res of [sandMat, oceanMat, foamMat, boxGeo, treeGeo, capGeo, roofCapMat, concreteMat, corniceMat, awningMat, rustMat, acidMat, waterMat, zebraMat, barrelGeo, barrelRibGeo, barrelMat]) res.userData.shared = true; // единый кэш общих геометрий и материалов: создаются один раз при инициализации и НИКОГДА не удаляются при зачистке сегментов — без этого disposeMesh ломал текстуры и меши у соседних объектов
 function addHouse(x, z, far, variant) { // поставить дом (variant = индекс биома); far = дальний фоновый ряд
   const g = new THREE.Group(); // группа дома
-  const mat = new THREE.MeshStandardMaterial({ map: FACADES[variant], roughness: 0.85 }); // фасадный материал с текстурой биома
+  const map = Math.random()<.5 ? alternateFacades[variant] : FACADES[variant];
+  const mat = new THREE.MeshStandardMaterial({map, roughness:variant === 0 ? .85 : .38,
+    emissive:0xffffff,emissiveMap:map,emissiveIntensity:variant === 1 ? .7 : .22}); // фасадный материал с текстурой биома
   if (far) { // фоновая высотка: этажерка из двух объёмов разной ширины (2-й/3-й ряд фона)
     const lower = new THREE.Mesh(boxGeo, mat); lower.scale.set(9, 10 + variant * 2, 7); lower.castShadow = true; g.add(lower); // нижняя широкая часть башни
     const upper = new THREE.Mesh(boxGeo, mat); upper.scale.set(6, 5, 5); upper.position.y = 10 + variant * 2; upper.castShadow = true; g.add(upper); // сужающийся верх
@@ -619,12 +934,14 @@ function addHouse(x, z, far, variant) { // поставить дом (variant = 
     const floors = variant === 1 ? 4 + Math.floor(Math.random() * 4) : 2 + Math.floor(Math.random() * 3); // даунтаун выше (5–8 эт.), квартал ниже (2–4 эт.)
     const h = floors * 2.7; // высота тела по этажам
     const body = new THREE.Mesh(boxGeo, mat); body.scale.set(w, h, d); body.castShadow = true; body.receiveShadow = true; g.add(body); // тело дома с нишами окон из текстуры
-    const recess = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ color: 0x241f18, roughness: 0.9 })); recess.scale.set(w * 0.55, 2.1, 0.5); recess.position.set(0, 1.15, -d / 2 - 0.1); g.add(recess); // углублённая витрина 1-го этажа (тёмная ниша, торчит из стены)
+    const recess = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ map:variant===1?terminal:glazing, emissive:0xffffff, emissiveMap:variant===1?terminal:glazing, emissiveIntensity:.55, roughness:.32 })); recess.scale.set(w * 0.55, 2.1, 0.5); recess.position.set(0, 0.05, -d / 2 - 0.1); g.add(recess); // углублённая витрина 1-го этажа (тёмная ниша, торчит из стены)
     if (variant === 0) { addTokyoDetails(g, w, h, d); if (Math.random() < 0.6) addACUnit(g, w, h, d); } // каркас, маркизы, вывески, балконы + крутящийся кондиционер старого квартала
     else if (variant === 1) { addDowntownDetails(g, w, h, d); const cap = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ color: 0x14101e, roughness: 0.7 })); cap.scale.set(w + 0.3, 0.3, d + 0.3); cap.position.y = h; g.add(cap); } // техническая крыша небоскрёба
     else { if (Math.random() < 0.6) addShopDetails(g, w, d, variant); const cap = new THREE.Mesh(boxGeo, roofCapMat); cap.scale.set(w + 0.3, 0.2, d + 0.3); cap.position.y = h; g.add(cap); } // набережная: магазины и снежная кромка крыши
   }
   g.position.set(x, 0, z); scene.add(g); // ставим в статичные мировые координаты
+  // Разворачиваем витрины к дороге.
+  g.rotation.y = Math.sign(x)*Math.PI/2;
   envObjects.push({ mesh: g, z, kind: 'house', far, facadeMat: mat }); // сохраняем для темы и зачистки позади
 } // конец дома
 const TREE_TRUNK = [0x4c5a28, 0x2a4a3d, 0x2e4a3a, 0x2a2a30, 0x5a6b20, 0x3a6b3a]; // цвета крон под биомы (назначаются при создании — белых непрокрашенных деревьев больше нет)
@@ -635,17 +952,17 @@ function addTree(x, z, biome) { // поставить дерево случай�
   const kind = Math.random(); // выбираем вид дерева
   let trunkMat = null, capMat = null, capMesh = null; // ссылки на материалы для смены темы
   if (kind < 0.4) { // сосна с шапкой (как раньше)
-    trunkMat = new THREE.MeshStandardMaterial({ color: TREE_TRUNK[biome], roughness: 0.95 }); // тёмно-зелёная хвоя в цвете биома
+    trunkMat = new THREE.MeshStandardMaterial({ map:foliage, color: TREE_TRUNK[biome], roughness: 0.95 }); // тёмно-зелёная хвоя в цвете биома
     const trunk = new THREE.Mesh(treeGeo, trunkMat); trunk.castShadow = true; g.add(trunk); // конус кроны
-    capMat = new THREE.MeshStandardMaterial({ color: TREE_CAP[biome], roughness: 1 }); // материал шапки в цвете биома
+    capMat = new THREE.MeshStandardMaterial({ map:foliage, color: TREE_CAP[biome], roughness: 1 }); // материал шапки в цвете биома
     capMesh = new THREE.Mesh(capGeo, capMat); capMesh.castShadow = true; capMesh.visible = TREE_CAP_ON[biome]; g.add(capMesh); // снежная шапка
   } else if (kind < 0.72) { // лиственное дерево: ствол и шаровая крона
     const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 1.4, 6), new THREE.MeshStandardMaterial({ color: 0x4a3428, roughness: 1 })); trunk.position.y = 0.7; trunk.castShadow = true; g.add(trunk); // коричневый ствол
-    trunkMat = new THREE.MeshStandardMaterial({ color: TREE_TRUNK[biome], roughness: 0.95 }); // крона в цвете биома
+    trunkMat = new THREE.MeshStandardMaterial({ map:foliage, color: TREE_TRUNK[biome], roughness: 0.95 }); // крона в цвете биома
     const crown1 = new THREE.Mesh(new THREE.SphereGeometry(0.9, 8, 6), trunkMat); crown1.scale.set(1, 0.72, 1); crown1.position.y = 1.7; crown1.castShadow = true; g.add(crown1); // нижний шар кроны
     const crown2 = new THREE.Mesh(new THREE.SphereGeometry(0.62, 8, 6), trunkMat); crown2.scale.set(1, 0.7, 1); crown2.position.y = 2.4; crown2.castShadow = true; g.add(crown2); // верхний шар кроны
   } else if (kind < 0.88) { // низкий куст у земли
-    trunkMat = new THREE.MeshStandardMaterial({ color: TREE_TRUNK[biome], roughness: 1 }); // куст в цвете биома
+    trunkMat = new THREE.MeshStandardMaterial({ map:foliage, color: TREE_TRUNK[biome], roughness: 1 }); // куст в цвете биома
     const bush = new THREE.Mesh(new THREE.SphereGeometry(0.65, 7, 5), trunkMat); bush.scale.set(1.1, 0.55, 1.1); bush.position.y = 0.32; bush.castShadow = true; g.add(bush); // приплюснутый шар-куст
   } else { // сухое голое дерево без кроны (зимой и в дождь выглядит атмосферно)
     const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.15, 2.2, 6), new THREE.MeshStandardMaterial({ color: 0x3a2f2a, roughness: 1 })); trunk.position.y = 1.1; trunk.castShadow = true; g.add(trunk); // тонкий голый ствол
@@ -692,6 +1009,7 @@ function spawnEnvAhead() {
     // Начинаем новый участок ровно на границе, даже если длина предыдущего шага больше.
     nextEnvZ = segmentZ > boundary ? Math.max(boundary, segmentZ - step) : segmentZ - step;
     const style = WEATHERS[biome].style;
+    addTrack(style,segmentZ,segmentZ-nextEnvZ);
     if (style === 'tunnel') { // закрытый туннель: стены, арки, трубы, сигнальные лампы
       addTunnelSegment(segmentZ); // сегмент туннеля со всеми деталями
  // сегменты через 24 м
@@ -750,7 +1068,7 @@ function spawnEnvAhead() {
     } else if (style === 'canal') { // набережная: фонари вдоль воды
       addLamp(4.4, segmentZ - Math.random() * 6); // фонарь справа
     }
-    if (style !== 'tunnel' && Math.random() < 0.2) { const z = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 5), zebraMat); z.rotation.x = -Math.PI / 2; z.position.set(0, 0.015, segmentZ - 5); scene.add(z); envObjects.push({ mesh: z, z: segmentZ - 5, kind: 'zebra' }); } // пешеходный переход (в crosswalks НЕ добавляем — иначе floating origin сдвигал бы его дважды)
+    if ((style === 'tokyo' || style === 'downtown') && segmentZ-nextEnvZ > 10 && Math.random() < 0.2) { const z = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 5), zebraMat); z.rotation.x = -Math.PI / 2; z.position.set(0, 0.015, segmentZ - 5); scene.add(z); envObjects.push({ mesh: z, z: segmentZ - 5, kind: 'zebra' }); }
 
   }
 } // конец генерации впереди
@@ -776,7 +1094,7 @@ function animateEnv(dt) { // живая анимация окружения по
     if (e.kind === 'yacht') { e.mesh.rotation.z = Math.sin(time * 0.8 + u.ph) * 0.05; e.mesh.position.y = -0.3 + Math.sin(time * 1.1 + u.ph) * 0.12; } // яхта качается на волнах
     if (e.kind === 'palm') e.mesh.rotation.z = Math.sin(time * 1.3 + u.ph) * 0.045; // пальма качается на ветру
     if (e.kind === 'refl') e.mesh.material.opacity = 0.1 + Math.abs(Math.sin(time * 2.1 + u.ph)) * 0.22; // блики дрожат на воде набережной
-    if (e.kind === 'boat') { e.mesh.position.z -= dt * 1.2; e.z = e.mesh.position.z; e.mesh.rotation.z = Math.sin(time * 0.9 + u.ph) * 0.03; e.mesh.position.y = -0.55 + Math.sin(time * 1.2 + u.ph) * 0.07; } // баржа медленно плывёт по каналу и покачивается
+    if (e.kind === 'boat') { e.mesh.position.z -= dt * 1.2; e.z = e.mesh.position.z; e.mesh.rotation.z = Math.sin(time * 0.9 + u.ph) * 0.03; e.mesh.position.y = -1.03 + Math.sin(time * 1.2 + u.ph) * 0.07; } // баржа медленно плывёт по каналу и покачивается
   }
 } // конец анимации окружения
 
@@ -893,8 +1211,9 @@ for (let i = 0; i < 2; i++) { const ring = new THREE.Mesh(new THREE.TorusGeometr
 // Логика: рядом с каждым 3D-мешем храним числа (x, z, w, h, d) — это хитбокс для проверки столкновений,
 // чтобы каждый кадр не пересчитывать габариты по вершинам геометрии.
 const obstacles = [], macs = []; // активные препятствия и макбуки текущего забега
-const stripeTex = canvasTex(128, 64, (ctx, w, h) => { ctx.fillStyle = '#7a2430'; ctx.fillRect(0, 0, w, h); ctx.fillStyle = '#ffcf5c'; for (let k = -h; k < w + h; k += 32) { ctx.beginPath(); ctx.moveTo(k, h); ctx.lineTo(k + h, 0); ctx.lineTo(k + h + 14, 0); ctx.lineTo(k + 14, h); ctx.fill(); } }); // общая текстура диагональных полос (создаётся один раз на всю игру)
-const serverTex = canvasTex(128, 256, (g, w, h) => { // процедурная текстура серверного шкафа: панели, диски, вентиляция
+const stripeTex=warning;
+const serverTex = canvasTex(256, 512, (g, w, h) => { // процедурная текстура серверного шкафа: панели, диски, вентиляция
+  g.scale(2,2); w/=2; h/=2;
   g.fillStyle = '#1d2026'; g.fillRect(0, 0, w, h); // тёмный графитовый корпус
   g.strokeStyle = '#3a3f4a'; g.lineWidth = 4; g.strokeRect(3, 3, w - 6, h - 6); // металлическая рама
   for (let y = 14; y < 236; y += 18) { // ряды серверных лезвий (блейдов)
@@ -903,6 +1222,7 @@ const serverTex = canvasTex(128, 256, (g, w, h) => { // процедурная �
     g.fillStyle = Math.random() < 0.7 ? '#ffcf5c' : '#ff5b5b'; g.fillRect(96, y + 4, 5, 5); // жёлтый или красный диод на каждом сервере
   }
   g.fillStyle = '#ffcf5c'; g.fillRect(36, 240, 56, 10); // жёлтая табличка предупреждения внизу
+  for(let x=18;x<114;x+=8) {g.fillStyle='#9f4b24';g.fillRect(x,242,3,7);}
 }); // конец текстуры сервера
 function makeObstacle(kind, lane, z) { // создать препятствие: низкий барьер (bug) или серверный шкаф (rack / server)
   const g = new THREE.Group(); // группа мешей препятствия
@@ -912,50 +1232,50 @@ function makeObstacle(kind, lane, z) { // создать препятствие:
   const low = kind === 'bug'; // низкое препятствие (перепрыгиваемое)
   const bstyle = WEATHERS[biomeAt(z)].style; // визуал препятствия тематизируется под текущий биом (хитбокс тот же)
   if (bstyle === 'beach') { // ПЛЯЖ: деревянные ящики и мини-вышки спасателей
-    const wood = new THREE.MeshStandardMaterial({ color: 0x8a6a42, roughness: 1 }); // дерево настила
+    const wood = new THREE.MeshStandardMaterial({ map:low?crateMap:timber, roughness: 1 }); // дерево настила
     if (low) { const crate = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.85, 0.9), wood); crate.position.y = 0.425; crate.castShadow = true; g.add(crate); } // ящик
-    else { for (const sx of [-0.6, 0.6]) for (const sz of [-0.3, 0.3]) { const leg = new THREE.Mesh(boxGeo, wood); leg.scale.set(0.1, 3.0, 0.1); leg.position.set(sx * (isWide ? 1.8 : 1), 1.5, sz); g.add(leg); } // 4 сваи
-      const cab = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ color: 0xf2f2ea, roughness: 0.8 })); cab.scale.set(isWide ? 3.4 : 1.8, 1.1, 1.0); cab.position.y = 3.0; cab.castShadow = true; g.add(cab); // белая будка
-      const stripe = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ color: 0xd94040, roughness: 0.8 })); stripe.scale.set((isWide ? 3.44 : 1.84), 0.28, 1.04); stripe.position.y = 3.1; g.add(stripe); } // красная полоса
+    else { for (const sx of [-0.6, 0.6]) for (const sz of [-0.3, 0.3]) { const leg = new THREE.Mesh(boxGeo, wood); leg.scale.set(0.1, 3.0, 0.1); leg.position.set(sx * (isWide ? 1.8 : 1), 0, sz); g.add(leg); } // 4 сваи
+      const cab = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ map:FACADES[5], roughness: 0.8 })); cab.scale.set(isWide ? 3.4 : 1.8, 1.1, 1.0); cab.position.y = 2.2; cab.castShadow = true; g.add(cab); // белая будка
+      const stripe = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ color: 0xd94040, roughness: 0.8 })); stripe.scale.set((isWide ? 3.44 : 1.84), 0.28, 1.04); stripe.position.y = 2.36; g.add(stripe); } // красная полоса
   } else if (bstyle === 'plant') { // АЭС: бетонный блок и стопка жёлтых бочек с искоркой
-    if (low) { const block = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.85, 0.6), concreteMat); block.position.y = 0.425; block.castShadow = true; g.add(block); } // бетонный блок
+    if (low) { const block = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.85, 0.6), new THREE.MeshStandardMaterial({map:warning})); block.position.y = 0.425; block.castShadow = true; g.add(block); } // бетонный блок
     else { for (const [bx, by] of [[-0.35, 0.45], [0.35, 0.45], [0, 1.35]]) { const bar = new THREE.Mesh(barrelGeo, barrelMat); bar.position.set(bx * (isWide ? 2 : 1), by, 0); bar.castShadow = true; g.add(bar); } // пирамида из бочек
       ledMat = new THREE.MeshStandardMaterial({ color: 0x9ae83c, emissive: 0x9ae83c, emissiveIntensity: 2 }); // кислотно-зелёная искра
       g.add(new THREE.Mesh(new THREE.SphereGeometry(0.14, 6, 5), ledMat)); } // светящаяся капля кислоты между бочками
   } else if (bstyle === 'downtown') { // НЕОНОВЫЙ ГОРОД: голографический шлагбаум и терминал
-    if (low) { const holo = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.85, 0.08), new THREE.MeshStandardMaterial({ color: 0xff4bd8, emissive: 0xff4bd8, emissiveIntensity: 1.2, transparent: true, opacity: 0.55 })); holo.position.y = 0.425; g.add(holo); } // розовый голо-барьер
+    if (low) { const holo = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.85, 0.08), new THREE.MeshStandardMaterial({ map:warning, emissiveMap:warning, color: 0xff7bd8, emissive: 0xff4bd8, emissiveIntensity: .8, transparent: true, opacity: 0.55 })); holo.position.y = 0.425; g.add(holo); } // розовый голо-барьер
     else { const term = new THREE.Mesh(new THREE.BoxGeometry(isWide ? 3.2 : 1.7, 2.9, 0.9), new THREE.MeshStandardMaterial({ color: 0x16161e, roughness: 0.4, metalness: 0.6 })); term.position.y = 1.45; term.castShadow = true; g.add(term); // чёрный терминал
-      ledMat = new THREE.MeshStandardMaterial({ color: 0x3ce8ff, emissive: 0x3ce8ff, emissiveIntensity: 1.8 }); // голубой экран
+      ledMat = new THREE.MeshStandardMaterial({ map:terminal, emissiveMap:terminal, emissive:0xffffff, emissiveIntensity: 1.8 }); // голубой экран
       const scr = new THREE.Mesh(new THREE.PlaneGeometry(isWide ? 2.6 : 1.3, 1.8), ledMat); scr.position.set(0, 1.6, 0.47); g.add(scr); } // светящийся экран терминала
   } else if (bstyle === 'tokyo' || bstyle === 'canal') { // СТАРЫЙ КВАРТАЛ / МОСТ: конусы, автоматы, бетонные ограждения
-    if (low) { for (const cx of [-0.5, 0.5]) { const cone = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.8, 8), new THREE.MeshStandardMaterial({ color: 0xff8b3c, roughness: 0.7 })); cone.position.set(cx, 0.4, 0); cone.castShadow = true; g.add(cone); } // два дорожных конуса
-      const bar = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.1, 0.1), new THREE.MeshStandardMaterial({ color: 0xf5e6c8, emissive: 0xf5e6c8, emissiveIntensity: 0.4 })); bar.position.y = 0.55; g.add(bar); } // белая рейка между ними
+    if (low) { for (const cx of [-0.5, 0.5]) { const cone = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.8, 8), new THREE.MeshStandardMaterial({ map:coneMap, roughness: 0.7 })); cone.position.set(cx, 0.4, 0); cone.castShadow = true; g.add(cone); } // два дорожных конуса
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.1, 0.1), new THREE.MeshStandardMaterial({ map:warning, emissiveMap:warning, emissive: 0xf5e6c8, emissiveIntensity: 0.25 })); bar.position.y = 0.55; g.add(bar); } // белая рейка между ними
     else if (bstyle === 'tokyo') { const vend = new THREE.Mesh(new THREE.BoxGeometry(isWide ? 3.2 : 1.7, 3.0, 0.9), new THREE.MeshStandardMaterial({ color: 0xd94b4b, roughness: 0.5 })); vend.position.y = 1.5; vend.castShadow = true; g.add(vend); // красный автомат
-      ledMat = new THREE.MeshStandardMaterial({ color: 0xfff4d8, emissive: 0xfff0c8, emissiveIntensity: 1.4 }); const glass = new THREE.Mesh(new THREE.PlaneGeometry(isWide ? 2.6 : 1.3, 1.6), ledMat); glass.position.set(0, 1.9, 0.47); g.add(glass); } // светящаяся витрина
+      ledMat = new THREE.MeshStandardMaterial({ map:drinks, emissiveMap:drinks, emissive:0xffffff, emissiveIntensity:.7 }); const glass = new THREE.Mesh(new THREE.PlaneGeometry(isWide ? 2.6 : 1.3, 1.6), ledMat); glass.position.set(0, 1.9, 0.47); g.add(glass); } // светящаяся витрина
     else { const fence = new THREE.Mesh(new THREE.BoxGeometry(isWide ? 3.4 : 1.9, 2.9, 0.5), concreteMat); fence.position.y = 1.45; fence.castShadow = true; g.add(fence); // бетонное ограждение моста
-      const strip = new THREE.Mesh(new THREE.BoxGeometry(isWide ? 3.0 : 1.5, 0.25, 0.54), new THREE.MeshStandardMaterial({ color: 0xe8e8e0, roughness: 0.9 })); strip.position.y = 2.6; g.add(strip); } // белая кромка
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(isWide ? 3.0 : 1.5, 0.25, 0.54), new THREE.MeshStandardMaterial({ map:warning, roughness: 0.9 })); strip.position.y = 2.6; g.add(strip); } // белая кромка
   } else if (kind === 'bug') { // низкий полосатый барьер: его можно перепрыгнуть
     const s = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.85, 0.4), new THREE.MeshStandardMaterial({ map: stripeTex })); s.position.y = 0.425; s.castShadow = true; g.add(s); // центр поднят на половину высоты, чтобы барьер стоял на земле
   } else if (kind === 'rack') { // одиночный серверный шкаф: перепрыгнуть нельзя, нужно сменить полосу
-    const body = new THREE.Mesh(new THREE.BoxGeometry(1.7, 3.1, 0.9), new THREE.MeshStandardMaterial({ map: serverTex, color: 0xb8c0cc, metalness: 0.5, roughness: 0.5 })); body.position.y = 1.55; body.castShadow = true; g.add(body); // корпус с серверной текстурой и тенью
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.7, 3.1, 0.9), new THREE.MeshStandardMaterial({ map: serverTex, emissiveMap:serverTex, emissive:0xffffff, emissiveIntensity:.75, color: 0xb8c0cc, metalness: 0.5, roughness: 0.5 })); body.position.y = 1.55; body.castShadow = true; g.add(body); // корпус с серверной текстурой и тенью
     ledMat = new THREE.MeshStandardMaterial({ color: 0x1c1410, emissive: 0xff5b5b, emissiveIntensity: 1.6 }); // красный аварийный маячок сверху
     const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), ledMat); beacon.position.set(0.6, 3.18, 0); g.add(beacon); // маячок на крыше шкафа
   } else { // большой двойной серверный блок вместо стены: закрывает две полосы
-    const body = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.9, 0.95), new THREE.MeshStandardMaterial({ map: serverTex, color: 0xa8b0bc, metalness: 0.55, roughness: 0.45 })); body.position.y = 1.45; body.castShadow = true; g.add(body); // широкий серверный массив с тенью
+    const body = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.9, 0.95), new THREE.MeshStandardMaterial({ map: serverTex, emissiveMap:serverTex, emissive:0xffffff, emissiveIntensity:.75, color: 0xa8b0bc, metalness: 0.55, roughness: 0.45 })); body.position.y = 1.45; body.castShadow = true; g.add(body); // широкий серверный массив с тенью
     ledMat = new THREE.MeshStandardMaterial({ color: 0x1c1410, emissive: 0xffcf5c, emissiveIntensity: 1.6 }); // жёлтая сигнальная полоса сверху
     const strip = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.08, 0.06), ledMat); strip.position.set(0, 2.96, 0.46); g.add(strip); // светящаяся полоса наверху блока
   }
   g.position.set(x, 0, z); scene.add(g); // размещаем препятствие на дороге
   obstacles.push({ kind, lane, z, x, w: isWide ? 3.2 : 1.8, h: kind === 'bug' ? 0.85 : isWide ? 2.9 : 3.1, d: isWide || kind === 'rack' ? 0.9 : 0.4, mesh: g, ledMat, seed: Math.random() * 6.28 }); // сохраняем габариты хитбокса и материал маячка
 } // конец создания препятствия
-const metalTex = canvasTex(64, 64, (g, w, h) => { g.fillStyle = '#c8b8a8'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 2) { g.fillStyle = `rgba(90,60,40,${Math.random() * 0.18})`; g.fillRect(0, y, w, 1); } }); // тонкие горизонтальные полосы = шлифованный металл
+const metalTex=brushed;
 function makeMac(lane, z, power) { // создать макбук: power = null (обычный) или ключ из POWERS
   const col = power ? POWERS[power].color : 0xb8a898; // у обычного макбука тёплый бронзовый цвет, у усиления — цвет буста
   const bodyMat = new THREE.MeshStandardMaterial({ map: metalTex, color: col, metalness: 0.8, roughness: 0.3, emissive: col, emissiveIntensity: power ? 0.45 : 0.05 }); // у усилений сильное свечение, чтобы их было видно издалека
   const g = new THREE.Group(); // группа деталей ноутбука
   g.add(new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.045, 0.44), bodyMat)); // нижняя часть с клавиатурой
   const lid = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.42, 0.03), bodyMat); lid.position.set(0, 0.22, -0.2); g.add(lid); // открытая крышка сзади
-  const scr = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.34, 0.01), new THREE.MeshStandardMaterial({ color: 0x2a1c14, emissive: power ? col : 0xffe6b3, emissiveIntensity: 0.9 })); scr.position.set(0, 0.22, -0.18); g.add(scr); // светящийся экран спереди крышки
+  const scr = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.34, 0.01), new THREE.MeshStandardMaterial({ map:terminal,emissiveMap:terminal, emissive: power ? col : 0xffe6b3, emissiveIntensity: 0.9 })); scr.position.set(0, 0.22, -0.18); g.add(scr); // светящийся экран спереди крышки
   g.scale.setScalar(power ? 1.25 : 1); // макбук с усилением на 25% крупнее — его проще заметить
   const x = LANES[lane]; g.position.set(x, 0.9, z); scene.add(g); // подвешиваем на уровне ~0.9 м над путями
   macs.push({ lane, z, x, power, mesh: g, phase: Math.random() * 6.28 }); // случайная фаза, чтобы макбуки качались не синхронно
@@ -1285,7 +1605,6 @@ function stepRun(dt) {
       for (const o of obstacles) { o.z += offset; o.mesh.position.z += offset; } // препятствия вместе с хитбоксами
       for (const m of macs) { m.z += offset; m.mesh.position.z += offset; } // макбуки
       for (const o of envObjects) { o.z += offset; o.mesh.position.z += offset; } // дома, бочки, арки и всё окружение
-      for (const z of crosswalks) z.position.z += offset; // пешеходные переходы (их Z читается только из позиции)
       for (let i = 0; i < P_COUNT; i++) partPos[i * 3 + 2] += offset; // осадки вокруг камеры
     } // конец переноса начала координат
     px += (LANES[laneIdx] - px) * (1 - Math.exp(-(skinIdx === 4 ? 15 : 12) * dt)); // Тралалело (Спринт): смена полос на 25% быстрее; damp не зависит от FPS
@@ -1394,14 +1713,14 @@ function loop(now) {
     if (partPos[i*3+2] > pz + 12) partPos[i*3+2] -= 65; // ушедшие за спину частицы переносим вперёд
   }
   partGeo.attributes.position.needsUpdate = true; // отправляем обновлённые координаты на видеокарту
-  // СТАТИЧНЫЙ МИР: пол и объекты стоят на месте в мировых координатах, а персонаж физически идёт сквозь них.
-  // Пол (600 м) сдвигается дискретно на целый 400-метровый шаг (целое число плиток текстуры) — швы незаметны, а мир не ездит под ногами.
-  const segCenter = Math.floor((pz + 290) / 400) * 400 - 150; // сегмент 600 м: центр квантуется кратно 400 (целое число плиток) и ВСЕГДА накрывает игрока и 300 м впереди // ближайший 400-метровый сегмент, который ВСЕГДА накрывает игрока и 200 м впереди (старая формула с round и двойным -150 увозила дорогу назад на 150 м из каждых 400 — пол пропадал)
-  ground.position.z = road.position.z = segCenter; // снежное поле и пути (центр сегмента)
-  rails[0].position.z = rails[1].position.z = road.position.z; // рельсы вместе с полотном
-  const curStyle = WEATHERS[weatherIdx].style; // стиль биома текущего участка пути
-  if (curStyle !== roadStyle) { roadStyle = curStyle; road.material = ROAD_MATS[curStyle] || ROAD_MATS.tunnel; const isRail = curStyle === 'tunnel'; rails[0].visible = rails[1].visible = isRail; } // меняем покрытие из кэша только при смене биома; рельсы остаются только в туннеле
-  moon.position.z = pz - 230; stars.position.z = pz; // небо идёт за игроком (это фон, а не мир)
+  moon.position.z = pz - 230; moonGlow.position.z = pz - 231; stars.position.z = pz;
+  skyDome.position.copy(camera.position);
+  moon.visible = moonGlow.visible = wCur.style !== 'tunnel';
+  stars.visible = moon.visible && wCur.style !== 'beach';
+  const exposure = wCur.style==='beach' ? .74 : wCur.style==='tokyo' ? .92 : 1.02;
+  renderer.toneMappingExposure += (exposure-renderer.toneMappingExposure)*wLerp;
+  oceanMat.map.offset.x = Math.sin(time*.4)*.03;
+  waterMat.map.offset.y = time*.012;
   spawnEnvAhead(); // догенерируем дома, деревья, арки, фонари и горы впереди игрока
   cullEnvBehind(); // навсегда убираем объекты, оставшиеся на 60+ м позади
   animateEnv(dt); // живая анимация биома: пена, пар, неон, маячки, баржи, пальмы

@@ -66,7 +66,11 @@ let roadOk = true;
 for (const z of [-160, -300, -360, -550, -790]) {
   await page.evaluate((v) => { pz = v; dist = Math.abs(v); powGhost = 99999; }, z);
   await page.waitForTimeout(300);
-  const ok = await page.evaluate(() => pz >= road.position.z - 300 && pz <= road.position.z + 300);
+  const ok = await page.evaluate(() => {
+    const road = envObjects.filter(o => o.kind === "track");
+    return road.some(o => o.z >= pz && o.z - o.length <= pz) &&
+      road.every((o,i) => o.mesh.position.z === o.z && (!i || Math.abs(road[i-1].z - road[i-1].length - o.z) < .001));
+  });
   if (!ok) { roadOk = false; break; }
 }
 check("road covers player at worst offsets", roadOk);
@@ -173,6 +177,15 @@ const cases = await page.evaluate(() => {
   tests["tunnel planned before transition"] = walls.length > 0 && walls.every(o => o.z <= -90) && walls[0].z === -90;
   pz = -91; dist = 91; simulate(0);
   tests["weather matches tunnel"] = weatherIdx === 3 && nextBiome !== 3;
+  const track = envObjects.filter(o => o.kind === "track");
+  tests["material changes at boundary"] = track.some(o => o.z === -90 &&
+    o.mesh.children[0].material === trackMaterials.tunnel.road) &&
+    track.some(o => o.z-o.length === -90 && o.mesh.children[0].material === trackMaterials.tokyo.road);
+  for (const layer of ['road', 'walk', 'ground']) {
+    const maps = WEATHERS.map(w => trackMaterials[w.style][layer].map);
+    tests["distinct cached biome textures: "+layer] = new Set(maps).size === 6 &&
+      maps.every(map => map.image.width >= 256 && surfaceTextures.get(map.name) === map);
+  }
   reset();
   const random = Math.random;
   try {

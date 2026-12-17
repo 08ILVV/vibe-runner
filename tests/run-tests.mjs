@@ -41,6 +41,12 @@ check("concert opens showmenu", await page.evaluate(() =>
   state === "showmenu" && !$("showmenu").classList.contains("hidden") && $("trackName").textContent));
 await page.click("#beginShow");
 await page.waitForFunction(() => state === "show" && show.audio.currentTime > 0);
+await page.waitForFunction(() => show.notes.length > 0);
+check("concert stage, note barriers and upper-left rhythm meter", await page.evaluate(() => {
+  const meter = $("rhythmMeter").getBoundingClientRect();
+  return show.stage.parent === scene && show.notes.every(n => n.gate.visible && n.gate.userData.at === n.at)
+    && meter.left < innerWidth * .1 && meter.top < innerHeight * .15;
+}));
 await page.evaluate(() => { show.hp = 0; });
 await page.waitForFunction(() => state === "showmenu");
 check("zero rhythm fails back to showmenu", await page.evaluate(() =>

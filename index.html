@@ -75,8 +75,9 @@ pre.code { background: #2a1218; border: 1px solid #6b3a30; border-radius: 10px; 
 #receiver,.showNote {position:absolute;display:grid;place-items:center;box-sizing:border-box;width:var(--target);height:var(--target);border-radius:50%;font-weight:800;font-size:clamp(20px,4vmin,34px)}
 #receiver {transform:translate(-50%,-50%);border:3px solid #fff4d3;background:#0b0b20b0;box-shadow:0 0 0 5px #bf89ff42,inset 0 0 18px #ffa7df85,0 0 24px #e684ff69}
 #receiver::after {content:"";width:13%;height:13%;border-radius:50%;background:#ffe9b7}
+.showNote[hidden] {display:none}
 .showNote {border:3px solid var(--ink);color:#fff;background:radial-gradient(circle at 35% 20%,#49385b,#11112a 76%);box-shadow:0 0 20px var(--ink),inset 0 0 12px #fff3;will-change:transform}
-#rhythmMeter {position:absolute;bottom:calc(var(--target) * .5 + 24px);width:clamp(116px,19vw,196px);transform:translateX(max(-50%,calc(5vmin - 10vw)));background:#130f21e8;border:1px solid #654978;border-radius:10px;padding:7px 10px}
+#rhythmMeter {width:clamp(145px,22vw,260px);background:#130f21e8;border:1px solid #654978;border-radius:10px;padding:7px 10px}
 #rhythmMeter .line {display:flex;justify-content:space-between;margin-bottom:5px;font-size:11px}
 #rhythmMeter .rail {height:7px;overflow:hidden;border-radius:6px;background:#432b45}
 #rhythmMeter.low #rhythmFill {background:#ff526d}
@@ -84,7 +85,8 @@ pre.code { background: #2a1218; border: 1px solid #6b3a30; border-radius: 10px; 
 #stageHint {position:absolute;bottom:2vh;left:50%;transform:translateX(-50%);width:95%;text-align:center;color:#dbcbdf}
 body:has(#showmenu:not(.hidden), #screen:not(.hidden) #concertButton) #banner.showResult {z-index:9;max-width:85vw;font-size:16px}
 @media (max-width:550px) {
-  #rhythmMeter {width:30vw;padding:6px;transform:translateX(-2vw)}
+  #rhythmMeter {width:32vw;padding:6px}
+  #showHUD #rhythmMeter + .stageTag {position:absolute;top:52px;left:0}
   #showHUD .stageTop {font-size:10px;gap:4px}
   #showHUD .stageTag,#stageCombo {padding:7px}
   #showmenu .play {padding:12px 14px}
@@ -123,15 +125,15 @@ body:has(#showmenu:not(.hidden), #screen:not(.hidden) #concertButton) #banner.sh
 <section id="showHUD" class="hidden" aria-label="Шоу">
   <div id="stageLine"><div id="stageProgress"></div></div>
   <div class="stageTop">
+    <div id="rhythmMeter" role="meter" aria-label="Ритм" aria-valuemin="0" aria-valuemax="100">
+      <div class="line"><span>// ритм</span><span id="rhythmValue"></span></div>
+      <div class="rail"><div id="rhythmFill"></div></div>
+    </div>
     <div class="stageTag"><b id="stageTrack"></b><div class="annotation" id="stageLevel"></div></div>
     <div id="stageCombo">combo × 0</div>
     <div class="stageTag">score = <b id="stagePoints">0</b></div>
   </div>
   <div id="stageTarget">
-    <div id="rhythmMeter" role="meter" aria-label="Ритм" aria-valuemin="0" aria-valuemax="100">
-      <div class="line"><span>// ритм</span><span id="rhythmValue"></span></div>
-      <div class="rail"><div id="rhythmFill"></div></div>
-    </div>
     <div id="receiver"></div><div id="showNotes"></div><div id="judgement"></div>
   </div>
   <div id="stageHint"></div>
@@ -2106,7 +2108,135 @@ function createStage() {
     }
   },1,12);
   floor(8,96,0,{map});
-  return stage;
+  // Подиум остаётся на горизонте, дорожка и трибуны движутся вдоль него.
+  const venue=new THREE.Group(), rig=new THREE.Group();
+  venue.add(stage,rig);
+  rig.position.z=-24;
+  const beams=[], columns=[], barriers=[];
+  function panel(parent,x,y,z,w,h,material){
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial(material));
+    parent.add(m); m.position.set(x,y,z);
+    return m;
+  }
+  const screen=canvasTex(1024,512,(g,w,h)=>{
+    const bg=g.createLinearGradient(0,0,w,h);
+    bg.addColorStop(0,'#16468b'); bg.addColorStop(.5,'#160d38'); bg.addColorStop(1,'#961652');
+    g.fillStyle=bg; g.fillRect(0,0,w,h);
+    g.translate(w/2,h/2); g.rotate(Math.PI/4);
+    for(let i=0;i<11;i++){
+      const r=164+i*35;
+      g.strokeStyle=i%2?'#ae62ff':'#fe84d6';
+      g.lineWidth=i%3?2:9; g.strokeRect(-r,-r,r*2,r*2);
+    }
+    g.rotate(-Math.PI/4);
+    g.textAlign='center'; g.fillStyle='#ffdc93'; g.font='bold 34px monospace';
+    g.fillText('●  L I V E',0,-80);
+    g.font='italic 900 142px sans-serif'; g.fillStyle='#fff9ff';
+    g.shadowColor='#ef47ff'; g.shadowBlur=24; g.fillText('VIBE',0,53);
+    g.font='bold 32px monospace'; g.fillText('R U N N E R',0,113);
+    g.shadowBlur=0; g.fillStyle='#08011d44';
+    for(let y=-256;y<256;y+=6) g.fillRect(-512,y,w,2);
+  });
+  panel(rig,0,5,-.4,44,12,{color:0x100b23});
+  panel(rig,0,6,0,16,8,{map:screen,fog:false});
+  const speaker=canvasTex(256,512,(g,w,h)=>{
+    g.fillStyle='#181326'; g.fillRect(0,0,w,h);
+    for(const y of [128,384]){
+      for(const [r,color] of [[117,'#574464'],[108,'#09081a'],[89,'#302542'],[84,'#141025'],[42,'#695681'],[39,'#231934']]){
+        g.beginPath(); g.arc(128,y,r,0,2*Math.PI); g.fillStyle=color; g.fill();
+      }
+    }
+  });
+  for(const side of [-1,1]){
+    const color=side<0?0x51deff:0xff68ba;
+    panel(rig,side*9.8,5,0,3.2,9.6,{map:speaker});
+    for(let i=0;i<12;i++){
+      const bar=panel(rig,side*(12+i*.77),0,0,.54,1,{color,fog:false});
+      columns.push(bar);
+    }
+    for(let i=0;i<4;i++){
+      const beam=new THREE.Mesh(new THREE.CylinderGeometry(1.45,.06,24,12).translate(0,12,0),
+        new THREE.MeshBasicMaterial({color,transparent:true,opacity:.16,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));
+      beam.position.set(side*(8.1+i*3),1,1);
+      rig.add(beam); beams.push(beam);
+    }
+    for(let i=0;i<7;i++) panel(rig,side*(2+i*2),1.6,.6,1.3,.22,{color:0xffeba9,fog:false});
+  }
+  const crowd=canvasTex(1024,256,(g,w,h)=>{
+    for(let row=0;row<3;row++){
+      for(let i=0;i<32;i++){
+        const x=i*32+16+6*Math.cos(i*13+row), y=86+row*53+14*Math.sin(i*17+row);
+        g.fillStyle=['#594081','#352553','#19132f'][row];
+        g.beginPath(); g.arc(x,y,13,0,7); g.fill();
+        g.beginPath(); g.ellipse(x,y+47,21,36,0,0,7); g.fill();
+        for(const sign of [-1,1]){
+          g.save(); g.translate(x+sign*13,y+25); g.rotate(sign*(.4+.46*Math.sin(i*5+row+sign)));
+          g.fillRect(-4,-47,8,50);
+          if((i+row+sign)%3===0){
+            g.fillStyle=g.shadowColor=i%2?'#ff74da':'#72faff'; g.shadowBlur=9;
+            g.fillRect(-2,-72,4,27);
+          }
+          g.restore();
+        }
+      }
+    }
+  },6,1);
+  crowd.wrapT=THREE.ClampToEdgeWrapping;
+  for(const side of [-1,1]){
+    const fans=panel(stage,side*5.9,1.8,0,96,4,{map:crowd,alphaTest:.3});
+    fans.rotation.y=-side*Math.PI/2;
+    const rail=panel(stage,side*4.6,.5,0,96,1,{color:0x241733});
+    rail.rotation.y=-side*Math.PI/2;
+    const strip=panel(stage,side*4.6,1.02,0,96,.055,{color:side<0?0x56caff:0xfa62bf});
+    strip.rotation.y=rail.rotation.y;
+  }
+  const warning=canvasTex(512,96,(g,w,h)=>{
+    g.fillStyle='#19182a'; g.fillRect(0,0,w,h);
+    g.fillStyle='#ffffff'; g.fillRect(0,0,w,10);g.fillRect(0,h-8,w,8);
+    for(let i=0;i<7;i++){
+      const x=40+i*72;
+      g.beginPath();g.moveTo(x-25,67);g.lineTo(x,34);g.lineTo(x+25,67);
+      g.lineWidth=12;g.strokeStyle='#fff';g.stroke();
+    }
+  });
+  const hurdleGeo=new THREE.BoxGeometry(3.8,.66,.48).translate(0,.33,0);
+  const casing=new THREE.MeshBasicMaterial({color:0x43355b});
+  function addBarrier(note,color){
+    let gate=barriers.find(b=>!b.visible);
+    if(!gate){
+      const face=new THREE.MeshBasicMaterial({map:warning});
+      gate=new THREE.Mesh(hurdleGeo,[casing,casing,face,casing,face,casing]);
+      venue.add(gate); barriers.push(gate);
+    }
+    gate.visible=true; gate.material[4].color.set(color);
+    gate.userData={at:note.at,hit:null};
+    note.gate=gate;
+  }
+  function update(now,beat){
+    stage.position.z=Math.floor(pz/16)*16-32-pz;
+    venue.position.z=pz;
+    beams.forEach((beam,i)=>{
+      beam.rotation.z=Math.sign(beam.position.x)*(.4+.56*Math.sin(beat*.85+i%4*1.6));
+      beam.material.opacity=.09+.15*Math.pow(1-beat%1,3);
+    });
+    columns.forEach((bar,i)=>{
+      bar.scale.y=3+5*Math.abs(Math.sin(i*2.7+beat)) + 2*(1-beat%1);
+      bar.position.y=bar.scale.y/2;
+    });
+    for(const gate of barriers){
+      if(!gate.visible) continue;
+      const {at,hit}=gate.userData;
+      // При точном нажатии вершина прыжка приходится на середину барьера.
+      const lead=at+.25-now;
+      gate.position.z=-14*lead;
+      if(lead<-.45){ gate.visible=false; continue; }
+      const clear=hit!=null && Math.abs(hit-at)<.14;
+      gate.scale.y=clear?1:THREE.MathUtils.smoothstep(lead,.02,.2);
+      if(hit==null && lead<.2) gate.material[4].color.set(0xff314c);
+    }
+  }
+  venue.userData={update,addBarrier,clear(){ for(const gate of barriers) gate.visible=false; }};
+  return venue;
 }
 function startShow() {
   if(state!=='showmenu' || $('beginShow').disabled) return;
@@ -2145,6 +2275,7 @@ function startShow() {
   const fallback=()=>{
     if(state!=='show' || show.fallback || audio.onerror!==fallback) return;
     audio.pause();
+    show.stage.userData.clear();
     show.tracks=placeholders; selectShow('track',0);
     $('showNotes').replaceChildren(); show.notes.length=0;
     syncTrack();
@@ -2161,9 +2292,12 @@ function spawnNote(at){
   const i=show.index++, key='WASDWDASAWDS'[i%12];
   const el=document.createElement('div');
   el.className='showNote'; el.textContent=key;
-  el.style.setProperty('--ink',({W:'#65dbff',A:'#ff9ccc',S:'#ffc770',D:'#a897ff'})[key]);
+  const color=({W:'#65dbff',A:'#ff9ccc',S:'#ffc770',D:'#a897ff'})[key];
+  el.style.setProperty('--ink',color);
   $('showNotes').append(el);
-  show.notes.push({el,key,at,side:i%2?1:-1});
+  const note={el,key,at,side:i%2?1:-1};
+  show.stage.userData.addBarrier(note,color);
+  show.notes.push(note);
 }
 function judgeNote(key,now=showTime()){
   const level=showLevels[show.level];
@@ -2180,6 +2314,8 @@ function judgeNote(key,now=showTime()){
   if(note && (!key || now>=note.at-level.window)) show.notes.splice(index,1)[0].el.remove();
   const value=hit ? (delta<level.window/3?300:delta<level.window*2/3?100:50) : 0;
   if(hit){
+    note.gate.userData.hit=now;
+    note.gate.material[4].color.set(0x64ffb9);
     show.hp=Math.min(100,show.hp+1);
     show.score+=50*level.mult; show.combo++;
     doTrick(now);
@@ -2210,7 +2346,7 @@ function updateShow(dt){
     show.beat=(Math.floor(now*2)+1)/2;
   }
   const margin=showLevels[show.level].window;
-  while(show.next<=now+.8 && show.next+margin<=duration){
+  while(show.next<=now+1.65 && show.next+margin<=duration){
     spawnNote(show.next); show.next+=show.interval;
   }
   while(show.notes.length && now-show.notes[0].at>margin){
@@ -2219,6 +2355,8 @@ function updateShow(dt){
   }
   if(show.fallback?now>=duration:show.audio.ended) return show.complete();
   for(const n of show.notes){
+    n.el.hidden=n.at-now>.8;
+    if(n.el.hidden) continue;
     const t=Math.max(0,(n.at-now)/.8);
     n.el.style.transform='translate(-50%,-50%) translate('+(n.side*30*t)+'vw,'+(13*t*t)+'vh) scale('+(1+.55*t)+')';
   }
@@ -2230,7 +2368,8 @@ function updateShow(dt){
   $('rhythmMeter').setAttribute('aria-valuenow',show.hp);
   $('rhythmMeter').classList.toggle('low',show.hp<=25);
   dist=14*now; pz=-dist;
-  show.stage.position.z=Math.floor(pz/8)*8-32;
+  const track=show.tracks[show.track];
+  show.stage.userData.update(now,Math.max(0,now-track.offset)*track.bpm/60);
   const p=players[skinIdx], g=p.group;
   g.rotation.set(0,0,0); g.position.set(0,0,0);
   const t=show.trick?Math.max(0,(now-show.trick.start)*2):1;
@@ -2266,6 +2405,7 @@ function endShow(result){
     show.notes.length=0; $('showNotes').replaceChildren();
     $('showHUD').classList.add('hidden');
     for(const id of ['hud','chips','tickets','weather']) $(id).classList.remove('hidden');
+    show.stage.userData.clear();
     scene.remove(show.stage); scene.fog=show.fog;
     weatherParts.visible=aura.visible=true;
     px=py=pz=vy=dist=0; grounded=true; speed=SPEED_START; nextEnvZ=10;

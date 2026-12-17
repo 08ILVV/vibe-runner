@@ -5,7 +5,7 @@ import fs from "fs";
 import path from "path";
 
 const root = path.resolve(process.cwd());
-const MIME = { ".woff2":"font/woff2", ".mp3": "audio/mpeg", ".json": "application/json", ".html": "text/html", ".js": "text/javascript", ".glb": "model/gltf-binary" };
+const MIME = { ".woff2":"font/woff2", ".json": "application/json", ".html": "text/html", ".js": "text/javascript", ".glb": "model/gltf-binary" };
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, "http://localhost");
   const p = path.join(root, url.pathname === "/" ? "index.html" : url.pathname);
@@ -25,6 +25,8 @@ function check(name, ok, extra = "") {
 
 const browser = await chromium.launch();
 const page = await browser.newPage({viewport:{width:960,height:640}});
+const musicRequests=[];
+page.on("request",r=>{if(new URL(r.url()).pathname.startsWith("/music/")) musicRequests.push(r.url());});
 page.on("console", (m) => { if (m.type() === "error") errors.push("console: " + m.text()); });
 page.on("pageerror", (e) => errors.push("pageerror: " + e.message));
 
@@ -46,16 +48,72 @@ check("concert hero selection is independent", await page.evaluate(skin =>
   $("showHeroName").textContent === SHOW_HEROES[1].name && portrait3D.hero === SHOW_HEROES[1].player, mainSkin));
 await page.keyboard.press("KeyQ");
 check("concert hero keyboard selection", await page.evaluate(() => show.hero === 0));
-// Виртуальное время заменяет только аудиочасы, нажатия проходят через обработчик окна.
-await page.click("#beginShow");
-await page.waitForFunction(() => state === "show" && show.audio.currentTime > 0);
-await page.evaluate(() => {
-  show.audio.pause();
-  Object.defineProperties(show.audio, {
-    duration:{configurable:true,value:40},
-    currentTime:{configurable:true,writable:true,value:0}
+// Проверяем реальные аудиочасы, смену окружения и сигнал на выходе микшера.
+for(let i=0;i<3;i++){
+  await page.evaluate(i=>{selectShow('track',i-show.track);selectShow('level',i-show.level)},i);
+  await page.click("#beginShow");
+  await page.waitForFunction(()=>show.synth?.ctx.state==="running" && showTime()>.1);
+  const info=await page.evaluate(async()=>{
+    const track=show.tracks[show.track];
+    const meter=actx.createAnalyser();
+    show.synth.master.connect(meter);
+    const data=new Float32Array(meter.fftSize);
+    let peak=0;
+    for(let i=0;i<8;i++){
+      await new Promise(resolve=>setTimeout(resolve,45));
+      meter.getFloatTimeDomainData(data);
+      peak=Math.max(peak,...data.map(Math.abs));
+    }
+    show.synth.master.disconnect(meter);
+    const r=$("receiver").getBoundingClientRect();
+    return {name:track.name,peak,env:show.env.isGroup && show.env.parent===scene && show.env.name===track.name &&
+      show.env.children.length>1,center:Math.abs(r.left+r.width/2-innerWidth/2)<1 && Math.abs((r.top+r.height/2)/innerHeight-.7)<.021,
+      mono:document.body.classList.contains("monoShow"),duration:show.duration};
   });
+  check(info.name+" WebAudio",info.peak>.001 && info.duration>=86 && info.duration<=92,"peak "+info.peak.toFixed(3));
+  check(info.name+" buildShowEnv and receiver",info.env && info.center && info.mono===(i===2));
+  if(!i){
+    await page.keyboard.press("KeyP");
+    await page.waitForFunction(()=>actx.state==="suspended");
+    const pausedAt=await page.evaluate(()=>showTime());
+    await page.keyboard.press("ArrowRight");
+    check("pause freezes rhythm clock",await page.evaluate(t=>show.paused && showTime()===t,pausedAt));
+    await page.keyboard.press("KeyP");
+    await page.waitForFunction(()=>actx.state==="running");
+  }
+  await page.keyboard.press("Escape");
+  check(info.name+" cleanup",await page.evaluate(()=>!show.synth && !show.env && !show.stage.parent));
+  await page.click("#concertButton");
+}
+const demo=await page.evaluate(()=>{
+  const real=startSynth;
+  try{
+    startSynth=()=>{throw new Error("Audio disabled")};
+    startShow();
+    show.fallback-=show.next*1000;
+    updateShow(.016);
+    const ok=!show.synth && show.notes[0]?.key==="↑" && $("stageLevel").textContent.includes("ДЕМО");
+    endShow("exit");
+    return ok;
+  }finally{startSynth=real;}
 });
+check("demo clock works without synth",demo);
+await page.click("#concertButton");
+check("no music files requested",!musicRequests.length && !await page.locator("audio").count());
+await page.evaluate(()=>{selectShow("level",-show.level);selectShow("track",-show.track)});
+async function startVirtual(){
+  await page.click("#beginShow");
+  await page.waitForFunction(()=>show.synth?.ctx.state==="running");
+  await page.evaluate(()=>{
+    show.synth.ctx={currentTime:0};
+    show.synth.start=0;
+    show.stage.userData.clear();
+    show.next=show.interval*1.5;
+    show.index=0;show.notes=[];$("showNotes").replaceChildren();
+    show.score=0;show.hp=100;show.combo=0;
+  });
+}
+await startVirtual();
 const rehearsal = await page.evaluate(() => {
   const keys={"↑":"ArrowUp","←":"ArrowLeft","↓":"ArrowDown","→":"ArrowRight"};
   const expected="↑↑↓↓↑←↓→↓→↑←→↑↑←";
@@ -68,11 +126,11 @@ const rehearsal = await page.evaluate(() => {
   try {
     for(let frame=0;frame<=1800;frame++){
       const now=frame/60;
-      show.audio.currentTime=now;
+      show.synth.ctx.currentTime=now;
       updateShow(1/60);
       const note=show.notes[0];
       if(note && note.at<=now){
-        show.audio.currentTime=note.at;
+        show.synth.ctx.currentTime=note.at;
         times.push(note.at);
         pattern+=note.el.textContent;
         const before=show.score;
@@ -97,31 +155,27 @@ check("arrow keys prevent scrolling and trigger 300 judgements", rehearsal.block
 check("show ignores WASD", rehearsal.ignored);
 check("fast tracks respect 700ms minimum", await page.evaluate(() =>
   showLevels.every(level=>noteInterval(400,level)===.7)));
-await page.evaluate(() => {
-  delete show.audio.currentTime;
-  delete show.audio.duration;
+await page.evaluate(()=>{
+  const render=renderer.render;
+  renderer.render=()=>{};
+  try{
+    const code={"↑":"ArrowUp","←":"ArrowLeft","↓":"ArrowDown","→":"ArrowRight"};
+    for(let i=0;i<100 && state==="show";i++){
+      show.synth.ctx.currentTime=show.notes[0]?.at ?? (show.next+.45>show.duration?show.duration:show.next);
+      updateShow(.016);
+      if(show.notes.length) window.dispatchEvent(new KeyboardEvent("keydown",{code:code[show.notes[0].key]}));
+    }
+  }finally{renderer.render=render;}
 });
-await page.keyboard.press("Escape");
+check("second loop finishes and stores best",await page.evaluate(()=>
+  state==="title" && score===5200 && localStorage.getItem("vr_best")==="5200" && !show.synth && !show.env));
+await page.evaluate(()=>{score=best=0;localStorage.removeItem("vr_best");});
 await page.click("#concertButton");
-await page.click("#artistPick");
-const venueTracks = [];
-for (let i=0; i<3; i++) {
-  venueTracks.push(await page.evaluate(() => [
-    $("setName").textContent, $("trackName").textContent, document.body.classList.contains("monoShow")
-  ]));
-  await page.keyboard.press("ArrowDown");
-}
-check("venue soundtrack and experimental palette", JSON.stringify(venueTracks) === JSON.stringify([
-  ["show","Like the kkk",false], ["stadium","Just Score It",false], ["experimental","deaf note",true]
-]));
 await page.keyboard.press("ArrowUp");
-await page.setInputFiles("#recording", path.join(root,"music/track_1.mp3"));
-await page.click("#beginShow");
-await page.waitForFunction(() => state === "show" && show.audio.currentTime > 0);
-await page.waitForFunction(() => show.notes.length > 0);
-await page.evaluate(() => {
-  show.audio.pause();
-  Object.defineProperty(show.audio,"currentTime",{configurable:true,writable:true,value:show.notes[0].at});
+await startVirtual();
+await page.evaluate(()=>{
+  show.synth.ctx.currentTime=show.notes[0]?.at ?? show.next;
+  updateShow(.016);
 });
 await page.keyboard.press("KeyW");
 await page.keyboard.press("ArrowUp");
@@ -131,13 +185,13 @@ check("browser ArrowUp hits the first arrow",await page.evaluate(() =>
 for(const [offset,key,expected] of [[.12,"ArrowUp","100"],[.21,"ArrowDown","50"],[0,"ArrowLeft","MISS"]]){
   await page.evaluate(delay=>{
     const target=show.notes[0]?.at ?? show.next;
-    show.audio.currentTime=target+delay;
+    show.synth.ctx.currentTime=target+delay;
     updateShow(.016);
   },offset);
   await page.keyboard.press(key);
   check("arrow judgement "+expected,await page.evaluate(value=>$("judgement").textContent===value,expected));
 }
-await page.evaluate(() => { delete show.audio.currentTime; });
+
 check("concert stage, note barriers and upper-left rhythm meter", await page.evaluate(() => {
   const meter = $("rhythmMeter").getBoundingClientRect();
   return show.stage.parent === scene && show.notes.every(n => n.gate.visible && n.gate.userData.at === n.at)
@@ -149,13 +203,13 @@ check("concert runner and two pulsing edges", await page.evaluate(() =>
 await page.evaluate(() => { show.hp = 0; });
 await page.waitForFunction(() => state === "showmenu");
 check("zero rhythm fails back to showmenu", await page.evaluate(() =>
-  $("bannerTitle").textContent === "show.failed()" && show.audio.paused && !show.stage.parent &&
+  $("bannerTitle").textContent === "show.failed()" && !show.synth && !show.env && !show.stage.parent &&
   !$("showmenu").classList.contains("hidden") && $("showHUD").classList.contains("hidden") &&
   score === 0 && !show.notes.length && weatherParts.visible && players[skinIdx].group.visible &&
   show.runner.group.parent === portrait3D.view));
 await page.keyboard.press("Escape");
 check("leaving experimental restores title colors", await page.evaluate(() =>
-  state === "title" && !document.body.classList.contains("monoShow") && $("concertPlayer").hidden));
+  state === "title" && !document.body.classList.contains("monoShow")));
 
 // 2. старт игры и управление
 await page.keyboard.press("Space");

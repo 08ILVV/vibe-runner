@@ -196,6 +196,50 @@ const cases = await page.evaluate(() => {
     tests["wide server leaves reward lane clear"] = o.kind === "server" && macs.length > 0 &&
       macs.every(m => Math.abs(m.x - o.x) > (o.w + .68) / 2);
   } finally { Math.random = random; }
+  // При смене позы должны двигаться суставы, при паузе текущий кадр сохраняется.
+  for(const id of [0,2]) {
+    const hero=players[id];
+    const joints=['bip_knee_L','bip_upperArm_R','bip_lowerArm_L'].map(n=>hero.group.getObjectByName(n));
+    const before=joints.map(j=>j.quaternion.clone());
+    for(let i=0;i<15;i++) hero.pose(1/60,'run',13,0,0);
+    const running=joints.map(j=>j.quaternion.clone());
+    tests['articulated stride '+id]=joints.every((j,i)=>before[i].angleTo(j.quaternion)>.03);
+    for(let i=0;i<12;i++) hero.pose(1/60,'jump',13,0,4);
+    tests['jump pose '+id]=joints.some((j,i)=>running[i].angleTo(j.quaternion)>.22);
+    const frame=joints.map(j=>j.quaternion.clone());
+    hero.pose(.05,'paused',13,0,4);
+    tests['frozen pose '+id]=joints.every((j,i)=>j.quaternion.equals(frame[i]));
+  }
+  for(const id of [0,1,2,3,4,5]) {
+    reset(id);
+    if(id===0||id===2) makeObstacle('rack',1,-.4);
+    if(id===1) { macsGot=9; makeMac(1,-.5,null); makeObstacle('rack',2,-12); }
+    if(id===3) makeMac(0,-6,null);
+    if(id===4) laneIdx=2;
+    if(id===5) {grounded=false;py=1.2;vy=-2;}
+    simulate(1/60);
+    advanceSkills(.06);
+    drawSkills(pz);
+    const count=ribbons.drawRange.count;
+    tests['ability effect '+id]=trails.visible && count>0 && count<=ribbons.index.count &&
+      trailPoints.array.every(Number.isFinite) &&
+      (id>=3 || skill.kind===['chrono','souls','bat'][id]);
+    if(id===0) {
+      const current=pz;
+      simulate(.05);
+      tests['recall suspends collisions']=pz===current && state==='playing';
+    }
+    if(id===1) tests['soul wave removes target']=obstacles.length===0 && rewardScore===200;
+    if(id===2) tests['bat breaks obstacle']=obstacles.length===0 && !sahurShield;
+  }
+  reset(0);
+  drawSkills(pz);
+  tests['restart clears trails']=!trails.visible && !skill.kind;
+  for(const power of [null,...Object.keys(POWERS)]) makeMac(1,-20,power);
+  tests['all laptop screens are dark']=macs.every(m=>{
+    const screen=m.mesh.getObjectByName('sleep-screen');
+    return screen && screen.material.map===glassMap && !screen.material.emissive;
+  });
   return tests;
 });
 for (const [name,passed] of Object.entries(cases)) check(name,passed);

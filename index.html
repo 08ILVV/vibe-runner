@@ -1102,6 +1102,189 @@ function animateEnv(dt) { // живая анимация окружения по
 // Логика: все скины реализуют один и тот же интерфейс { group, update(dt, speed) }.
 // Главному циклу неважно, воксельный персонаж или GLB-модель — он просто ставит group в позицию и вызывает update().
 
+// У Сахура один цельный меш. Создаём скелет один раз при загрузке, сохраняя исходные UV и материал.
+function rigSahur(source) {
+  let original;
+  source.traverse(o => { if (o.isMesh) original = o; });
+  const geo = original.geometry;
+  geo.rotateX(-Math.PI/2); // координаты модели: Y вверх, Z вперёд
+  const mesh = new THREE.SkinnedMesh(geo, original.material);
+  const model = new THREE.Group();
+  model.add(mesh);
+  const bones = [];
+  function joint(name, parent, x,y,z) {
+    const b = new THREE.Bone();
+    b.name = name;
+    b.position.set(x,y,z);
+    if (parent) b.position.sub(parent.userData.rest);
+    b.userData.rest = new THREE.Vector3(x,y,z);
+    b.userData.index = bones.length;
+    (parent || mesh).add(b);
+    bones.push(b);
+    return b;
+  }
+  const pelvis = joint('bip_pelvis',null,0,2.24,-.36);
+  const spine = joint('bip_spine_0',pelvis,0,2.24,-.36);
+  function side(s, suffix) {
+    const hip = joint('bip_hip_'+suffix,pelvis,s*.38-.03,2.23,-.37);
+    const knee = joint('bip_knee_'+suffix,hip,s*.38-.03,1.46,-.32);
+    const ankle = joint('bip_foot_'+suffix,knee,s*.39-.04,.32,-.44);
+    const upper = joint('bip_upperArm_'+suffix,spine,s*.71,3.83,-.44);
+    const elbow = joint('bip_lowerArm_'+suffix,upper,s*.93,3.08,-.48);
+    const wrist = joint('bip_hand_'+suffix,elbow,s*.93,2.14,s<0?-.3:-.1);
+    return {hip,knee,ankle,upper,elbow,wrist};
+  }
+  const left = side(1,'L'), right = side(-1,'R');
+  const pos = geo.attributes.position, count = pos.count;
+  // Ищем связанные участки ниже плеч. Так рукоять биты и пальцы не попадут в корпус или ногу.
+  const parent = Int32Array.from({length:count},(_,i)=>i);
+  function root(i) {
+    while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; }
+    return i;
+  }
+  const seams = new Map();
+  let bat, palm;
+  for(let i=0;i<count;i++) {
+    const x=pos.getX(i), y=pos.getY(i), z=pos.getZ(i);
+    if(y>=3.35) continue;
+    if(x < -1.5) bat=i;
+    if(x > 1 && y>1.9 && y<2.2) palm=i;
+    const key=[x,y,z].map(v=>Math.round(v*10000)).join('/');
+    if(seams.has(key)) parent[i]=seams.get(key);
+    else seams.set(key,i);
+  }
+  const triangles=geo.index.array;
+  for(let i=0;i<triangles.length;i+=3) for(let j=0;j<3;j++) {
+    const a=triangles[i+j], b=triangles[i+(j+1)%3];
+    if(pos.getY(a)<3.35 && pos.getY(b)<3.35) parent[root(a)]=root(b);
+  }
+  const indices = new Uint16Array(count*4), weights = new Float32Array(count*4);
+  function blend(i,a,b,t) {
+    indices[i*4]=a.userData.index; indices[i*4+1]=b.userData.index;
+    weights[i*4]=1-t; weights[i*4+1]=t;
+  }
+  const smooth = THREE.MathUtils.smoothstep;
+  for(let i=0;i<count;i++) {
+    const x=pos.getX(i), y=pos.getY(i), z=pos.getZ(i);
+    const arm = root(i)===root(bat) ? right : root(i)===root(palm) ? left :
+      y>=3.35 && y<4.05 && Math.abs(x)>.64 ? (x>0?left:right) : null;
+    if(arm) {
+      if(y>3.32) blend(i,arm.upper,spine,Math.max(smooth(y,3.44,3.99),1-smooth(Math.abs(x),.64,.77)));
+      else if(y>2.66 && z>-.82) blend(i,arm.elbow,arm.upper,smooth(y,2.86,3.29));
+      else blend(i,arm.wrist,arm.elbow,z<-.68?0:smooth(y,2.30,2.59));
+    } else if(y<2.25) {
+      const leg = x>0?left:right;
+      if(y>1.8) blend(i,leg.hip,pelvis,smooth(y,2.02,2.23));
+      else if(y>.8) blend(i,leg.knee,leg.hip,smooth(y,1.25,1.65));
+      else blend(i,leg.ankle,leg.knee,smooth(y,.26,.54));
+    } else blend(i,pelvis,spine,smooth(y,2.24,2.58));
+  }
+  geo.setAttribute('skinIndex',new THREE.BufferAttribute(indices,4));
+  geo.setAttribute('skinWeight',new THREE.BufferAttribute(weights,4));
+  mesh.bind(new THREE.Skeleton(bones));
+  return model;
+}
+
+// Повороты задаём в осях модели. У костей двух героев разные локальные оси и исходная поза.
+function createStride(model, wooden) {
+  model.updateMatrixWorld(true);
+  const V = THREE.Vector3, Q = THREE.Quaternion;
+  const joint = name => model.getObjectByName('bip_'+name);
+  const position = b => b.getWorldPosition(new V());
+  const identity = new Q(), euler = new THREE.Euler(), delta = new Q();
+  function control(b, child, outward=0) {
+    const rest = b.getWorldQuaternion(new Q());
+    const inv = b.parent.getWorldQuaternion(new Q()).invert();
+    const align = new Q();
+    if(child) {
+      const axis=position(child).sub(position(b)).normalize();
+      align.setFromUnitVectors(axis,new V(outward,-1,0).normalize());
+    }
+    const turn = new Q();
+    return (parent,x,y=0,z=0) => {
+      turn.setFromEuler(euler.set(x,y,z,'YXZ')).multiply(align);
+      delta.copy(parent).invert().multiply(turn);
+      b.quaternion.copy(inv).multiply(delta).multiply(rest);
+      return turn;
+    };
+  }
+  const pelvis=joint('pelvis'), spine=control(joint('spine_0'));
+  const neck=wooden?null:control(joint('neck'));
+  const stand=pelvis.position.clone();
+  const up=new V(0,1,0).applyQuaternion(pelvis.parent.getWorldQuaternion(new Q()).invert())
+    .divideScalar(pelvis.parent.getWorldScale(new V()).y);
+  function chain(s) {
+    const suffix = s>0?'_L':'_R';
+    const hip=joint('hip'+suffix), knee=joint('knee'+suffix), foot=joint('foot'+suffix);
+    const arm=joint('upperArm'+suffix), elbow=joint('lowerArm'+suffix), hand=joint('hand'+suffix);
+    const a=position(hip).distanceTo(position(knee)), b=position(knee).distanceTo(position(foot));
+    return {s,a,b,rest:position(hip).y-position(foot).y,
+      thigh:control(hip,knee,s*.055),shin:control(knee,foot,s*.025),foot:control(foot),
+      arm:control(arm,elbow,s*(wooden ? .25 : .31)), elbow:control(elbow,hand,s*.035),
+      wrist:control(hand)};
+  }
+  const limbs=[chain(1),chain(-1)];
+  const length=limbs[0].a+limbs[0].b;
+  let phase=0, clock=0, run=0, air=0, lean=0, impact=0, wasFlying=false, lead=1;
+  const tau=Math.PI*2, mix=THREE.MathUtils.lerp, smooth=THREE.MathUtils.smoothstep;
+  return function pose(dt, mode, pace, turn, vertical) {
+    if(mode==='paused') return;
+    const flying=mode==='jump', active=flying||mode==='run';
+    const intensity=THREE.MathUtils.clamp((pace-8)/24,0,1);
+    clock+=dt;
+    if(flying && !wasFlying) lead=Math.cos(tau*(phase+.16))>0?1:-1;
+    if(!flying && wasFlying && active) impact=1;
+    wasFlying=flying;
+    run=mix(run,active?1:0,1-Math.exp(-dt*13));
+    air=mix(air,flying?1:0,1-Math.exp(-dt*(flying?18:24)));
+    lean=mix(lean,active?THREE.MathUtils.clamp(turn,-1,1):0,1-Math.exp(-dt*11));
+    impact*=Math.exp(-dt*15);
+    const rate=(wooden ? 1.52 : 1.75)+intensity*.63;
+    const direction=skillTime('chrono')<.76 ? -1.65 : 1;
+    phase=(phase+1+dt*rate*run*(1-air*.92)*direction)%1;
+    const beat=tau*phase, bounce=Math.cos(2*(beat-1.04)), wave=Math.cos(beat+.65);
+    const breath=Math.sin(clock*2.7), stride=run*(1-air);
+    const sink=length*(run*(.068+.047*bounce)*(1-air)+impact*.085+.01*(1-run)*(1-breath));
+    pelvis.position.copy(stand).addScaledVector(up,-sink);
+    const recall = wooden ? 0 : Math.sin(Math.PI*skillTime('chrono'));
+    const hit = wooden ? Math.sin(Math.PI*skillTime('bat')) : 0;
+    const slash = hit*Math.cos(Math.PI*skillTime('bat'))*2;
+    const pitch= -.34*recall+.14*hit+(wooden ? .087 : .24)*run+.035*stride*bounce+.11*impact+.014*breath;
+    const twist=.56*slash-.17*stride*wave-.12*lead*air+.23*lean;
+    const roll=.045*stride*Math.sin(beat)+.19*lean;
+    const torso=spine(identity,pitch,twist,roll);
+    if(neck) neck(torso,pitch*.2,twist*.25,roll*.5);
+    for(const limb of limbs) {
+      const {s,a,b}=limb;
+      const t=(phase+(s<0?.5:0))%1;
+      // Стопа уходит назад в опоре, затем пятка поднимается, а колено выносится вперёд.
+      const lift=Math.max(0,Math.sin(Math.PI*(t-.34)/.66));
+      const reach=(.395+.055*intensity)*Math.cos(t*tau+.58);
+      const back=Math.max(0,-Math.cos(t*tau));
+      const heel=lift*lift*(.24+.32*back);
+      const front=lead===s;
+      const tuck=smooth(vertical,-9,4);
+      const z=length*(stride*reach+air*(front?.26:-.34));
+      const y=mix(limb.rest-sink-length*stride*heel,length*(front?.74-.32*tuck:.75-.19*tuck),air);
+      const d=Math.min(Math.hypot(y,z),length*.999);
+      const hipAngle=Math.atan2(z,y)+Math.acos(THREE.MathUtils.clamp((a*a+d*d-b*b)/(2*a*d),-1,1));
+      const bend=Math.acos(THREE.MathUtils.clamp((d*d-a*a-b*b)/(2*a*b),-1,1));
+      const thigh=limb.thigh(identity,-hipAngle);
+      const lower=limb.shin(thigh,bend-hipAngle);
+      limb.foot(lower,stride*(lift*(.22+.78*back)-.08*wave*s)+air*(front ? .08 : .72),
+        -s*(wooden ? .43 : .1)*run);
+      const swing=mix(-s*wave,front?-1:1,air);
+      const bat=wooden && s<0;
+      const upperAngle=.52*recall+(bat ? .65*hit : -.27*hit)+run*((bat ? .38 : .77)*swing-(wooden ? .24 : .42))+.05*breath;
+      const foreAngle=upperAngle+mix(.15,bat ? .82 : 1.22,run)+.65*recall+.12*swing*run;
+      const upper=limb.arm(torso,-upperAngle,twist*.5,roll+s*(.18*air+.26*hit));
+      const fore=limb.elbow(upper,-foreAngle,-s*.55*recall,roll+s*.19*air);
+      limb.wrist(fore,bat ? -.85*run-.22*run*swing-.45*hit : -foreAngle+.2,
+        bat ? 1.32*slash : -s*.55*recall,roll);
+    }
+  };
+}
+
 function createGlbPlayer(url, clipName, height, fallbackBuilder, rotY = Math.PI) { // загружаем GLB-скин и приводим его к нужному размеру; rotY — разворот лицом по трассе (у некоторых моделей перед уже на -Z)
   const g = new THREE.Group(); scene.add(g); // внешняя группа: модель загрузится асинхронно позже, а группа уже существует
   const obj = { id: clipName || url, group: g, mixer: null, ready: false, actions: {}, current: null, // actions: именованные клипы idle/run/jump
@@ -1110,13 +1293,17 @@ function createGlbPlayer(url, clipName, height, fallbackBuilder, rotY = Math.PI)
       if (this.stepBob && state === 'playing' && grounded) { this._ph = (this._ph || 0) + dt * (6 + speed * 0.55); g.position.y += Math.abs(Math.sin(this._ph)) * 0.06; } } }; // шаговое подпрыгивание корпуса для цельных моделей (паузится в меню и прыжке)
   const loader = new THREE.GLTFLoader(); // загрузчик модели
   loader.load(url, (gltf) => { // колбэк вызовется, когда файл и текстуры дойдут до браузера
-    const model = gltf.scene; // корневая сцена модели
+    const wooden = fallbackBuilder === buildTungTung;
+    const model = wooden ? rigSahur(gltf.scene) : gltf.scene;
+    if (wooden || clipName === 'Run') obj.pose = createStride(model, wooden);
+    if (clipName === 'Glide') obj.souls=soulPose(model); // корневая сцена модели
     model.traverse((o) => { if (o.isMesh) o.frustumCulled = false; }); // у скелетных мешей границы считаются по bind-pose — отключаем отсечение, чтобы модель не исчезала при взмахе крыльев
     const box = new THREE.Box3().setFromObject(model); const size = box.getSize(new THREE.Vector3()); // вычисляем реальный рост модели по её габаритному ящику
     const scale = height / size.y; model.scale.setScalar(scale); // равномерный масштаб: любая модель станет ровно height метров в высоту без искажения пропорций
     model.position.set(-(box.min.x + box.max.x) / 2 * scale, -box.min.y * scale, -(box.min.z + box.max.z) / 2 * scale); // центруем по X/Z и опускаем нижнюю точку (ступни) на y = 0
+    if (wooden) model.position.set(0,0,-.36*scale);
     model.rotation.y = rotY; g.add(model); // разворачиваем лицом по ходу бега (-Z): rotY = PI для моделей, смотрящих на +Z, 0 — для смотрящих на -Z
-    if (gltf.animations.length) { // если в .glb есть клипы — раскладываем их по состояниям
+    if (!obj.pose && gltf.animations.length) { // если в .glb есть клипы — раскладываем их по состояниям
       obj.mixer = new THREE.AnimationMixer(model); // миксер связывает ключевые кадры с костями
       const pick = (re) => gltf.animations.find((c) => re.test(c.name)); // поиск клипа по имени без учёта регистра
       const def = gltf.animations.find((c) => c.name === clipName) || gltf.animations[0]; // клип по умолчанию: точное имя или первый
@@ -1200,8 +1387,159 @@ let skinIdx = Math.min(+(localStorage.getItem('vr_skin') || 0), SKINS.length - 1
 const players = [createGlbPlayer('models/tracer.glb', 'Run', 1.7), createGlbPlayer('models/shadow_fiend.glb', 'Glide', 2.1), createGlbPlayer('models/tung_tung_tung_sahur.glb', null, 1.9, buildTungTung), createGlbPlayer('models/veritytm__veritytm.glb', null, 1.2, buildVerity, 0), createGlbPlayer('models/tralalero_tralala.glb', null, 1.7, buildTralala), createGlbPlayer('models/bombardino_crocodilo.glb', null, 1.4, buildBombardiro)]; // карусель: все GLB развёрнуты на 180° (спиной к камере в забеге); Верити — исключение: поворот 0 и уменьшен в 1,5 раза
 players.forEach((p, i) => { p.group.visible = i === skinIdx; }); // виден только выбранный герой
 players[3].menuRot = 0; // Верити — смайл-шар: в карусели не разворачиваем, иначе лицо отворачивается от камеры
-for (const i of [2, 4, 5]) players[i].stepBob = true; // Сахур, Тралалело и Бомбардиро — цельные модели без мешей ног: шаговое подпрыгивание корпуса вместо махов ногами (Верити, Невермор и Трейсер не трогаем)
+for (const i of [4, 5]) players[i].stepBob = true;
 // ---------- 3D-АУРЫ УСИЛЕНИЙ ВОКРУГ ГЕРОЯ ----------
+// Один буфер для всех шлейфов. Геометрия и материалы переиспользуются при повторных срабатываниях.
+const skill = {kind:'', age:0, duration:0, distance:0, side:0};
+function triggerSkill(kind,duration,distance=0,side=0) {
+  Object.assign(skill,{kind,age:0,duration,distance,side});
+}
+function skillTime(kind) {
+  return skill.kind===kind ? Math.min(1,skill.age/skill.duration) : 1;
+}
+const ribbons = new THREE.BufferGeometry();
+const segments=24, trailLimit=24, stripSize=2*(segments+1);
+const trailPoints=new THREE.BufferAttribute(new Float32Array(trailLimit*stripSize*3),3).setUsage(THREE.DynamicDrawUsage);
+const trailColors=new THREE.BufferAttribute(new Float32Array(trailPoints.count*4),4).setUsage(THREE.DynamicDrawUsage);
+const triangles=[];
+for(let i=0;i<trailLimit;i++) for(let j=0;j<segments;j++){
+  const k=i*stripSize+j*2;
+  triangles.push(k,k+1,k+3,k,k+3,k+2);
+}
+ribbons.setIndex(triangles);
+ribbons.setAttribute('position',trailPoints);
+ribbons.setAttribute('tint',trailColors);
+const trails = new THREE.Mesh(ribbons,new THREE.ShaderMaterial({
+  transparent:true,depthWrite:false,side:THREE.DoubleSide,
+  vertexShader:`attribute vec4 tint;
+    varying vec4 pigment;
+    void main() {
+      pigment=tint;
+      gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+    }`,
+  fragmentShader:`varying vec4 pigment;
+    void main() {
+      float edge=abs(pigment.a);
+      vec3 color=mix(pigment.rgb,vec3(1.),.38*(1.-smoothstep(0.,.22,edge)));
+      gl_FragColor=vec4(color,1.-smoothstep(.26,1.,edge));
+    }`
+}));
+trails.frustumCulled=false;trails.visible=false;trails.renderOrder=3;scene.add(trails);
+let ribbonCount=0;
+const tint=new THREE.Color();
+function ribbon(color,width,alpha,path) {
+  if(alpha<.005 || ribbonCount>=trailLimit) return;
+  tint.setHex(color);
+  let index=ribbonCount++*stripSize;
+  let p=path(0), last=p;
+  for(let j=0;j<=segments;j++) {
+    const u=j/segments, next=j<segments?path((j+1)/segments):p;
+    const dx=next[0]-last[0], dy=next[1]-last[1]-.28*(next[2]-last[2]);
+    const w=1.5*width*alpha*Math.sin(Math.PI*u)/Math.max(.0001,Math.hypot(dx,dy));
+    for(let sign=-1;sign<=1;sign+=2){
+      trailPoints.setXYZ(index,p[0]-dy*w*sign,p[1]+dx*w*sign,p[2]);
+      trailColors.setXYZW(index++,tint.r,tint.g,tint.b,sign);
+    }
+    last=p; p=next;
+  }
+}
+function drawSkills(z) {
+  ribbonCount=0;
+  trails.visible=false;
+  if(state!=='playing' && state!=='paused') return;
+  trails.position.set(px,py,z);
+  const t=skill.kind ? skill.age/skill.duration : 1;
+  const pulse=Math.sin(t*Math.PI), tau=Math.PI*2;
+  if(skill.kind==='chrono') {
+    for(let i=0;i<16;i++) {
+      const a=i*tau/16+1.6*t, radius=.6+(i%4)*.26;
+      ribbon(i%3?0x1199ff:0x84f6ff,.034+i%3*.02,pulse,u=>{
+        const angle=a+.75*u, r=radius*(.6+u);
+        return [r*Math.cos(angle),1+r*Math.sin(angle),1.2-u*skill.distance];
+      });
+    }
+    for(let i=0;i<3;i++) ribbon(0x74edff,.037,pulse,u=>{
+      const a=tau*u+t*4, r=.57+.24*i;
+      return [r*Math.cos(a),1+r*Math.sin(a),.3-i*.78];
+    });
+  } else if(skill.kind==='souls') {
+    const burst=THREE.MathUtils.smoothstep(t,.2,.96);
+    for(let i=0;i<14;i++) {
+      const a=tau*i/14;
+      ribbon(i%2?0xcc0b12:0xff511c,.16,pulse,u=>{
+        const r=(1-t)*.6+burst*(1.9+u*3.1), angle=a+u*(1-burst)+t;
+        return [Math.sin(angle)*r,.23+(.25+u)*(1-burst)+.31*Math.sin(u*4+i+t*6),
+          Math.cos(angle)*r-.65-burst*1.6];
+      });
+    }
+    for(let i=-2;i<=2;i++) ribbon(i?0xf72418:0xffbd66,.085,pulse,u=>{
+      const f=burst*(.15+.85*u);
+      return [f*skill.side+(1-f)*Math.sin(i*1.5+u*6)*.68,.7+.45*Math.sin(i+u*9+t*8),-skill.distance*f];
+    });
+  } else if(skill.kind==='bat') {
+    for(let i=0;i<3;i++) ribbon(i?0xff9928:0xffed9b,.073,pulse,u=>{
+      const a=(u+t)*2.1-.98;
+      return [1.32*Math.cos(a),1.12+.55*Math.cos(a)+i*.1,-1.23*Math.sin(a)];
+    });
+    for(let i=0;i<13;i++) ribbon(0xffbb33,.036,pulse,u=>{
+      const r=(.35+.55*u+t)*(1+i%3*.23);
+      return [r*Math.cos(i*2.4),.84+r*Math.sin(i*2.4)-t*t,-1.1+t*1.8];
+    });
+  }
+  if(skinIdx===3) {
+    let count=0;
+    for(const m of macs) {
+      const d=pz-m.z;
+      if(d<0 || d>9 || ++count>5) continue;
+      for(let i=0;i<2;i++) ribbon(i?0xdd89ff:0x7365ff,.026,.84,u=>{
+        const a=u*9-time*9+i*Math.PI,r=.33*Math.sin(u*Math.PI);
+        return [(m.x-px)*u+r*Math.cos(a),1+(m.mesh.position.y-py-1)*u+r*Math.sin(a),-d*u];
+      });
+    }
+  }
+  if(skinIdx===4 || skinIdx===5) {
+    const glide=skinIdx===5, force=glide ? flightBlend : sprintBlend;
+    for(const s of [-1,1]) for(let i=0;i<4;i++) {
+      ribbon(glide?0xbfe9ff:i%2?0x20cbff:0x5c99ff,.026,force*(1-i*.15),u=>
+        [s*((glide?1.18:.35)+i*.11+u*.36), (glide ? .85 : .19)+i*.07+.055*Math.sin(time*16+u*7),u*(3.25-i*.38)]);
+    }
+  }
+  ribbons.setDrawRange(0,ribbonCount*segments*6);
+  trails.visible=ribbonCount>0;
+  if(ribbonCount) trailPoints.needsUpdate=trailColors.needsUpdate=true;
+}
+let flightBlend=0, sprintBlend=0;
+function advanceSkills(dt) {
+  if(state!=='playing') return;
+  if(skill.kind && (skill.age+=dt)>=skill.duration) skill.kind='';
+  flightBlend=THREE.MathUtils.lerp(flightBlend, !grounded && vy<0?1:0,1-Math.exp(-dt*13));
+  sprintBlend=Math.max(sprintBlend*Math.exp(-dt*6),Math.min(1,Math.abs(LANES[laneIdx]-px)));
+}
+// Накладываем взмах на исходный Glide, каждый кадр начиная с чистой позы миксера.
+function soulPose(model) {
+  const rotations=[];
+  for(const [name,sign] of [['L',1],['R',-1]]) {
+    for(const [key,factor] of [['bip_upperArm_'+name,1],['Wings'+name,.44]]) {
+      const b=model.getObjectByName(key);
+      if(!b) continue;
+      const axis=new THREE.Vector3(0,0,1).applyQuaternion(b.parent.getWorldQuaternion(new THREE.Quaternion()).invert());
+      rotations.push({b,sign,factor,axis,rest:b.quaternion.clone()});
+    }
+  }
+  const q=new THREE.Quaternion();
+  return (mixer,dt,group)=>{
+    for(const r of rotations) r.b.quaternion.copy(r.rest);
+    mixer.update(dt);
+    const t=skillTime('souls'), flare=Math.sin(Math.PI*Math.pow(t,.66));
+    for(const r of rotations) {
+      r.rest.copy(r.b.quaternion);
+      r.b.quaternion.premultiply(q.setFromAxisAngle(r.axis,r.sign*r.factor*1.5*flare));
+    }
+    group.rotation.x=.08-.29*flare+.16*Math.sin(t*2*Math.PI);
+    group.position.y+=.26*flare;
+  };
+}
+
 const aura = new THREE.Group(); scene.add(aura); aura.frustumCulled = false; // группа аур следует за героем
 const shieldAura = new THREE.Mesh(new THREE.SphereGeometry(1.15, 18, 14), new THREE.MeshBasicMaterial({ color: 0x66c8ff, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false })); shieldAura.visible = false; aura.add(shieldAura); // голубая полупрозрачная сфера щита
 const goldRings = []; // золотые кольца таймерных бонусов (магнит/разгон/призрак)
@@ -1268,15 +1606,62 @@ function makeObstacle(kind, lane, z) { // создать препятствие:
   g.position.set(x, 0, z); scene.add(g); // размещаем препятствие на дороге
   obstacles.push({ kind, lane, z, x, w: isWide ? 3.2 : 1.8, h: kind === 'bug' ? 0.85 : isWide ? 2.9 : 3.1, d: isWide || kind === 'rack' ? 0.9 : 0.4, mesh: g, ledMat, seed: Math.random() * 6.28 }); // сохраняем габариты хитбокса и материал маячка
 } // конец создания препятствия
-const metalTex=brushed;
-function makeMac(lane, z, power) { // создать макбук: power = null (обычный) или ключ из POWERS
-  const col = power ? POWERS[power].color : 0xb8a898; // у обычного макбука тёплый бронзовый цвет, у усиления — цвет буста
-  const bodyMat = new THREE.MeshStandardMaterial({ map: metalTex, color: col, metalness: 0.8, roughness: 0.3, emissive: col, emissiveIntensity: power ? 0.45 : 0.05 }); // у усилений сильное свечение, чтобы их было видно издалека
-  const g = new THREE.Group(); // группа деталей ноутбука
-  g.add(new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.045, 0.44), bodyMat)); // нижняя часть с клавиатурой
-  const lid = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.42, 0.03), bodyMat); lid.position.set(0, 0.22, -0.2); g.add(lid); // открытая крышка сзади
-  const scr = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.34, 0.01), new THREE.MeshStandardMaterial({ map:terminal,emissiveMap:terminal, emissive: power ? col : 0xffe6b3, emissiveIntensity: 0.9 })); scr.position.set(0, 0.22, -0.18); g.add(scr); // светящийся экран спереди крышки
-  g.scale.setScalar(power ? 1.25 : 1); // макбук с усилением на 25% крупнее — его проще заметить
+// Тонкий алюминиевый корпус, клавиатура и выключенный дисплей. Цвет бонуса остаётся под основанием.
+const keyboardMap=paint('keys',({fill,g})=>{
+  fill('#c9cdd2');
+  for(let row=0;row<6;row++) for(let key=0;key<14;key++) {
+    const x=34+key*32, y=22+row*43;
+    fill('#222329',x,y,29,39);fill('#a5a5a5',x+11,y+10,5,4);
+  }
+  fill('#222329',160,237,192,39);
+  fill('#888e94',148,294,216,195);fill('#c2c7cc',150,296,212,191);
+  for(const x of [10,481]) for(let y=25;y<276;y+=5) fill('#777b80',x,y,20,2);
+},256,256);
+const lidMap=paint('silver-lid',({g,fill,grain})=>{
+  fill('#c5c9cf');grain(6);
+  g.fillStyle='#35383e';
+  g.beginPath();
+  g.moveTo(256,209);g.bezierCurveTo(199,170,182,268,230,321);
+  g.bezierCurveTo(247,342,251,316,270,327);g.bezierCurveTo(290,338,303,302,307,285);
+  g.bezierCurveTo(282,275,282,234,303,221);g.bezierCurveTo(286,191,267,202,256,209);
+  g.fill();g.beginPath();g.ellipse(267,177,9,24,.57,0,Math.PI*2);g.fill();
+},256);
+const glassMap=paint('sleep-glass',({g,fill})=>{
+  const gloss=g.createLinearGradient(0,0,390,512);
+  for(const [t,c] of [[0,'#1c2028'],[.46,'#101218'],[.47,'#080a0e'],[1,'#0e1117']]) gloss.addColorStop(t,c);
+  fill('#030405');fill(gloss,10,12,492,479);fill('#030405',232,9,48,13);
+},256);
+function laptopPart(geometry,material) {
+  geometry.userData.shared=material.userData.shared=true;
+  return new THREE.Mesh(geometry,material);
+}
+function laptopPlate(w,h,depth) {
+  const shape=new THREE.Shape(), r=.018, x=w/2,y=h/2;
+  shape.moveTo(-x+r,-y);shape.lineTo(x-r,-y);shape.quadraticCurveTo(x,-y,x,-y+r);
+  shape.lineTo(x,y-r);shape.quadraticCurveTo(x,y,x-r,y);shape.lineTo(-x+r,y);
+  shape.quadraticCurveTo(-x,y,-x,y-r);shape.lineTo(-x,-y+r);shape.quadraticCurveTo(-x,-y,-x+r,-y);
+  return new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:false,curveSegments:3}).translate(0,0,-depth/2);
+}
+const laptop = new THREE.Group();
+const alloy = new THREE.MeshStandardMaterial({map:brushed,color:0xe9ebef,metalness:.27,roughness:.38});
+const basePlate=laptopPart(laptopPlate(.68,.46,.026),alloy);
+basePlate.rotation.x=-Math.PI/2;laptop.add(basePlate);
+const keys=laptopPart(new THREE.PlaneGeometry(.659,.43),new THREE.MeshBasicMaterial({map:keyboardMap}));
+keys.rotation.x=-Math.PI/2;keys.position.y=.014;laptop.add(keys);
+const display=laptopPart(laptopPlate(.68,.435,.016),alloy);
+display.rotation.x=-.19;display.position.set(0,.222,-.261);laptop.add(display);
+const screen=laptopPart(new THREE.PlaneGeometry(.665,.418),new THREE.MeshBasicMaterial({map:glassMap,toneMapped:false}));
+screen.name='sleep-screen';screen.position.z=.009;display.add(screen);
+const back=laptopPart(new THREE.PlaneGeometry(.661,.418),new THREE.MeshBasicMaterial({map:lidMap}));
+back.rotation.y=Math.PI;back.position.z=-.009;display.add(back);
+function makeMac(lane,z,power) {
+  const g=laptop.clone();
+  if(power) {
+    const halo=new THREE.Mesh(new THREE.RingGeometry(.39,.46,32),
+      new THREE.MeshBasicMaterial({color:POWERS[power].color,side:THREE.DoubleSide,toneMapped:false}));
+    halo.rotation.x=-Math.PI/2;halo.position.y=-.065;g.add(halo);
+    g.scale.setScalar(1.25);
+  }
   const x = LANES[lane]; g.position.set(x, 0.9, z); scene.add(g); // подвешиваем на уровне ~0.9 м над путями
   macs.push({ lane, z, x, power, mesh: g, phase: Math.random() * 6.28 }); // случайная фаза, чтобы макбуки качались не синхронно
 } // конец создания макбука
@@ -1459,8 +1844,9 @@ function locStep(dir) { // листаем селектор «ЛОКАЦИЯ» п
   if (state !== 'charselect') showMenu(); // перерисовываем титульный экран с новым именем локации
 } // конец шага селектора локации
 function startRun() { // полный сброс и запуск нового забега
+  skill.kind=''; flightBlend=sprintBlend=0;
   state = 'playing'; // переводим автомат в игру
-  for (const p of players) { p.group.rotation.y = 0; p.group.scale.setScalar(1); } // герои снова смотрят по ходу бега и полного размера (после вращения в карусели)
+  for (const p of players) { p.group.rotation.set(0,0,0); p.group.scale.setScalar(1); } // герои снова смотрят по ходу бега и полного размера (после вращения в карусели)
   $('intro').style.display = 'block'; // показываем подсказку внизу
   for (const o of obstacles) disposeMesh(o.mesh); obstacles.length = 0; // уничтожаем старые препятствия вместе с их GPU-ресурсами
   for (const m of macs) disposeMesh(m.mesh); macs.length = 0; // уничтожаем старые макбуки
@@ -1480,6 +1866,7 @@ function startRun() { // полный сброс и запуск нового з
   for (const id of ['hud', 'chips', 'tickets']) $(id).classList.remove('hidden'); // игровой HUD на месте
 } // конец старта
 function endRun() { // срабатывает при столкновении без щита и призрака
+  skill.kind='';
   score = rewardScore + Math.floor(dist);
   $('score').textContent = score;
   state = 'gameover'; // останавливаем игровую логику в главном цикле
@@ -1590,7 +1977,7 @@ addEventListener('blur', () => { spaceHeld = false; }); // если окно п�
 // Не больше 0,54 м за шаг даже при разгоне. Самая узкая зона столкновения — 1,1 м.
 function simulate(dt) {
   const steps = Math.max(1, Math.ceil(dt * 60));
-  for (let i = 0; i < steps && state === 'playing'; i++) stepRun(dt / steps);
+  for (let i=0; i<steps && state==='playing' && skillTime('chrono')>=.76; i++) stepRun(dt/steps);
 }
 function stepRun(dt) {
     time += dt; // накапливаем время забега
@@ -1627,6 +2014,7 @@ function stepRun(dt) {
           sfx(240, 0.15, 'triangle', 0.07); // глухой звук поглощения удара
           break; // выходим из цикла препятствий, так как список был изменён внутренним циклом
         } else if (skinIdx === 0 && chronoCd <= 0) { // Трейсер (Хроно-скачок): раз в 20 сек переживает удар, откатываясь на 1 сек назад
+          triggerSkill('chrono',.55,spd,px-LANES[laneIdx]);
           chronoCd = 20; // кулдаун способности
           pz += spd * 1.0; dist = Math.max(0, dist - spd * 1.0); // позиция и дистанция возвращаются на 1 секунду хода назад
           px = LANES[laneIdx]; // выравниваемся по центру текущей полосы
@@ -1635,6 +2023,7 @@ function stepRun(dt) {
           sfx(880, 0.18, 'sine'); // тонкий «щелчок» перемотки
           break; // выходим из цикла препятствий — жизнь сохранена
         } else if (skinIdx === 2 && sahurShield) { // Сахур (Удар битой): раз в забег бита разбивает препятствие
+          triggerSkill('bat',.44);
           sahurShield = false; // одноразовый заряд израсходован
           disposeMesh(o.mesh); obstacles.splice(i, 1); // препятствие сломано
           shakeT = 0.3; spawnDust(px, pz); sfx(180, 0.15, 'square'); // тряска, пыль и глухой удар
@@ -1649,7 +2038,7 @@ function stepRun(dt) {
       m.phase += dt * 2.2; // увеличиваем фазу колебания
       if ((powMagnet > 0 || skinIdx === 3) && 0 < pz - m.z && pz - m.z < 9) m.x += (px - m.x) * Math.min(1, dt * 8); // магнит (или пассивка Верити) стягивает макбуки впереди по X к игроку
       m.mesh.position.set(m.x, (m.power ? 1.0 : 0.85) + Math.sin(m.phase) * 0.12, m.z); // лёгкое покачивание вверх-вниз на синусоиде ±12 см
-      m.mesh.rotation.y += dt * 2; // медленное вращение вокруг вертикальной оси
+      m.mesh.rotation.y += dt * 1.45; // медленное вращение вокруг вертикальной оси
       if (Math.abs(m.z - pz) < 1.0 && Math.abs(m.x - px) < (powMagnet > 0 || skinIdx === 3 ? 1.6 : 0.95) && py < 1.7) { // подбор: макбук рядом по Z и X (радиус шире с магнитом/Верити), игрок не пролетает слишком высоко
         if (m.power) activatePower(m.power); else { // цветной макбук даёт усиление, серый — комбо-очки
           comboN++; combo = Math.min(8, 1 + Math.floor(comboN / 3)); // комбо растёт каждые 3 подряд: x2..x8, сброс при пропуске
@@ -1659,8 +2048,9 @@ function stepRun(dt) {
           if (skinIdx === 1 && macsGot % 10 === 0) { // Невермор (Сбор душ): каждые 10 макбуков тёмная волна ломает препятствие впереди
             let bestJ = -1, bestD = 60; // ищем ближайшее препятствие впереди (до 60 м)
             for (let j = 0; j < obstacles.length; j++) if (obstacles[j].z < pz - 2 && pz - obstacles[j].z < bestD) { bestD = pz - obstacles[j].z; bestJ = j; } // минимальная дистанция вперёд
+            triggerSkill('souls',.8,bestJ>=0?bestD:12,bestJ>=0?obstacles[bestJ].x-px:0);
             if (bestJ >= 0) { disposeMesh(obstacles[bestJ].mesh); obstacles.splice(bestJ, 1); rewardScore += 50; } // волна сносит его, +50 очков
-            shakeT = 0.25; sfx(140, 0.2, 'sawtooth'); showBanner("perk.trigger('souls')", 'тёмная волна сломала препятствие · +50', '#a78bfa'); // сообщение и звук
+            shakeT = 0.25; sfx(140, 0.2, 'sawtooth'); showBanner("perk.trigger('souls')", bestJ>=0?'тёмная волна сломала препятствие · +50':'души высвобождены', '#ff6942'); // сообщение и звук
           }
         } // конец подбора серого макбука
         disposeMesh(m.mesh); macs.splice(i, 1); // убираем подобранный макбук и чистим память
@@ -1673,6 +2063,7 @@ let lastChips, lastTickets;
 function loop(now) {
   requestAnimationFrame(loop);
   const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;
+  advanceSkills(dt);
   simulate(dt);
   if (state === 'playing') {
     const chips = []; // собираем HTML активных усилений заново каждый кадр
@@ -1724,12 +2115,28 @@ function loop(now) {
   spawnEnvAhead(); // догенерируем дома, деревья, арки, фонари и горы впереди игрока
   cullEnvBehind(); // навсегда убираем объекты, оставшиеся на 60+ м позади
   animateEnv(dt); // живая анимация биома: пена, пар, неон, маячки, баржи, пальмы
+  const rewind=1-THREE.MathUtils.smoothstep(skillTime('chrono'),0,.76);
+  const renderZ=pz-skill.distance*rewind;
   const p = players[skinIdx]; // выбранный скин
   if (state !== 'charselect') {
-    p.group.position.set(px, py, pz);
-    p.update(dt, speed);
+    p.group.position.set(px+rewind*skill.side, py, renderZ);
+    if (p.souls) p.souls(p.mixer,state==='paused'?0:dt,p.group);
+    else if (!p.pose) p.update(state==='paused'?0:dt, speed);
+    if (skinIdx===4) {
+      p.group.rotation.z=-.18*sprintBlend*Math.sign(LANES[laneIdx]-px);
+      p.group.rotation.x+=.12*sprintBlend;
+    }
+    if (skinIdx===5) {
+      p.group.rotation.x-=.19*flightBlend;
+      p.group.rotation.z=flightBlend*(.09*Math.sin(time*5)-.2*(LANES[laneIdx]-px));
+    }
   }
-  aura.position.set(px, py + 1.0, pz); // ауры привязаны к позиции героя (центр на уровне груди)
+  if (p.pose) {
+    const mode = state === 'playing' ? (grounded ? 'run' : 'jump') : state;
+    p.pose(dt,mode,speed*(powSpeed>0?1.35:1),LANES[laneIdx]-px,vy);
+  }
+  drawSkills(renderZ);
+  aura.position.set(px, py + 1.0, renderZ); // ауры привязаны к позиции героя (центр на уровне груди)
   shieldAura.visible = hasShield; // сфера видна, пока щит заряжен
   if (hasShield) shieldAura.material.opacity = 0.18 + Math.sin(time * 4) * 0.06; // мягкая пульсация сферы
   const goldOn = powSpeed > 0 || powMagnet > 0 || powGhost > 0; // любой таймерный бонус зажигает золотые кольца
@@ -1740,9 +2147,9 @@ function loop(now) {
     camera.position.set(0, 2.2, pz + 3.6);
     camera.lookAt(0, 1.5, pz - 10);
   } else { // обычная камера погони
-    camera.position.set(px * 0.55, 3.2 + py * 0.35, pz + 7.2); // камера следует позади, частично повторяя смещение по X и высоту прыжка
+    camera.position.set(px * 0.55, 3.2 + py * 0.35, renderZ + 7.2); // камера следует позади, частично повторяя смещение по X и высоту прыжка
     if (shakeT > 0) { shakeT -= dt; camera.position.x += (Math.random() - 0.5) * shakeT * 0.6; camera.position.y += (Math.random() - 0.5) * shakeT * 0.6; } // тряска камеры при ударе/щите, затухает по таймеру
-    camera.lookAt(px * 0.8, 1.3 + py * 0.5, pz - 7); // направляем взгляд чуть впереди игрока на уровне груди
+    camera.lookAt(px * 0.8, 1.3 + py * 0.5, renderZ - 7); // направляем взгляд чуть впереди игрока на уровне груди
     camRoll += (Math.max(-0.05, Math.min(0.05, (LANES[laneIdx] - px) * 0.04)) - camRoll) * Math.min(1, dt * 8); // плавный наклон камеры при перестроении влево/вправо
     camera.rotation.z = camRoll; // применяем крен после lookAt (lookAt каждый кадр перезаписывает ориентацию)
   }

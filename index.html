@@ -2,6 +2,7 @@
 <html lang="ru"> <!-- корневой элемент страницы; lang="ru" помогает переводчикам и скринридерам -->
 <head> <!-- служебная часть: метаданные, стили, скрипты вне игрового кадра -->
 <meta charset="UTF-8"> <!-- кодировка UTF-8 нужна, чтобы русские буквы и символы не превратились в кракозябры -->
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vibe Runner — HTML + JS</title> <!-- текст на вкладке браузера -->
 <style> /* оформление интерфейса в стиле редактора кода; вся игра рисуется на WebGL-холсте, поверх — HTML-панели */
 /* Логика раскладки: body занимает весь экран без прокрутки, а canvas и оверлеи позиционируются абсолютно */
@@ -28,21 +29,47 @@ canvas { display: block; } /* убираем пустую полосу под ca
 h1 { margin: 4px 0 12px; font-size: 48px; letter-spacing: 3px; color: #f5e6d0; } /* крупный заголовок */
 h1 span { color: #ffcf5c; } /* слово RUNNER золотое */
 pre.code { background: #2a1218; border: 1px solid #6b3a30; border-radius: 10px; padding: 10px 14px; font-size: 13px; text-align: left; display: inline-block; margin: 8px 0 14px; } /* блок псевдокода в меню */
-.play { margin-top: 14px; padding: 12px 34px; border: none; border-radius: 12px; background: linear-gradient(180deg, #ffdf7e, #d99a2b); color: #3a1c12; font: 700 19px monospace; cursor: pointer; } /* золотая кнопка запуска */
+.play { margin-top: 14px; padding: 12px 34px; border: none; border-radius: 12px; background: linear-gradient(180deg, #ffdf7e, #c98a24); color: #3a1c12; font: 700 19px 'Fira Code', Consolas, monospace; cursor: pointer; box-shadow: 0 4px 18px rgba(217,154,43,.35); } /* золотисто-бронзовая кнопка запуска */
+.play.ghost { margin-top: 10px; padding: 9px 26px; font-size: 15px; background: linear-gradient(180deg, #8e6a3c, #5a4224); color: #ffdf7e; border: 1px solid #a8763a; } /* вторичная кнопка «ПЕРСОНАЖИ» в том же градиенте */
+.carousel { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 10px 0; } /* ряд карусели: стрелка — имя — стрелка */
+.carbtn { width: 52px; height: 64px; border: 1px solid #a8763a; border-radius: 12px; background: linear-gradient(180deg, #8e6a3c, #5a4224); color: #ffdf7e; font: 700 28px 'Fira Code', Consolas, monospace; cursor: pointer; } /* стрелки ◀ ▶ в золотисто-бронзовом градиенте */
+.carbtn:hover { background: linear-gradient(180deg, #b08a4c, #6e5430); } /* подсветка стрелки при наведении */
+#carname { min-width: 220px; font-size: 20px; color: #f5e6d0; } /* имя героя по центру карусели */
+#charui { position: absolute; inset: 0; z-index: 5; pointer-events: none; } /* HUD выбора героя прозрачен — виден 3D-мир без блюра */
+#charui button { pointer-events: auto; } /* кликабельны только стрелки и кнопки; пустое место не перехватывает вращение мышкой */
 .hidden { display: none !important; } /* utility-класс: полностью убирает элемент из раскладки */
+#heroPanel { position:absolute; bottom:3vh; left:50%; transform:translateX(-50%); text-align:center;
+  box-sizing:border-box; width:min(440px, 94vw); max-height:56vh; overflow:auto; pointer-events:auto;
+  background:rgba(36,16,20,.94); border:1px solid #6b3a30; border-radius:12px; padding:10px 18px; color:#f5e6d0; line-height:1.55; }
+@media (max-height:520px) { #heroPanel { line-height:1.15; padding:5px; } #heroPanel > .cmt, #heroPanel > br {display:none} }
+.panel { max-width:96vw; max-height:96vh; overflow:auto; box-sizing:border-box; }
+@media (max-width:520px) { .carousel { gap:5px; flex-wrap:wrap; } pre.code {white-space:pre-wrap; overflow-wrap:anywhere;} }
 </style> <!-- конец стилей -->
 </head> <!-- конец head -->
 <body> <!-- видимая часть страницы -->
-<div id="hud"><span class="kw">score</span> = <span class="num" id="score">0</span><br><span style="color:#ffdf7e">macbooks</span> = <span style="color:#ffd76b" id="gold">0</span><br><span class="cmt">// best: </span><span class="num" id="best">0</span></div> <!-- живой счёт: значения меняет JS по id -->
+<div id="hud"><span class="kw">score</span> = <span class="num" id="score">0</span><br><span style="color:#ffdf7e">macbooks</span> = <span style="color:#ffd76b" id="gold">0</span><br><span class="cmt">// best: </span><span class="num" id="best">0</span> <button id="mutebtn" onclick="toggleMute()" style="background:none;border:none;cursor:pointer;font-size:14px;padding:0">🔊</button></div> <!-- живой счёт: значения меняет JS по id; 🔊 — mute -->
 <div id="chips"></div> <!-- сюда JS выводит плашки активных усилений с оставшимся временем -->
+<div id="tickets" style="position:absolute;top:16px;left:50%;transform:translateX(-50%);display:flex;gap:14px;align-items:center;background:rgba(36,16,20,.82);border:1px solid #6b3a30;border-radius:10px;padding:5px 14px"></div> <!-- мини-тикеты забега и ранг -->
 <div id="weather" style="position:absolute;top:14px;right:16px;padding:8px 12px;background:rgba(20,12,20,.7);border:1px solid #555;border-radius:10px;color:#f5e6d0;font-size:13px"></div> <!-- индикатор текущей случайной погоды -->
 <div id="banner"><div id="bannerTitle"></div><div class="sub" id="bannerSub"></div></div> <!-- верхний баннер подбора усиления или срабатывания щита -->
 <div id="intro"><div class="bar">controls.js — выполни каждую строку</div><pre><span class="kw">if</span> (key === <span class="str">'a'</span>) <span class="fn">player.moveLeft</span>() <span class="cmt">// влево</span>
 <span class="kw">if</span> (key === <span class="str">'d'</span>) <span class="fn">player.moveRight</span>() <span class="cmt">// вправо</span>
 <span class="kw">if</span> (key === <span class="str">' '</span>) <span class="fn">player.jump</span>() <span class="cmt">// прыжок (зажми — серия)</span></pre></div> <!-- управление показано как код -->
 <div id="screen"><div class="panel" id="panel"></div></div> <!-- оверлей меню: JS заполняет #panel текстом по состоянию игры -->
-<script src="https://unpkg.com/three@0.147.0/build/three.min.js"></script> <!-- подключаем Three.js как глобальный объект THREE (не нужна сборка) -->
-<script src="https://unpkg.com/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script> <!-- добавляет THREE.GLTFLoader для чтения .glb-моделей -->
+<div id="charui" class="hidden"> <!-- прозрачный HUD выбора героя: без тёмного фона и блюра, 3D-модель видна в центре -->
+  <button class="carbtn" style="position:absolute;top:50%;left:18px;transform:translateY(-50%)" onclick="carStep(-1)">◀</button> <!-- стрелка влево у края экрана -->
+  <button class="carbtn" style="position:absolute;top:50%;right:18px;transform:translateY(-50%)" onclick="carStep(1)">▶</button> <!-- стрелка вправо у края экрана -->
+  <div id="heroPanel">
+    <div id="carname2" style="font-size:18px;color:#ffcf5c"></div> <!-- имя героя -->
+    <div class="cmt" style="font-size:12px">// листать героев (A / D)</div> <!-- подсказка у стрелок в стиле JS-комментария -->
+    <div id="perk2" style="font-size:12px;color:#e8d4b8;max-width:340px;margin:2px auto 0"></div> <!-- пассивная способность выбранного героя -->
+    <div style="font-size:13px"><span class="cmt">// локация:</span> <button class="carbtn" style="width:26px;height:26px;font-size:13px" onclick="locStep(-1)">◀</button> <span id="locname2"></span> <button class="carbtn" style="width:26px;height:26px;font-size:13px" onclick="locStep(1)">▶</button></div> <!-- переключатель открытых биомов -->
+    <button class="play" style="margin-top:8px;padding:9px 26px;font-size:16px" onclick="pickAndPlay()">ВЫБРАТЬ И ИГРАТЬ</button><br><span class="cmt" style="font-size:12px">// подтвердить и начать забег</span><br> <!-- выбрать героя и начать -->
+    <button class="play ghost" style="margin-top:6px;padding:5px 18px;font-size:13px" onclick="closeCharSelect()">◀ назад</button> <!-- назад -->
+  </div>
+</div> <!-- конец HUD выбора героя -->
+<script src="vendor/build/three.min.js"></script>
+<script src="vendor/examples/js/loaders/GLTFLoader.js"></script>
 <script> // ====== НАЧАЛО КОДА ИГРЫ ======
 
 // ===================== 1. НАСТРОЙКИ =====================
@@ -50,7 +77,7 @@ pre.code { background: #2a1218; border: 1px solid #6b3a30; border-radius: 10px; 
 const LANES = [-2.2, 0, 2.2]; // мир строится вдоль оси -Z; три полосы лежат на X = -2.2, 0 и +2.2 метра
 const SPEED_START = 8, SPEED_MAX = 24, SPEED_RAMP = 0.22; // старт 8 м/с, плавный разгон на 0.22 м/с за секунду, потолок 24 м/с
 const JUMP_V = 9.8, GRAVITY = 30, MAC_SCORE = 150; // вертикальный импульс прыжка, гравитация (даёт время в воздухе ~0.65 с) и награда
-const SKINS = ['voxel', 'tracer', 'nevermore']; // список скинов; переключаем по кругу через индекс
+const SKINS = ['tracer', 'nevermore', 'tungtung', 'verity', 'tralala', 'bombardiro']; // список героев; переключаем по кругу через индекс
 const POWERS = { // единая таблица усилений: новые бусты добавляются одной записью, не переписывая логику
   speed:  { name: 'разгон',  color: 0xffc832, css: '#ffc832', desc: '+35% скорости · 6 сек', time: 6 }, // 0x... — цвет для 3D, css — для HTML-баннера
   shield: { name: 'щит',     color: 0xffe6a3, css: '#ffe6a3', desc: 'поглотит один удар',    time: 0 }, // time:0, потому что щит — не таймер, а заряд на 1 попадание
@@ -58,16 +85,20 @@ const POWERS = { // единая таблица усилений: новые б�
   ghost:  { name: 'призрак', color: 0xa8b83c, css: '#a8b83c', desc: 'неуязвимость · 5 сек',  time: 5 }, // временная неуязвимость на 5 секунд
 }; // конец таблицы усилений
 const $ = (id) => document.getElementById(id); // короткое имя $ сокращает поиск DOM-элементов по id
-const WEATHERS = [ // таблица погод и палитр: небо, туман, свет, осадки и цвета окружения (каждая погода ведёт себя по-разному)
-  { name: 'дождь',      sky: 0x0d1b3a, fog: 0x1b3a6b, fogN: 30, fogF: 110, hemiSky: 0x9fc5ff, hemiGnd: 0x16263f, sun: 0x8ab8ff, part: 0x9cd4ff, kind: 'rain', tex: 'diag', speed: 32, size: 0.34, count: 900, op: 0.9, sway: 0.8, accent: '#67e8f9',
-    houses: [0x3a4a6b, 0x4a3a5b, 0x2b4a5b, 0x33394e], tower: 0x2b3552, treeA: 0x2e4a3a, treeB: 0x253a30, arch: 0x22304a, bulbs: [0x67e8f9, 0x9fe8ff, 0x4fa8ff, 0xcfefff], gnd: 0x9db4d8 }, // синий ливень и близкий туман
-  { name: 'оранжевый',  sky: 0x2b1620, fog: 0x4a2c2a, fogN: 45, fogF: 150, hemiSky: 0xffe0b3, hemiGnd: 0x5a2e22, sun: 0xffd27a, part: 0xfff0d4, kind: 'snow', tex: 'dot', speed: 2.6, size: 0.24, count: 600, op: 0.95, sway: 3.0, accent: '#ffcf5c',
-    houses: [0x7a2e35, 0x8a5a36, 0xb8862e, 0x6b2a2e], tower: 0x8e4a4a, treeA: 0x4c5228, treeB: 0x5a3a28, arch: 0x4a3324, bulbs: [0xffd76b, 0xffcf5c, 0xd94b5b, 0xfff0c0], gnd: 0xe9dccb }, // редкий крупный пушистый снег
-  { name: 'киберпанк',  sky: 0x140a24, fog: 0x2a1245, fogN: 35, fogF: 120, hemiSky: 0xe0a3ff, hemiGnd: 0x2a0f3d, sun: 0xc084fc, part: 0xf5c2ff, kind: 'neon', tex: 'vert', speed: 12, size: 0.30, count: 900, op: 1.0, sway: 0.2, accent: '#e879f9',
-    houses: [0x4a1a4d, 0x3a1a5b, 0x5b2a6b, 0x1d2a5b], tower: 0x6b2a8e, treeA: 0x2a4a3d, treeB: 0x3d2a4a, arch: 0x3a1d52, bulbs: [0xe879f9, 0xc084fc, 0x67e8f9, 0xff5be0], gnd: 0xc4b5e8 }, // прямой фиолетовый цифровой дождь
-  { name: 'зелёное',    sky: 0x0f2418, fog: 0x1d4028, fogN: 28, fogF: 100, hemiSky: 0xa7f3c0, hemiGnd: 0x1c3320, sun: 0xbbf7d0, part: 0x9df5b8, kind: 'leaf', tex: 'leaf', speed: -1.4, size: 0.26, count: 400, op: 0.9, sway: 5.0, accent: '#4ade80',
-    houses: [0x2a4a2a, 0x3a5b2a, 0x4c6b35, 0x2b5230], tower: 0x2a6b3a, treeA: 0x2f6b3a, treeB: 0x2a5b30, arch: 0x1d4028, bulbs: [0x86efac, 0x4ade80, 0xa3e635, 0xd9f99d], gnd: 0xbcd8b0 }, // редкие споры, которые медленно взлетают вверх с большим качанием
-]; // конец таблицы погод
+const WEATHERS = [ // 4 городских биома, сменяющиеся по дистанции: палитра + стиль генерации окружения
+  { name: 'старый квартал', style: 'tokyo', sky: 0x3a2e26, fog: 0x5a4636, fogN: 40, fogF: 150, hemiSky: 0xffe0c0, hemiGnd: 0x4a3328, sun: 0xffd9a0, part: 0xfff0d0, kind: 'snow', tex: 'dot', speed: 1.6, size: 0.2, count: 350, op: 0.8, sway: 2.0, accent: '#e8c87a',
+    houses: [0x8a7a4a, 0x6b6a42, 0x7a6a4f, 0x5a5a40], tower: 0x4a4a55, treeA: 0x4c5a28, treeB: 0x5a6b35, arch: 0x4a3a24, bulbs: [0xffd76b, 0xffcf5c, 0xffe6b3, 0xfff0c0], gnd: 0xb0a488 }, // тёплый вечер, редкая пыль в воздухе
+  { name: 'неоновый город', style: 'downtown', sky: 0x140a24, fog: 0x2a1245, fogN: 35, fogF: 125, hemiSky: 0xe0a3ff, hemiGnd: 0x2a0f3d, sun: 0xc084fc, part: 0xf5c2ff, kind: 'neon', tex: 'vert', speed: 12, size: 0.3, count: 900, op: 1.0, sway: 0.2, accent: '#e879f9',
+    houses: [0x4a1a4d, 0x3a1a5b, 0x5b2a6b, 0x1d2a5b], tower: 0x6b2a8e, treeA: 0x2a4a3d, treeB: 0x3d2a4a, arch: 0x3a1d52, bulbs: [0xe879f9, 0xc084fc, 0x67e8f9, 0xff5be0], gnd: 0xc4b5e8 }, // неоновый вертикальный дождь вывесок
+  { name: 'набережная', style: 'canal', sky: 0x0d1b3a, fog: 0x1b3a6b, fogN: 30, fogF: 115, hemiSky: 0x9fc5ff, hemiGnd: 0x16263f, sun: 0x8ab8ff, part: 0x9cd4ff, kind: 'rain', tex: 'diag', speed: 32, size: 0.34, count: 900, op: 0.9, sway: 0.8, accent: '#67e8f9',
+    houses: [0x3a4a6b, 0x4a3a5b, 0x2b4a5b, 0x33394e], tower: 0x2b3552, treeA: 0x2e4a3a, treeB: 0x253a30, arch: 0x22304a, bulbs: [0x67e8f9, 0x9fe8ff, 0x4fa8ff, 0xcfefff], gnd: 0x9db4d8 }, // канал слева или справа, синий ливень
+  { name: 'туннель', style: 'tunnel', sky: 0x0a0a0e, fog: 0x14141a, fogN: 14, fogF: 75, hemiSky: 0x8a8a95, hemiGnd: 0x18181e, sun: 0xffc890, part: 0xffe0b0, kind: 'snow', tex: 'dot', speed: 0.5, size: 0.15, count: 120, op: 0.6, sway: 0.3, accent: '#ffb35c',
+    houses: [0x3a3a42, 0x33333a, 0x42424a, 0x2e2e36], tower: 0x26262e, treeA: 0x2a2a30, treeB: 0x24242a, arch: 0x22222a, bulbs: [0xffb35c, 0xffcf5c, 0xff8b3c, 0xffe6b3], gnd: 0x7a7a82 }, // закрытый бетонный туннель, частиц почти нет
+  { name: 'промзона', style: 'plant', sky: 0x1c2214, fog: 0x4a5a2a, fogN: 22, fogF: 95, hemiSky: 0xd9e88a, hemiGnd: 0x2c3318, sun: 0xd4e07a, part: 0xc8e86a, kind: 'leaf', tex: 'leaf', speed: -1.2, size: 0.26, count: 500, op: 0.9, sway: 4.0, accent: '#b6e35c',
+    houses: [0x4a4a38, 0x3e4432, 0x554e3a, 0x3a3e30], tower: 0x46483a, treeA: 0x4c5a20, treeB: 0x5a6b20, arch: 0x3a3d2a, bulbs: [0xc8e86a, 0xffb35c, 0xff5b3c, 0xf5e86a], gnd: 0x8a9060 }, // кислотно-зелёный туман АЭС, взлетающие токсичные споры
+  { name: 'пляж', style: 'beach', sky: 0x2a3448, fog: 0x6a7a9a, fogN: 45, fogF: 160, hemiSky: 0xcfe4ff, hemiGnd: 0x8a7448, sun: 0xffe8b0, part: 0xfff4d8, kind: 'snow', tex: 'dot', speed: 1.2, size: 0.18, count: 250, op: 0.7, sway: 2.5, accent: '#ffd98a',
+    houses: [0x8a6a42, 0x9a7448, 0x7a5c38, 0x6b5232], tower: 0x4a5a78, treeA: 0x3a6b3a, treeB: 0x2f5b30, arch: 0x6a5a3a, bulbs: [0xffd98a, 0xffe6b3, 0x9fe8ff, 0xfff0c0], gnd: 0xd8c89a }, // тёплый песчаный вечер, лёгкий бриз
+]; // конец таблицы биомов
 
 // ===================== 2. СЦЕНА, КАМЕРА, СВЕТ =====================
 const scene = new THREE.Scene(); // сцена хранит все 3D-объекты, которые рендерятся в кадре
@@ -111,7 +142,7 @@ const railTex = canvasTex(256, 256, (g, w, h) => { // текстура желе�
     g.strokeStyle = 'rgba(120,80,45,.5)'; for (let k = 0; k < 4; k++) { g.beginPath(); g.moveTo(16, y + 6 + k * 7); g.lineTo(w - 16, y + 7 + k * 7); g.stroke(); } // прожилки древесины
     g.fillStyle = '#1c1410'; g.fillRect(52, y + 10, 8, 14); g.fillRect(w - 60, y + 10, 8, 14); // металлические скобы напротив рельсов
   }
-}, 1, 60); // 1 повтор по ширине, 60 по длине пути (шпалы идут с равным шагом)
+}, 1, 90); // 1 повтор по ширине, 90 по длине пути 600 м (шпалы идут с равным шагом)
 const railMat = new THREE.MeshStandardMaterial({ color: 0x7a5238, metalness: 0.85, roughness: 0.35 }); // коричневый металл: высокий metalness даёт блик от луны
 const facadeTex = canvasTex(128, 128, (g, w, h) => { // общая текстура фасада для домов и стоек
   g.fillStyle = '#7a2e35'; g.fillRect(0, 0, w, h); // бордовая основа
@@ -121,21 +152,68 @@ const facadeTex = canvasTex(128, 128, (g, w, h) => { // общая тексту�
 const snowTex = canvasTex(128, 128, (g, w, h) => { // тёплый снег с бежевыми искринками
   g.fillStyle = '#e9dccb'; g.fillRect(0, 0, w, h); // не чисто белый, а тёплый снег под палитру
   for (let i = 0; i < 400; i++) { g.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,.5)' : 'rgba(160,130,105,.2)'; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); } // мелкие блики и тени на снегу
-}, 30, 30); // мелкий повтор 30×30 по полю 400×400 м
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ map: snowTex })); // снежная равнина
+}, 30, 45); // повтор 30×45 по полю 400×600 м (плитка остаётся квадратной)
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 600), new THREE.MeshStandardMaterial({ map: snowTex })); // снежная равнина (600 м в длину — с запасом под туман)
 ground.rotation.x = -Math.PI / 2; ground.position.y = -0.02; scene.add(ground); // опускаем на 2 см ниже дороги, чтобы избежать z-fighting (мерцания поверхностей)
 ground.receiveShadow = true; // снег принимает тени от персонажа и объектов
-const road = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 400), new THREE.MeshStandardMaterial({ map: railTex, roughness: 0.95 })); // полотно железной дороги
+const road = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 600), new THREE.MeshStandardMaterial({ map: railTex, roughness: 0.95 })); // полотно железной дороги
 road.rotation.x = -Math.PI / 2; scene.add(road); // лежит горизонтально на y = 0
 road.receiveShadow = true; // пути принимают тени
 const rails = []; // два рельса вдоль полотна
-for (const rx of [-2.2, 2.2]) { const r = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 400), railMat); r.position.set(rx, 0.08, 0); rails.push(r); scene.add(r); } // рельсы над шпалами на высоте 8 см
+for (const rx of [-2.2, 2.2]) { const r = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 600), railMat); r.position.set(rx, 0.08, 0); rails.push(r); scene.add(r); } // рельсы над шпалами на высоте 8 см
 const walkTex = canvasTex(128, 128, (g, w, h) => { // коричневая каменная плитка тротуара
   g.fillStyle = '#7a5a42'; g.fillRect(0, 0, w, h); // тёплый песчаник
   g.strokeStyle = 'rgba(45,28,18,.6)'; for (let y = 0; y <= h; y += 32) for (let x = 0; x <= w; x += 32) g.strokeRect(x, y, 32, 32); // сетка плиток
-}, 1, 60); // повтор по длине тротуара
+}, 1, 90); // повтор по длине тротуара 600 м
 const walkMat = new THREE.MeshStandardMaterial({ map: walkTex }); // материал плитки
-for (const sx of [-5.2, 5.2]) { const w = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.14, 400), walkMat); w.position.set(sx, 0.07, 0); scene.add(w); } // бордюр-тротуар слева и справа от пути
+for (const sx of [-5.2, 5.2]) { const w = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.14, 600), walkMat); w.position.set(sx, 0.07, 0); scene.add(w); } // бордюр-тротуар слева и справа от пути
+// ---------- ПОКРЫТИЯ ДОРОГИ ПО БИОМАМ (глобальный кэш: материалы создаются один раз, dispose не вызывается) ----------
+const asphaltTex = canvasTex(256, 256, (g, w, h) => { // даунтаун: серый асфальт с разметкой и бордюрами
+  g.fillStyle = '#48484c'; g.fillRect(0, 0, w, h); // серая основа асфальта
+  for (let i = 0; i < 700; i++) { const v = 58 + Math.random() * 30; g.fillStyle = `rgba(${v},${v},${v + 4},.6)`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); } // зерно щебня
+  for (const x of [w / 3, 2 * w / 3]) { g.fillStyle = '#e8e8e0'; for (let y = 0; y < h; y += 64) g.fillRect(x - 3, y, 6, 32); } // белые пунктирные разделители полос
+  g.fillStyle = '#e8c832'; g.fillRect(8, 0, 5, h); g.fillRect(w - 13, 0, 5, h); // жёлтые линии у бордюров
+  g.fillStyle = '#9a9a96'; g.fillRect(0, 0, 5, h); g.fillRect(w - 5, 0, 5, h); // светлые бордюры по краям
+}, 1, 90); // 90 повторов по длине — шаг плитки тот же, что у рельсов, сегмент стыкуется без сдвига узора
+const neonRoadTex = canvasTex(256, 256, (g, w, h) => { // неоновый центр: тёмный мокрый асфальт с неоновыми полосами
+  g.fillStyle = '#16161e'; g.fillRect(0, 0, w, h); // почти чёрный глянец
+  for (let i = 0; i < 300; i++) { const v = 24 + Math.random() * 18; g.fillStyle = `rgba(${v},${v},${v + 10},.7)`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); } // мокрая зернистость
+  g.fillStyle = '#ff4bd8'; g.fillRect(w / 3 - 3, 0, 6, h); // розовая неоновая полоса-разделитель
+  g.fillStyle = '#3ce8ff'; g.fillRect(2 * w / 3 - 3, 0, 6, h); // голубая неоновая полоса-разделитель
+  g.fillStyle = '#3ce8ff'; g.fillRect(6, 0, 4, h); g.fillStyle = '#ff4bd8'; g.fillRect(w - 10, 0, 4, h); // неоновые кромки по краям
+}, 1, 90); // тот же шаг повтора
+const bridgeTex = canvasTex(256, 256, (g, w, h) => { // мост: металлические плиты с заклёпками и швами
+  g.fillStyle = '#5c6068'; g.fillRect(0, 0, w, h); // стальная основа
+  for (let i = 0; i < 250; i++) { const v = 80 + Math.random() * 25; g.fillStyle = `rgba(${v},${v},${v + 6},.5)`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); } // потёртости металла
+  g.fillStyle = '#34373c'; for (let y = 0; y < h; y += 64) g.fillRect(0, y, w, 4); // поперечные швы между плитами
+  g.fillStyle = '#2c2e33'; for (let y = 32; y < h; y += 64) for (let x = 16; x < w; x += 48) { g.beginPath(); g.arc(x, y, 3, 0, Math.PI * 2); g.fill(); } // ряды заклёпок
+  g.fillStyle = '#78722e'; g.fillRect(0, 0, 6, h); g.fillRect(w - 6, 0, 6, h); // отбойники по краям настила
+}, 1, 90); // тот же шаг повтора
+const boardwalkTex = canvasTex(256, 256, (g, w, h) => { // пляж: деревянный дощатый променад
+  g.fillStyle = '#a87c4c'; g.fillRect(0, 0, w, h); // светлое дерево
+  for (let y = 0; y < h; y += 32) { // доски поперёк настила
+    g.fillStyle = `hsl(28, 38%, ${38 + Math.random() * 10}%)`; g.fillRect(0, y, w, 30); // тон доски чуть различается
+    g.strokeStyle = 'rgba(90,55,25,.6)'; for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(0, y + 6 + k * 9); g.lineTo(w, y + 7 + k * 9); g.stroke(); } // прожилки
+    g.fillStyle = '#5a3a1c'; g.fillRect(0, y + 30, w, 2); // тёмный зазор между досками
+  }
+  g.fillStyle = '#6b4a26'; g.fillRect(0, 0, 7, h); g.fillRect(w - 7, 0, 7, h); // деревянные борта по краям променада
+}, 1, 90); // тот же шаг повтора
+const bunkerTex = canvasTex(256, 256, (g, w, h) => { // токсичная АЭС: потрескавшийся бетон с аварийной разметкой
+  g.fillStyle = '#76766e'; g.fillRect(0, 0, w, h); // серый бетон
+  for (let i = 0; i < 350; i++) { const v = 100 + Math.random() * 35; g.fillStyle = `rgba(${v},${v},${v - 6},.5)`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); } // пятна и выщерблины
+  g.strokeStyle = 'rgba(40,40,36,.8)'; for (let i = 0; i < 6; i++) { g.beginPath(); let cx = Math.random() * w, cy = Math.random() * h; g.moveTo(cx, cy); for (let s = 0; s < 5; s++) { cx += (Math.random() - 0.5) * 40; cy += Math.random() * 24; g.lineTo(cx, cy); } g.stroke(); } // трещины
+  for (let y = -16; y < h + 16; y += 32) { g.fillStyle = '#e8c832'; g.save(); g.translate(10, 0); g.rotate(0.5); g.fillRect(0, y, 10, 16); g.restore(); g.save(); g.translate(w - 20, 0); g.rotate(0.5); g.fillRect(10, y, 10, 16); g.restore(); } // жёлтые диагонали
+  g.fillStyle = '#1c1c14'; g.fillRect(0, 0, 4, h); g.fillRect(w - 4, 0, 4, h); // чёрная кромка аварийной разметки
+}, 1, 90); // тот же шаг повтора
+const ROAD_MATS = { // глобальный кэш материалов дороги по стилю биома (никогда не dispose)
+  downtown: new THREE.MeshStandardMaterial({ map: neonRoadTex, roughness: 0.25, metalness: 0.4 }), // неоновый город: мокрый глянец с неоном (обменяли со старым кварталом)
+  tokyo: new THREE.MeshStandardMaterial({ map: asphaltTex, roughness: 0.95 }), // старый квартал: серый асфальт с разметкой (обменяли с неоновым городом)
+  canal: new THREE.MeshStandardMaterial({ map: bridgeTex, roughness: 0.5, metalness: 0.7 }), // стальной настил моста
+  beach: new THREE.MeshStandardMaterial({ map: boardwalkTex, roughness: 0.9 }), // дощатый променад
+  plant: new THREE.MeshStandardMaterial({ map: bunkerTex, roughness: 0.95 }), // потрескавшийся бетон
+  tunnel: road.material, // туннель — родное железнодорожное полотно со шпалами
+}; // конец кэша покрытий
+let roadStyle = ''; // стиль покрытия, применённый к текущему сегменту дороги ('' — ещё не применялся)
 const zebraTex = canvasTex(128, 128, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#f5e6c8'; for (let y = 0; y < h; y += 26) g.fillRect(6, y, w - 12, 13); }); // полосы зебры на прозрачном фоне
 const zebraMat = new THREE.MeshStandardMaterial({ map: zebraTex, transparent: true }); // transparent:true не даёт прозрачным частям заливать дорогу белым
 const crosswalks = []; // массив пешеходных переходов
@@ -176,19 +254,37 @@ function facadeVariant(base, lit, dark, seam) { // рисует фасад до�
     for (let y = 12; y < 108; y += 28) for (let x = 14; x < 110; x += 28) { g.fillStyle = Math.random() < 0.65 ? lit : dark; g.fillRect(x, y, 12, 16); g.strokeStyle = '#202020'; g.strokeRect(x, y, 12, 16); } // окна: 65% горящие, 35% тёмные
   }); // конец варианта фасада
 }
-const FACADES = [ // четыре фасада: стекло, кирпич, неон, коттедж
-  facadeVariant('#1c2a4a', '#9fe8ff', '#0f1a30', 'rgba(180,210,255,.2)'), // дождь: стеклянные синие небоскрёбы
-  facadeVariant('#7a2e35', '#ffd76b', '#3a2220', 'rgba(40,15,15,.35)'), // оранжевый: бордовый кирпич с тёплыми окнами
-  canvasTex(128, 128, (g, w, h) => { // киберпанк: выветренный бетон в серо-зелёных панелях (по референсу)
-    g.fillStyle = '#6a7468'; g.fillRect(0, 0, w, h); // пыльно-зелёный бетон
-    g.strokeStyle = 'rgba(35,40,35,.5)'; g.lineWidth = 2; // швы панелей
-    for (let y = 0; y <= h; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } // горизонтальные швы
-    for (let x = 0; x <= w; x += 32) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } // вертикальные швы
-    for (let i = 0; i < 40; i++) { const gx = Math.random() * w; g.strokeStyle = `rgba(45,50,45,${0.15 + Math.random() * 0.3})`; g.beginPath(); g.moveTo(gx, Math.random() * h * 0.5); g.lineTo(gx, h); g.stroke(); } // потёки грязи вниз
-    for (let y = 12; y < 108; y += 28) for (let x = 14; x < 110; x += 28) { g.fillStyle = Math.random() < 0.6 ? '#1d1030' : '#e8f0e8'; g.fillRect(x, y, 12, 16); g.strokeStyle = '#2a3530'; g.strokeRect(x, y, 12, 16); } // тёмные и светлые окна
-    g.fillStyle = 'rgba(60,170,160,.5)'; g.fillRect(0, 88, w, 10); // бирюзовая полоса между этажами
-  }), // конец фасада киберпанка по референсу
-  facadeVariant('#1d3d20', '#c3f584', '#16281a', 'rgba(195,245,132,.25)'), // зелёное: зелёные коттеджи
+const FACADES = [ // фасады под биомы: токийская плитка, неоновое стекло, канальное стекло, туннельный бетон
+  canvasTex(128, 128, (g, w, h) => { // старый квартал: оливковая мелкая плитка с утопленными тёмными окнами (по референсу)
+    g.fillStyle = '#7d7a52'; g.fillRect(0, 0, w, h); // оливково-бежевая основа
+    g.strokeStyle = 'rgba(50,48,30,.45)'; for (let y = 0; y < h; y += 8) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } for (let x = 0; x < w; x += 8) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } // сетка мелкой плитки 8px
+    for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(40,38,25,${Math.random() * 0.15})`; g.fillRect(Math.random() * w, Math.random() * h, 8, 8); } // пятна выцветания
+    for (let y = 14; y < 112; y += 28) for (let x = 12; x < 112; x += 30) { g.fillStyle = Math.random() < 0.55 ? '#ffdf9a' : '#241f18'; g.fillRect(x, y, 16, 18); g.strokeStyle = '#3a3524'; g.lineWidth = 2; g.strokeRect(x - 1, y - 1, 18, 20); } // ниши окон утоплены вглубь: светлые шторы или тёмные
+  }), // конец токийского фасада
+  facadeVariant('#151030', '#e879f9', '#0d0a20', 'rgba(200,120,255,.25)'), // даунтаун: тёмное стекло с неоновыми окнами
+  facadeVariant('#1c2a4a', '#9fe8ff', '#0f1a30', 'rgba(180,210,255,.2)'), // набережная: синие стеклянные фасады
+  canvasTex(128, 128, (g, w, h) => { // туннель: грязный бетон, редкие сигнальные окна
+    g.fillStyle = '#4a4a50'; g.fillRect(0, 0, w, h); // серый бетон
+    for (let i = 0; i < 500; i++) { const v = 55 + Math.random() * 25; g.fillStyle = `rgba(${v},${v},${v + 4},.5)`; g.fillRect(Math.random() * w, Math.random() * h, 3, 2); } // каменная крошка
+    g.strokeStyle = 'rgba(30,30,34,.6)'; for (let y = 0; y <= h; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } // горизонтальные швы плит
+    for (let y = 20; y < 110; y += 44) for (let x = 20; x < 110; x += 44) { g.fillStyle = Math.random() < 0.4 ? '#ffb35c' : '#1c1c22'; g.fillRect(x, y, 10, 8); g.strokeStyle = '#22222a'; g.strokeRect(x, y, 10, 8); } // редкие оранжевые сигнальные окна
+  }), // конец туннельного фасада
+  canvasTex(128, 128, (g, w, h) => { // промзона: обветшалый бетон с ржавыми потёками, вентрешётками и мутно-зелёными окнами
+    g.fillStyle = '#5c5a48'; g.fillRect(0, 0, w, h); // пыльный серо-оливковый бетон
+    for (let i = 0; i < 400; i++) { const v = 70 + Math.random() * 30; g.fillStyle = `rgba(${v},${v - 5},${v - 20},.4)`; g.fillRect(Math.random() * w, Math.random() * h, 3, 2); } // бетонная крошка
+    g.strokeStyle = 'rgba(35,32,22,.6)'; for (let y = 0; y <= h; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } // горизонтальные швы плит
+    for (let i = 0; i < 30; i++) { const rx = Math.random() * w; g.strokeStyle = `rgba(140,80,30,${0.2 + Math.random() * 0.4})`; g.beginPath(); g.moveTo(rx, Math.random() * h * 0.4); g.lineTo(rx + (Math.random() - 0.5) * 4, h); g.stroke(); } // ржавые потёки вниз
+    for (let y = 14; y < 112; y += 28) for (let x = 14; x < 112; x += 30) { // ниши: половина мутно-зелёные окна, половина вентрешётки
+      if (Math.random() < 0.45) { g.fillStyle = Math.random() < 0.5 ? '#3c4a28' : '#8a9a58'; g.fillRect(x, y, 14, 16); g.strokeStyle = '#2c3020'; g.strokeRect(x, y, 14, 16); } // разбитое или мутное зелёное стекло
+      else { g.fillStyle = '#2c2c26'; g.fillRect(x, y, 14, 16); g.strokeStyle = '#6c6a58'; for (let s = 2; s < 15; s += 4) { g.beginPath(); g.moveTo(x, y + s); g.lineTo(x + 14, y + s); g.stroke(); } } // вентиляционная решётка
+    }
+  }), // конец фасада промзоны
+  canvasTex(128, 128, (g, w, h) => { // пляж: деревянные доски бунгало с тёплыми окнами
+    g.fillStyle = '#a07848'; g.fillRect(0, 0, w, h); // тёплое дерево
+    g.strokeStyle = 'rgba(70,48,24,.6)'; for (let y = 0; y <= h; y += 14) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } // горизонтальные доски
+    for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(120,90,50,${Math.random() * 0.25})`; g.fillRect(Math.random() * w, Math.random() * h, 6, 2); } // прожилки древесины
+    for (let y = 20; y < 108; y += 30) for (let x = 18; x < 110; x += 34) { g.fillStyle = Math.random() < 0.6 ? '#ffe0a0' : '#4a3822'; g.fillRect(x, y, 14, 14); g.strokeStyle = '#5a4028'; g.lineWidth = 2; g.strokeRect(x - 1, y - 1, 16, 16); } // окна бунгало
+  }), // конец пляжного фасада
 ]; // конец фасадов
 // Вертикальная неоновая вывеска с иероглифами (как на референсе)
 const neonSignTex = canvasTex(48, 192, (g, w, h) => { // вертикальный столбик вывески
@@ -240,50 +336,316 @@ const treeGeo = new THREE.ConeGeometry(1.1, 2.6, 7); treeGeo.translate(0, 1.3, 0
 const capGeo = new THREE.ConeGeometry(0.55, 1.1, 7); capGeo.translate(0, 2.6, 0); // конус снежной шапки на ёлке
 const roofCapMat = new THREE.MeshStandardMaterial({ color: 0xf0ece4, roughness: 1 }); // общий материал снежных шапок
 const envObjects = []; // все объекты окружения, которые существуют в статичных мировых координатах
-function addHouse(x, z, far, variant) { // поставить дом в мировых координатах (variant = индекс фасада под погоду)
+const concreteMat = new THREE.MeshStandardMaterial({ color: 0x9a958a, roughness: 0.95 }); // выступающий серый бетонный каркас (по референсу)
+const corniceMat = new THREE.MeshStandardMaterial({ color: 0x3d4a42, roughness: 0.85 }); // тёмно-зелёная черепичная кромка крыши
+const awningMat = new THREE.MeshStandardMaterial({ color: 0x2f7a52, roughness: 0.75 }); // зелёный полосатый маркиз (рисуем полосы текстурой ниже)
+awningMat.map = canvasTex(64, 16, (g, w, h) => { g.fillStyle = '#2f7a52'; g.fillRect(0, 0, w, h); g.fillStyle = '#e8f5e8'; for (let x = 0; x < w; x += 16) g.fillRect(x, 0, 8, h); });
+awningMat.needsUpdate = true;
+function addTokyoDetails(g, w, h, d) { // объёмные детали старого квартала по референсу: каркас, ниши, маркиз, вывеска, балкон
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const col = new THREE.Mesh(boxGeo, concreteMat); col.scale.set(0.35, h, 0.35); col.position.set(sx * (w / 2 + 0.1), 0, sz * (d / 2 + 0.1)); col.castShadow = true; g.add(col); } // 4 выступающие угловые колонны
+  for (let f = 1; f < h / 2.6; f++) { const beam = new THREE.Mesh(boxGeo, concreteMat); beam.scale.set(w + 0.5, 0.28, d + 0.5); beam.position.y = f * 2.6; g.add(beam); } // межэтажные балки торчат за фасад
+  const cornice = new THREE.Mesh(boxGeo, corniceMat); cornice.scale.set(w + 0.8, 0.35, d + 0.8); cornice.position.y = h; g.add(cornice); // черепичный карниз сверху
+  const awning = new THREE.Mesh(new THREE.BoxGeometry(w * 0.8, 0.1, 1.2), awningMat); awning.position.set(0, 2.5, -d / 2 - 0.6); awning.rotation.x = -0.14; g.add(awning); // зелёная полосатая маркиза над витриной 1-го этажа
+  const signMat = new THREE.MeshStandardMaterial({ map: neonSignTex, emissive: 0xfff0d0, emissiveIntensity: 0.55, roughness: 0.6 }); // вертикальная вывеска с иероглифами
+  const sign = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.2, 0.45), signMat); sign.position.set(w / 2 + 0.28, 3.2, -d / 2 + 0.3); g.add(sign); // вывеска торчит сбоку угла (строго за пределами трассы)
+  if (Math.random() < 0.55) { const neonC = WEATHERS[0].bulbs[Math.floor(Math.random() * 4)]; const neon = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.4, 0.08), new THREE.MeshStandardMaterial({ color: neonC, emissive: neonC, emissiveIntensity: 1.4 })); neon.position.set(-w / 4, 3.4 + Math.random() * 2, -d / 2 - 0.05); g.add(neon); } // дополнительная неоновая панель иероглифов на фасаде
+  if (Math.random() < 0.5) { const wireMat2 = new THREE.MeshBasicMaterial({ color: 0x111318 }); for (let cw = 0; cw < 2; cw++) { const wallWire = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, w, 3), wireMat2); wallWire.position.set(0, 2.2 + cw * 0.5, -d / 2 - 0.06); wallWire.rotation.z = Math.PI / 2; g.add(wallWire); } } // два провода вдоль фасада — как на японских улицах
+  const by = 2.6 + Math.floor(Math.random() * 2) * 2.6; // случайный этаж для балкона
+  const balcony = new THREE.Mesh(boxGeo, concreteMat); balcony.scale.set(w * 0.5, 0.12, 0.9); balcony.position.set(-w * 0.1, by, -d / 2 - 0.45); g.add(balcony); // плита балкона выступает из ниши
+  for (let b = 0; b < 5; b++) { const rail = new THREE.Mesh(boxGeo, corniceMat); rail.scale.set(0.05, 0.65, 0.05); rail.position.set(-w * 0.1 - w * 0.22 + b * (w * 0.44 / 4), by + 0.4, -d / 2 - 0.85); g.add(rail); } // перила балкона
+  const ac = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ color: 0xb8bfc4, metalness: 0.3 })); ac.scale.set(0.6, 0.45, 0.45); ac.position.set(w * 0.18, by + 0.35, -d / 2 - 0.4); g.add(ac); // кондиционер на балконе
+  for (let f = 0; f < 4; f++) { const fl = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 5), new THREE.MeshStandardMaterial({ color: f % 2 ? 0xff6b9a : 0xffb0c8, emissive: 0xff4d80, emissiveIntensity: 0.4 })); fl.position.set(-w * 0.1 - 0.2 + f * 0.13, by + 0.3, -d / 2 - 0.75); g.add(fl); } // цветы на балконе
+  addShopDetails(g, w, d, 0); // витрина, дверь, урна на первом этаже
+} // конец токийских деталей
+const billboardTex = [ // голографические билборды даунтауна
+  canvasTex(128, 64, (g, w, h) => { g.fillStyle = '#0d0714'; g.fillRect(0, 0, w, h); g.fillStyle = '#e879f9'; g.font = 'bold 26px monospace'; g.textAlign = 'center'; g.fillText('コード', w / 2, 40); }), // иероглифы «код»
+  canvasTex(128, 64, (g, w, h) => { g.fillStyle = '#071018'; g.fillRect(0, 0, w, h); g.fillStyle = '#67e8f9'; g.font = 'bold 22px monospace'; g.textAlign = 'center'; g.fillText('</>', w / 2, 38); }), // логотип вайб-кодинга
+  canvasTex(128, 64, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#2a1245'); gr.addColorStop(1, '#ff5be0'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = 'bold 20px monospace'; g.textAlign = 'center'; g.fillText('MACBOOK', w / 2, 38); }), // реклама макбуков
+];
+function addDowntownDetails(g, w, h, d) { // неон неонового города: горизонтальные вывески и голографический билборд на крыше
+  const rows = 1 + Math.floor(Math.random() * 3); // 1–3 светящиеся полосы на фасад
+  g.userData.neons = g.userData.neons || []; // список неонов для мерцания в animateEnv
+  for (let r = 0; r < rows; r++) {
+    const c = WEATHERS[1].bulbs[Math.floor(Math.random() * 4)]; // случайный неоновый цвет биома
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(w * 0.85, 0.22, 0.1), new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1.6 })); // светящаяся полоса
+    strip.position.set(0, 2 + Math.random() * (h - 3), -d / 2 - 0.06); g.add(strip);
+    g.userData.neons.push({ m: strip, ph: Math.random() * 6 }); // регистрируем полосу со случайной фазой мерцания
+  }
+  if (Math.random() < 0.45) { const bb = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.8, w * 0.4), new THREE.MeshStandardMaterial({ map: billboardTex[Math.floor(Math.random() * billboardTex.length)], emissive: 0xffffff, emissiveIntensity: 0.9 })); bb.position.set(0, h + w * 0.22, -d / 2 + 0.3); g.add(bb); g.userData.neons.push({ m: bb, ph: Math.random() * 6 }); } // билборд над крышей тоже мерцает
+} // конец деталей неонового города
+const skylineTex = canvasTex(128, 128, (g, w, h) => { // силуэт дальнего города на горизонте
+  g.fillStyle = '#181c2a'; g.fillRect(0, 0, w, h); // тёмный силуэт
+  for (let y = 8; y < h; y += 14) for (let x = 6; x < w; x += 12) { g.fillStyle = Math.random() < 0.3 ? 'rgba(255,220,150,.9)' : 'rgba(255,220,150,.06)'; g.fillRect(x, y, 5, 7); } // редкие горящие окна
+}); // конец текстуры скайлайна
+function addSkyline(x, z, w2) { // плоский силуэт дальнего здания за домами (закрывает пустое небо)
+  const ht = 14 + Math.random() * 22; // разная высота небоскрёбов
+  const m = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ map: skylineTex, roughness: 1 })); m.scale.set(w2 || 10 + Math.random() * 8, ht, 6); m.position.set(x, 0, z); scene.add(m); // коробка-скайлайн
+  envObjects.push({ mesh: m, z, kind: 'skyline' }); // сохраняем для зачистки позади
+} // конец скайлайна
+function addAlley(side, z) { // проулок: просвет между домами 1-го ряда, в глубине — трубы и дальняя постройка
+  for (let p = 0; p < 2; p++) { const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 6 + Math.random() * 3, 6), concreteMat); pipe.position.set(side * (16 + p * 1.2), 3, z - p * 3); scene.add(pipe); envObjects.push({ mesh: pipe, z: z - p * 3, kind: 'pipe' }); } // трубы в глубине переулка
+  addSkyline(side * (20 + Math.random() * 6), z - 18, 7); // дальняя постройка в конце проулка
+} // конец проулка
+const waterMat = new THREE.MeshStandardMaterial({ color: 0x10243f, metalness: 0.9, roughness: 0.18, emissive: 0x0a1830, emissiveIntensity: 0.5 }); // тёмная вода с «отражением» огней
+function addCanalSide(side, z) { // набережная: вода ниже уровня улицы + ограждение из столбиков и поручня
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(14, 34), waterMat); water.rotation.x = -Math.PI / 2; water.position.set(side * 12.5, -0.9, z - 12); scene.add(water); envObjects.push({ mesh: water, z, kind: 'water' }); // полоса воды за тротуаром
+  for (let i = 0; i < 5; i++) { const post = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ color: 0x2a3a4a, metalness: 0.6, roughness: 0.4 })); post.scale.set(0.09, 0.85, 0.09); post.position.set(side * 6.6, 0, z - i * 3); scene.add(post); envObjects.push({ mesh: post, z: z - i * 3, kind: 'railpost' }); } // столбики ограждения
+  const rail = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ color: 0x2a3a4a, metalness: 0.6, roughness: 0.4 })); rail.scale.set(0.07, 0.07, 13); rail.position.set(side * 6.6, 0.85, z - 6); scene.add(rail); envObjects.push({ mesh: rail, z, kind: 'railtop' }); // верхний поручень ограждения
+  if (Math.random() < 0.4) { const refl = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 5), new THREE.MeshBasicMaterial({ color: 0x9fe8ff, transparent: true, opacity: 0.25 })); refl.rotation.x = -Math.PI / 2; refl.position.set(side * (9 + Math.random() * 5), -0.88, z - 8 - Math.random() * 10); refl.userData.ph = Math.random() * 6; scene.add(refl); envObjects.push({ mesh: refl, z, kind: 'refl' }); } // вытянутое «отражение» неонового огня на воде (мерцает)
+} // конец набережной
+const tunnelWallTex = canvasTex(128, 128, (g, w, h) => { // бетон туннеля с кабельными лотками
+  g.fillStyle = '#3c3c44'; g.fillRect(0, 0, w, h); for (let i = 0; i < 400; i++) { const v = 48 + Math.random() * 20; g.fillStyle = `rgba(${v},${v},${v},.5)`; g.fillRect(Math.random() * w, Math.random() * h, 3, 2); }
+  g.strokeStyle = 'rgba(24,24,28,.7)'; for (let y = 0; y <= h; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+  g.fillStyle = '#ffb35c'; g.fillRect(0, 20, w, 4); g.fillRect(0, 90, w, 4); // две оранжевые линии кабельных лотков по стене
+}); // конец текстуры стены туннеля
+function addTunnelSegment(z) { // закрытый участок туннеля: две стены с трубами, арка-потолок и сигнальные лампы
+  for (const side of [-1, 1]) {
+    const wall = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ map: tunnelWallTex, roughness: 0.95 })); wall.scale.set(0.6, 5.5, 26); wall.position.set(side * 7.4, 0, z - 12); scene.add(wall); envObjects.push({ mesh: wall, z, kind: 'twall' }); // боковая стена из панелей
+    const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 26, 6), new THREE.MeshStandardMaterial({ color: 0x55555e, metalness: 0.7, roughness: 0.4 })); pipe.rotation.x = Math.PI / 2; pipe.position.set(side * 7.0, 5.1, z - 12); scene.add(pipe); envObjects.push({ mesh: pipe, z, kind: 'tpipe' }); // труба вдоль стены под потолком
+  }
+  const arch = new THREE.Mesh(new THREE.TorusGeometry(6.8, 0.5, 6, 16, Math.PI), new THREE.MeshStandardMaterial({ color: 0x33333a, roughness: 0.95 })); arch.position.set(0, 0.4, z - 6); arch.scale.z = 0.5; scene.add(arch); envObjects.push({ mesh: arch, z: z - 6, kind: 'tarch' }); // бетонная арка поперёк трассы
+  const lampC = Math.random() < 0.5 ? 0xffb35c : 0xff5b3c; // оранжевая или красная сигнальная лампа
+  const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), new THREE.MeshStandardMaterial({ color: lampC, emissive: lampC, emissiveIntensity: 2.0 })); lamp.position.set((Math.random() < 0.5 ? -1 : 1) * 6.8, 3.6, z - 3); scene.add(lamp); envObjects.push({ mesh: lamp, z: z - 3, kind: 'tlamp' }); // лампа на стене
+} // конец сегмента туннеля
+// ---------- ПРОМЗОНА / АЭС ----------
+const hazardTex = canvasTex(48, 48, (g, w, h) => { // предупреждающая табличка: жёлтый треугольник с треугольной радиацией
+  g.fillStyle = '#e8c832'; g.fillRect(0, 0, w, h); // жёлтый фон таблички
+  g.strokeStyle = '#1c1c14'; g.lineWidth = 4; g.beginPath(); g.moveTo(w / 2, 4); g.lineTo(w - 5, h - 6); g.lineTo(5, h - 6); g.closePath(); g.stroke(); // чёрный треугольный контур
+  g.fillStyle = '#1c1c14'; g.beginPath(); g.arc(w / 2, h * 0.68, 4, 0, Math.PI * 2); g.fill(); // центр знака радиации
+  for (let s = 0; s < 3; s++) { const a = -Math.PI / 2 + s * (Math.PI * 2 / 3); g.beginPath(); g.moveTo(w / 2 + Math.cos(a) * 7, h * 0.68 + Math.sin(a) * 7); g.arc(w / 2, h * 0.68, 13, a - 0.45, a + 0.45); g.closePath(); g.fill(); } // три лепестка
+}); // конец знака опасности
+const rustMat = new THREE.MeshStandardMaterial({ color: 0x6e4520, metalness: 0.55, roughness: 0.7 }); // ржавый металл балок и труб
+const acidMat = new THREE.MeshBasicMaterial({ color: 0x9ae83c, transparent: true, opacity: 0.8 }); // светящаяся кислотно-зелёная жидкость
+function addPlantBuilding(x, z) { // обветшалый корпус цеха: рёбра жёсткости, балки, трубы, таблички
+  const g = new THREE.Group(); // группа корпуса
+  const w = 6.5 + Math.random() * 2, d = 6 + Math.random() * 2, h = 3.5 + Math.random() * 3; // низкие широкие цеха
+  const body = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ map: FACADES[4], roughness: 0.95 })); body.scale.set(w, h, d); body.castShadow = true; body.receiveShadow = true; g.add(body); // тело цеха с фасадом промзоны
+  for (let r = 0; r < 4; r++) { const rib = new THREE.Mesh(boxGeo, concreteMat); rib.scale.set(0.4, h, 0.5); rib.position.set(-w / 2 + (r / 3) * w, 0, -d / 2 - 0.2); rib.castShadow = true; g.add(rib); } // бетонные рёбра жёсткости через фасад
+  const beam = new THREE.Mesh(boxGeo, rustMat); beam.scale.set(w + 0.6, 0.3, d + 0.6); beam.position.y = h; g.add(beam); // ржавая обвязочная балка по периметру
+  const pipeC = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, h, 8), rustMat); pipeC.position.set(w / 2 + 0.3, 0, -d / 2 + 0.5); g.add(pipeC); // толстая промышленная труба у стены
+  for (let pw = 0; pw < 3; pw++) { const wallPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, w, 6), pw === 1 ? rustMat : new THREE.MeshStandardMaterial({ color: 0x0d0d0a })); wallPipe.position.set(0, 1.4 + pw * 0.5, -d / 2 - 0.12); wallPipe.rotation.z = Math.PI / 2; g.add(wallPipe); } // пучок чёрных кабелей и ржавая труба вдоль стены (HL2 Canals)
+  const valve = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.06, 6, 10), rustMat); valve.position.set(w / 2 + 0.55, h * 0.6, -d / 2 + 0.5); valve.rotation.y = Math.PI / 2; g.add(valve); // вентиль на трубе
+  const duct = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, d, 10), new THREE.MeshStandardMaterial({ color: 0x7a7a72, metalness: 0.4, roughness: 0.8 })); duct.rotation.x = Math.PI / 2; duct.position.set(-w / 4, h + 0.5, 0); g.add(duct); // гофрированный воздуховод на крыше
+  if (Math.random() < 0.6) { const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.7), new THREE.MeshStandardMaterial({ map: hazardTex, roughness: 0.8 })); sign.position.set(-w / 4, 2 + Math.random() * 2, -d / 2 - 0.03); g.add(sign); } // табличка с радиацией на фасаде
+  g.position.set(x, 0, z); scene.add(g); // ставим в статичные мировые координаты
+  envObjects.push({ mesh: g, z, kind: 'house', far: false, facadeMat: body.material }); // регистрируем для смены фасада и зачистки
+} // конец корпуса промзоны
+const barrelGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.9, 10); barrelGeo.translate(0, 0.45, 0); // бочка с опорой на землю
+const barrelRibGeo = new THREE.TorusGeometry(0.35, 0.03, 5, 12); barrelRibGeo.rotateX(Math.PI / 2); // ребро жёсткости бочки
+const barrelMat = new THREE.MeshStandardMaterial({ color: 0xd8c020, metalness: 0.5, roughness: 0.5 }); // ярко-жёлтый металл бочки
+function addBarrels(x, z, count) { // грузди жёлтых бочек с кислотой (InstancedMesh: один draw call на кластер)
+  const n = count || 2 + Math.floor(Math.random() * 4); // 2–5 бочек в кластере
+  const g = new THREE.Group(); // группа кластера
+  const bodies = new THREE.InstancedMesh(barrelGeo, barrelMat, n); // корпуса бочек одним вызовом
+  const ribs = new THREE.InstancedMesh(barrelRibGeo, barrelMat, n * 2); // по 2 ребра жёсткости на бочку
+  const m = new THREE.Matrix4(); // временная матрица трансформации
+  for (let i = 0; i < n; i++) { const bx = (Math.random() - 0.5) * 1.6, bz = (Math.random() - 0.5) * 1.6; // разброс внутри кластера
+    m.makeTranslation(bx, 0, bz); bodies.setMatrixAt(i, m); // позиция бочки
+    m.makeTranslation(bx, 0.28, bz); ribs.setMatrixAt(i * 2, m); // нижнее ребро
+    m.makeTranslation(bx, 0.65, bz); ribs.setMatrixAt(i * 2 + 1, m); } // верхнее ребро
+  bodies.castShadow = true; bodies.frustumCulled = false; ribs.frustumCulled = false; g.add(bodies); g.add(ribs); // у InstancedMesh bounding sphere считается по одной бочке в начале координат — отключаем отсечение, иначе бочки пропадали при взгляде вбок
+  if (Math.random() < 0.4) { const puddle = new THREE.Mesh(new THREE.CircleGeometry(0.5 + Math.random() * 0.5, 10), acidMat); puddle.rotation.x = -Math.PI / 2; puddle.position.set(0.4, 0.02, 0.3); g.add(puddle); g.userData.bubs = []; for (let b = 0; b < 2; b++) { const bub = new THREE.Mesh(new THREE.SphereGeometry(0.06 + Math.random() * 0.05, 6, 5), new THREE.MeshBasicMaterial({ color: 0xb8f44c, transparent: true, opacity: 0.8 })); bub.position.set(0.4 + (Math.random() - 0.5) * 0.5, 0.05, 0.3 + (Math.random() - 0.5) * 0.5); g.add(bub); g.userData.bubs.push({ m: bub, y0: 0.05, ph: Math.random() * 2 }); } } // светящаяся лужица кислоты со всплывающими пузырьками
+  g.position.set(x, 0, z); scene.add(g); // ставим кластер за пределами трассы
+  envObjects.push({ mesh: g, z, kind: 'barrels' }); // регистрируем для зачистки
+} // конец бочек
+function addCoolingTower(x, z) { // огромная градирня АЭС с паром наверху (фон)
+  const g = new THREE.Group(); // группа градирни
+  const prof = []; for (let i = 0; i <= 8; i++) { const t = i / 8; prof.push(new THREE.Vector2(6 - 2.2 * Math.sin(t * Math.PI * 0.8), t * 24)); } // гиперболоидный профиль охладительной башни
+  const tower = new THREE.Mesh(new THREE.LatheGeometry(prof, 14), new THREE.MeshStandardMaterial({ color: 0x8a8878, roughness: 0.95, side: THREE.DoubleSide })); tower.castShadow = true; g.add(tower); // сама башня
+  const stripe = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 6, 1.2, 14, 1, true), new THREE.MeshStandardMaterial({ color: 0x9a4838, roughness: 0.9, side: THREE.DoubleSide })); stripe.position.y = 0.6; g.add(stripe); // красная полоса у основания
+  g.userData.steams = []; // шары пара для подъёма в animateEnv
+  for (let s = 0; s < 3; s++) { const steam = new THREE.Mesh(new THREE.SphereGeometry(3 + s * 1.2, 8, 6), new THREE.MeshBasicMaterial({ color: 0xd8e8b8, transparent: true, opacity: 0.22 - s * 0.05 })); steam.position.set((Math.random() - 0.5) * 2, 26 + s * 4.5, 0); g.add(steam); g.userData.steams.push({ m: steam, y0: 24, ph: s * 0.7 }); } // шары пара над башней
+  const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.5, 8, 6), new THREE.MeshStandardMaterial({ color: 0xff3c2c, emissive: 0xff3c2c, emissiveIntensity: 2 })); beacon.position.y = 25; g.add(beacon); g.userData.beacon = beacon; g.userData.ph = Math.random() * 6; // красный аварийный маячок на градирне
+  g.position.set(x, 0, z); scene.add(g); // ставим градирню на фон
+  envObjects.push({ mesh: g, z, kind: 'tower' }); // регистрируем для зачистки
+} // конец градирни
+function addReactorDome(x, z) { // купол реакторного блока на фоне
+  const g = new THREE.Group(); // группа купола
+  const base = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ map: FACADES[4], roughness: 0.95 })); base.scale.set(10, 5, 8); g.add(base); // бетонное основание реакторного блока
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(5, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xb8b4a4, roughness: 0.6 })); dome.position.y = 5; g.add(dome); // светлый полукруглый купол
+  g.position.set(x, 0, z); scene.add(g); // ставим на фон
+  envObjects.push({ mesh: g, z, kind: 'tower', far: true, facadeMat: base.material }); // регистрируем для зачистки
+} // конец купола
+function addChimney(x, z) { // высокая красно-белая заводская труба на фоне
+  const g = new THREE.Group(); // группа трубы
+  for (let s = 0; s < 4; s++) { const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.9 - s * 0.12, 1.0 - s * 0.12, 7, 10), new THREE.MeshStandardMaterial({ color: s % 2 ? 0xd8d8d0 : 0xc23c2c, roughness: 0.8 })); seg.position.y = s * 7 + 3.5; seg.castShadow = true; g.add(seg); } // чередующиеся красные и белые секции
+  const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 6), new THREE.MeshStandardMaterial({ color: 0xff3c2c, emissive: 0xff3c2c, emissiveIntensity: 2 })); beacon.position.y = 28.4; g.add(beacon); g.userData.beacon = beacon; g.userData.ph = Math.random() * 6; // мигающий маячок на вершине трубы
+  g.position.set(x, 0, z); scene.add(g); // ставим на фон
+  envObjects.push({ mesh: g, z, kind: 'tower' }); // регистрируем для зачистки
+} // конец трубы
+function addCableSpan(z) { // пучок толстых кабелей поперёк бегового коридора на опорах
+  const g = new THREE.Group(); // группа пролёта
+  for (const side of [-1, 1]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 5.5, 6), rustMat); post.position.set(side * 5.6, 2.75, 0); post.castShadow = true; g.add(post); } // ржавые опоры по краям трассы
+  const cableMat = new THREE.MeshBasicMaterial({ color: 0x0d0d0a }); // толстые чёрные кабели
+  for (let c = 0; c < 4; c++) { const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.03 + (c === 0 ? 0.03 : 0), 0.03 + (c === 0 ? 0.03 : 0), 11.2, 3), cableMat); wire.position.set(0, 5.3 - c * 0.25, 0); wire.rotation.z = Math.PI / 2; g.add(wire); } // 4 кабеля с провисом (первый толще)
+  if (Math.random() < 0.5) { const sparkC = Math.random() < 0.5 ? 0xffd23c : 0xff5b3c; const spark = new THREE.Mesh(new THREE.SphereGeometry(0.13, 6, 5), new THREE.MeshStandardMaterial({ color: sparkC, emissive: sparkC, emissiveIntensity: 2.2 })); spark.position.set((Math.random() - 0.5) * 10, 5.3, 0); g.add(spark); } // мигающая жёлтая/красная искра на проводе
+  g.position.set(0, 0, z); scene.add(g); // ставим пролёт поперёк трассы
+  envObjects.push({ mesh: g, z, kind: 'cable' }); // регистрируем для зачистки
+} // конец пролёта кабелей
+function addPlantGate(z) { // индустриальный КПП вместо гирляндной арки на въезде в промзону
+  const g = new THREE.Group(); // группа ворот
+  for (const side of [-1, 1]) { const pillar = new THREE.Mesh(boxGeo, concreteMat); pillar.scale.set(0.7, 5.2, 0.7); pillar.position.set(side * 4.6, 0, 0); pillar.castShadow = true; g.add(pillar); } // бетонные столбы ворот
+  const beam = new THREE.Mesh(boxGeo, rustMat); beam.scale.set(10, 0.55, 0.8); beam.position.y = 5.2; g.add(beam); // ржавая балка над трассой
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.6), new THREE.MeshStandardMaterial({ map: hazardTex, emissive: 0xe8c832, emissiveIntensity: 0.5 })); sign.position.set(0, 4.3, 0.45); g.add(sign); // светящийся знак радиации на воротах
+  g.position.set(0, 0, z); scene.add(g); // ставим ворота поперёк трассы
+  envObjects.push({ mesh: g, z, kind: 'gate' }); // регистрируем для зачистки
+} // конец КПП
+function addPalm(x, z) { // тропическая пальма: наклонный ствол и веер плоских листьев
+  const g = new THREE.Group(); // группа пальмы
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.14, 2.8, 6), new THREE.MeshStandardMaterial({ color: 0x8a6a42, roughness: 1 })); trunk.position.y = 1.4; trunk.rotation.z = (Math.random() - 0.5) * 0.25; trunk.castShadow = true; g.add(trunk); // наклонный ствол
+  for (let f = 0; f < 5; f++) { const frond = new THREE.Mesh(new THREE.ConeGeometry(0.28, 1.8, 4), new THREE.MeshStandardMaterial({ color: 0x3a7a3c, roughness: 0.9 })); frond.scale.set(1, 1, 0.15); const a = (f / 5) * Math.PI * 2; frond.position.set(Math.cos(a) * 0.7, 2.9, Math.sin(a) * 0.7); frond.rotation.set(Math.cos(a) * 1.1, 0, -Math.sin(a) * 1.1); frond.castShadow = true; g.add(frond); } // 5 плоских листьев веером
+  g.position.set(x, 0, z); g.userData.ph = Math.random() * 6; scene.add(g); // ставим в статичные мировые координаты
+  envObjects.push({ mesh: g, z, kind: 'palm' }); // регистрируем для зачистки
+} // конец пальмы
+function addBeachHut(x, z) { // бунгало на сваях у берега — строго на поверхности песка (y = 0)
+  const g = new THREE.Group(); // группа бунгало
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const stilt = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.6, 6), new THREE.MeshStandardMaterial({ color: 0x6a4a28, roughness: 1 })); stilt.position.set(sx * 1.6, 0.5, sz * 1.6); g.add(stilt); } // 4 удлинённые сваи: утоплены на 0.3 в песок, держат настил на 1.2
+  const deck = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ color: 0x8a6a42, roughness: 1 })); deck.scale.set(4.4, 0.12, 4.4); deck.position.y = 1.3; g.add(deck); // настил платформы на сваях
+  const body = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ map: FACADES[5], roughness: 0.9 })); body.scale.set(4, 2.4, 4); body.position.y = 2.56; body.castShadow = true; g.add(body); // деревянное тело бунгало стоит на настиле (низ ровно на 1.36)
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(3.2, 1.4, 4), new THREE.MeshStandardMaterial({ color: 0xd8b060, roughness: 0.95 })); roof.position.y = 4.46; roof.rotation.y = Math.PI / 4; roof.castShadow = true; g.add(roof); // соломенная крыша сидит на стенах
+  g.position.set(x, 0, z); scene.add(g); // группа строго на уровне земли — никаких случайных смещений по Y
+  envObjects.push({ mesh: g, z, kind: 'house', far: false, facadeMat: body.material }); // регистрируем для смены фасада и зачистки
+} // конец бунгало
+const umbrellaStripeTex = canvasTex(64, 64, (g, w, h) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#ffffff' : '#ff5b4a'; g.fillRect(i * w / 8, 0, w / 8, h); } }); // красно-белые полосы купола
+function addUmbrella(x, z) { // полосатый пляжный зонт с шестом
+  const g = new THREE.Group(); // группа зонта
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.8, 6), new THREE.MeshStandardMaterial({ color: 0xc8b890 })); pole.position.y = 0.9; g.add(pole); // шест зонта
+  const top = new THREE.Mesh(new THREE.ConeGeometry(0.9, 0.55, 8), new THREE.MeshStandardMaterial({ map: umbrellaStripeTex, roughness: 0.8 })); top.position.y = 1.8; g.add(top); // полосатый купол зонта
+  g.position.set(x, 0, z); scene.add(g); // ставим в статичные мировые координаты
+  envObjects.push({ mesh: g, z, kind: 'umbrella' }); // регистрируем для зачистки
+} // конец зонта
+const sandMat = new THREE.MeshStandardMaterial({ color: 0xe8cf8e, roughness: 1, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }); // золотистый песок (polygonOffset против z-fighting с дорогой)
+const oceanMat = new THREE.MeshStandardMaterial({ color: 0x2ec4b6, roughness: 0.3, metalness: 0.15, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 }); // бирюзовый океан
+const foamMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7, polygonOffset: true, polygonOffsetFactor: 3, polygonOffsetUnits: 3 }); // белая пена прибоя
+function addBeachSide(side, z) { // пляж вместо набережной: песок с дюнами, океан с пеной
+  const sand = new THREE.Mesh(new THREE.PlaneGeometry(10, 34), sandMat); sand.rotation.x = -Math.PI / 2; sand.position.set(side * 10.5, 0.02, z - 12); scene.add(sand); envObjects.push({ mesh: sand, z, kind: 'sand' }); // полоса песка у трассы
+  for (let d = 0; d < 2; d++) { const dune = new THREE.Mesh(new THREE.SphereGeometry(2.2 + Math.random(), 8, 6), sandMat); dune.scale.set(1.6, 0.25, 1); dune.position.set(side * (8.5 + Math.random() * 3), 0, z - 4 - Math.random() * 16); scene.add(dune); envObjects.push({ mesh: dune, z, kind: 'dune' }); } // приплюснутые дюны
+  const ocean = new THREE.Mesh(new THREE.PlaneGeometry(40, 34), oceanMat); ocean.rotation.x = -Math.PI / 2; ocean.position.set(side * 35, -0.5, z - 12); scene.add(ocean); envObjects.push({ mesh: ocean, z, kind: 'ocean' }); // бирюзовая вода ниже песка
+  const foam = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 34), foamMat); foam.rotation.x = -Math.PI / 2; foam.position.set(side * 15.3, -0.44, z - 12); foam.userData.baseX = side * 15.3; scene.add(foam); envObjects.push({ mesh: foam, z, kind: 'foam' }); // белая полоса прибоя на кромке (baseX — точка отсчёта наката волн)
+} // конец пляжной косы
+function addLounger(x, z) { // шезлонг: лежак и наклонная спинка на ножках
+  const g = new THREE.Group(); // группа шезлонга
+  const mat = new THREE.MeshStandardMaterial({ color: Math.random() < 0.5 ? 0xff6b5b : 0x4aa8d8, roughness: 0.8 }); // ткань лежака
+  const seat = new THREE.Mesh(boxGeo, mat); seat.scale.set(0.6, 0.08, 1.4); seat.position.y = 0.28; g.add(seat); // лежак
+  const back = new THREE.Mesh(boxGeo, mat); back.scale.set(0.6, 0.7, 0.08); back.position.set(0, 0.55, -0.7); back.rotation.x = 0.5; g.add(back); // наклонная спинка
+  for (const lx of [-0.25, 0.25]) for (const lz of [-0.55, 0.55]) { const leg = new THREE.Mesh(boxGeo, concreteMat); leg.scale.set(0.06, 0.26, 0.06); leg.position.set(lx, 0.13, lz); g.add(leg); } // 4 ножки
+  g.position.set(x, 0, z); g.rotation.y = (Math.random() - 0.5) * 0.8; scene.add(g); // слегка повёрнут к морю
+  envObjects.push({ mesh: g, z, kind: 'lounger' }); // регистрируем для зачистки
+} // конец шезлонга
+function addLifeguardTower(x, z) { // будка спасателей на высоких сваях
+  const g = new THREE.Group(); // группа вышки
+  const woodMat = new THREE.MeshStandardMaterial({ color: 0xd8d0c0, roughness: 0.9 }); // побеленное дерево
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const leg = new THREE.Mesh(boxGeo, woodMat); leg.scale.set(0.12, 2.2, 0.12); leg.position.set(sx * 0.7, 1.1, sz * 0.7); g.add(leg); } // 4 сваи
+  const cabin = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ color: 0xf2f2ea, roughness: 0.8 })); cabin.scale.set(1.8, 1.4, 1.8); cabin.position.y = 2.9; cabin.castShadow = true; g.add(cabin); // белая будка
+  const stripe = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ color: 0xd94040, roughness: 0.8 })); stripe.scale.set(1.84, 0.3, 1.84); stripe.position.y = 2.9; g.add(stripe); // красная полоса на будке
+  const roof = new THREE.Mesh(boxGeo, stripe.material); roof.scale.set(2.2, 0.1, 2.2); roof.position.y = 3.65; g.add(roof); // красная крыша
+  g.position.set(x, 0, z); scene.add(g); // ставим на песке
+  envObjects.push({ mesh: g, z, kind: 'guardtower' }); // регистрируем для зачистки
+} // конец вышки спасателей
+function addPier(z) { // деревянный пирс, уходящий в океан
+  const g = new THREE.Group(); // группа пирса
+  const wood = new THREE.MeshStandardMaterial({ color: 0x8a6a42, roughness: 1 }); // тёмное дерево
+  const deck = new THREE.Mesh(boxGeo, wood); deck.scale.set(16, 0.15, 2.4); deck.position.set(-22, 0.35, 0); g.add(deck); // настил от берега в воду
+  for (let i = 0; i < 4; i++) for (const sz of [-1, 1]) { const pile = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 1.2, 6), wood); pile.position.set(-15 - i * 4.5, -0.2, sz * 1); g.add(pile); } // сваи под настилом
+  for (let i = 0; i < 5; i++) for (const sz of [-1, 1]) { const post = new THREE.Mesh(boxGeo, wood); post.scale.set(0.09, 0.8, 0.09); post.position.set(-14.5 - i * 3.7, 0.8, sz * 1.15); g.add(post); } // столбики перил вдоль краёв настила
+  for (const sz of [-1, 1]) { const rail = new THREE.Mesh(boxGeo, wood); rail.scale.set(15.5, 0.07, 0.07); rail.position.set(-22, 1.2, sz * 1.15); g.add(rail); } // поручни по обеим сторонам пирса
+  g.position.set(0, 0, z); scene.add(g); // ставим поперёк берега
+  envObjects.push({ mesh: g, z, kind: 'pier' }); // регистрируем для зачистки
+} // конец пирса
+function addSurfboard(x, z) { // доска для сёрфа, воткнутая в песок
+  const c = [0xff6b5b, 0x4aa8d8, 0xffd76b, 0x67e8f9][Math.floor(Math.random() * 4)]; // яркий цвет доски
+  const board = new THREE.Mesh(new THREE.CapsuleGeometry(0.28, 1.5, 4, 8), new THREE.MeshStandardMaterial({ color: c, roughness: 0.35 })); board.scale.z = 0.25; board.position.set(x, 0.85, z); board.rotation.z = 0.18 + (Math.random() - 0.5) * 0.1; scene.add(board); // плоская капсула слегка наклонена
+  envObjects.push({ mesh: board, z, kind: 'surf' }); // регистрируем для зачистки
+} // конец доски
+function addBoardwalkEdge(side, z) { // столбики невысокого ограждения вдоль края променада
+  const wood = new THREE.MeshStandardMaterial({ color: 0x8a6a42, roughness: 1 }); // дерево в цвет настила
+  for (let i = 0; i < 3; i++) { const post = new THREE.Mesh(boxGeo, wood); post.scale.set(0.09, 0.5, 0.09); post.position.set(side * 3.6, 0.25, z - i * 4); scene.add(post); envObjects.push({ mesh: post, z: z - i * 4, kind: 'bpost' }); } // три столбика с шагом 4 м
+} // конец ограждения променада
+function addYacht(x, z) { // белая яхта с парусом на горизонте
+  const g = new THREE.Group(); // группа яхты
+  const hull = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ color: 0xf0f0ea, roughness: 0.5 })); hull.scale.set(5, 0.8, 1.6); g.add(hull); // белый корпус
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 4.5, 6), new THREE.MeshStandardMaterial({ color: 0x888888 })); mast.position.y = 2.6; g.add(mast); // мачта
+  const sail = new THREE.Mesh(new THREE.ConeGeometry(1.4, 3.6, 4), new THREE.MeshStandardMaterial({ color: 0xffffff, side: THREE.DoubleSide })); sail.scale.z = 0.08; sail.position.set(0.15, 2.8, 0); g.add(sail); // плоский белый парус
+  g.position.set(x, -0.3, z); g.userData.ph = Math.random() * 6; scene.add(g); // чуть ниже уровня воды для посадки
+  envObjects.push({ mesh: g, z, kind: 'yacht', far: true }); // дальний объект
+} // конец яхты
+function addBarge(x, z) { // медленная баржа на канале: тёмный корпус, рубка, габаритные огни
+  const g = new THREE.Group(); // группа баржи
+  const hull = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ color: 0x3a3430, roughness: 0.7, metalness: 0.4 })); hull.scale.set(3.2, 0.9, 8); g.add(hull); // ржавый корпус
+  const cabin = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ color: 0x6b5a48, roughness: 0.8 })); cabin.scale.set(2, 1.2, 1.8); cabin.position.set(0, 1, 2.8); g.add(cabin); // рубка у кормы
+  g.userData.lights = []; // габаритные огни для мигания
+  for (const [lx, lc] of [[-1.5, 0x3cff5c], [1.5, 0xff3c2c]]) { const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.14, 6, 5), new THREE.MeshStandardMaterial({ color: lc, emissive: lc, emissiveIntensity: 2 })); lamp.position.set(lx, 0.7, -3.6); g.add(lamp); g.userData.lights.push(lamp); } // зелёный левый, красный правый бортовой огонь
+  g.position.set(x, -0.55, z); g.userData.ph = Math.random() * 6; scene.add(g); // сидит в воде канала
+  envObjects.push({ mesh: g, z, kind: 'boat' }); // плывёт и качается в animateEnv
+} // конец баржи
+function addACUnit(g, w, h, d) { // наружный блок кондиционера с крутящимся вентилятором на фасаде
+  const box = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ color: 0xc8c4b8, roughness: 0.7 })); box.scale.set(0.7, 0.5, 0.25); box.position.set((Math.random() - 0.5) * w * 0.5, 2.5 + Math.random() * (h - 3.5), -d / 2 - 0.2); g.add(box); // светлый корпус блока на стене
+  const fan = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.05, 8), new THREE.MeshStandardMaterial({ color: 0x3a3a3e, roughness: 0.6 })); fan.rotation.x = Math.PI / 2; fan.position.set(box.position.x, box.position.y, -d / 2 - 0.36); g.add(fan); // тёмный круглый вентилятор снаружи
+  g.userData.fans = g.userData.fans || []; g.userData.fans.push(fan); // регистрируем для вращения в animateEnv
+} // конец кондиционера
+function addIsland(x, z) { // зелёный островок на горизонте
+  const g = new THREE.Group(); // группа острова
+  const mound = new THREE.Mesh(new THREE.SphereGeometry(6, 10, 8), sandMat); mound.scale.set(1.6, 0.28, 1); g.add(mound); // песчаная отмель
+  const green = new THREE.Mesh(new THREE.SphereGeometry(3.5, 8, 6), new THREE.MeshStandardMaterial({ color: 0x3a8a4c, roughness: 1 })); green.scale.set(1.4, 0.35, 1); green.position.y = 0.8; g.add(green); // зелёная шапка кустов
+  g.position.set(x, -0.2, z); scene.add(g); // ставим далеко в море
+  envObjects.push({ mesh: g, z, kind: 'island', far: true }); // дальний объект
+} // конец острова
+function addVending(x, z) { // японский торговый автомат: светящаяся витрина с напитками
+  const g = new THREE.Group(); // группа автомата
+  const body = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ color: Math.random() < 0.5 ? 0xd94b4b : 0x3a6bd9, roughness: 0.5, metalness: 0.2 })); body.scale.set(0.9, 1.9, 0.7); body.castShadow = true; g.add(body); // красный или синий корпус
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 1.1), new THREE.MeshStandardMaterial({ color: 0xfff4d8, emissive: 0xfff0c8, emissiveIntensity: 1.1 })); glass.position.set(0, 1.25, -0.36); g.add(glass); // светящаяся витрина
+  g.position.set(x, 0, z); scene.add(g); // ставим в статичные мировые координаты
+  envObjects.push({ mesh: g, z, kind: 'vending' }); // регистрируем для зачистки
+} // конец торгового автомата
+function addParked(x, z) { // припаркованный кебаб-кар/фургон у обочины (строго вне трассы)
+  const g = new THREE.Group(); // группа машины
+  const c = [0x8e3a3a, 0x3a5a8e, 0x6b6b5a, 0xb8862e][Math.floor(Math.random() * 4)]; // случайный цвет кузова
+  const body = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ color: c, roughness: 0.4, metalness: 0.5 })); body.scale.set(1.7, 0.55, 3.4); body.position.y = 0.25; body.castShadow = true; g.add(body); // кузов
+  const cabin = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ color: 0x1c222a, roughness: 0.3, metalness: 0.6 })); cabin.scale.set(1.5, 0.5, 1.8); cabin.position.set(0, 1.0, 0.2); g.add(cabin); // тёмная кабина со стёклами
+  for (const wx of [-0.8, 0.8]) for (const wz of [-1.1, 1.1]) { const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.2, 10), new THREE.MeshStandardMaterial({ color: 0x14161a, roughness: 0.9 })); wheel.rotation.z = Math.PI / 2; wheel.position.set(wx, 0.28, wz); g.add(wheel); } // 4 колеса
+  g.position.set(x, 0, z); scene.add(g); // ставим в статичные мировые координаты
+  envObjects.push({ mesh: g, z, kind: 'parked' }); // регистрируем для зачистки
+} // конец припаркованной машины
+for (const res of [sandMat, oceanMat, foamMat, boxGeo, treeGeo, capGeo, roofCapMat, concreteMat, corniceMat, awningMat, rustMat, acidMat, waterMat, zebraMat, barrelGeo, barrelRibGeo, barrelMat]) res.userData.shared = true; // единый кэш общих геометрий и материалов: создаются один раз при инициализации и НИКОГДА не удаляются при зачистке сегментов — без этого disposeMesh ломал текстуры и меши у соседних объектов
+function addHouse(x, z, far, variant) { // поставить дом (variant = индекс биома); far = дальний фоновый ряд
   const g = new THREE.Group(); // группа дома
-  const mat = new THREE.MeshStandardMaterial({ map: FACADES[variant], roughness: 0.85 }); // фасадный материал с текстурой темы
-  if (far) { // дальняя ВЫСОТКА: этажерка из двух объёмов (нижняя и верхняя часть разной ширины)
-    const lower = new THREE.Mesh(boxGeo, mat); lower.scale.set(9, 10, 7); lower.castShadow = true; g.add(lower); // нижняя широкая часть башни
-    const upper = new THREE.Mesh(boxGeo, mat); upper.scale.set(6, 5, 5); upper.position.y = 10; upper.castShadow = true; g.add(upper); // сужающийся верх башни
-  } else { // ближние дома случайных типов: коттедж со скатной крышей, коробка с плоской крышей или низкий сарай
-    const kind = Math.random(); // выбираем тип дома
-    if (kind < 0.45) { // коттедж со скатной крышей и трубой
-      const body = new THREE.Mesh(boxGeo, mat); body.scale.set(5.2, 4.4, 5.6); body.castShadow = true; g.add(body); // коробка дома
-      const roof = new THREE.Mesh(new THREE.ConeGeometry(4.2, 2.2, 4), new THREE.MeshStandardMaterial({ color: 0x6b4a32, roughness: 0.9 })); roof.position.y = 4.4; roof.rotation.y = Math.PI / 4; roof.castShadow = true; g.add(roof); // четырёхскатная крыша (пирамида)
-      const chimney = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ color: 0x3a3030 })); chimney.scale.set(0.5, 1.4, 0.5); chimney.position.set(1.3, 5.4, 0); g.add(chimney); // труба на крыше
-      const cap = new THREE.Mesh(capGeo, roofCapMat); cap.scale.set(1.6, 0.8, 1.6); cap.position.y = 4.4; g.add(cap); // снежная шапка на конусе крыши
-      if (Math.random() < 0.7) addShopDetails(g, 5.2, 5.6, variant); // магазинчик с вывеской, навесом, дверью и урной у входа
-      if (variant === 2) addCyberDetails(g, 5.2, 4.4, 5.6); // детали японского киберпанка: навес, балкон, вывеска, цветы
-    } else if (kind < 0.8) { // простая коробка с плоской снежной крышей
-      const body = new THREE.Mesh(boxGeo, mat); body.scale.set(5.5, 5, 6); body.castShadow = true; g.add(body); // коробка дома
-      const roof = new THREE.Mesh(boxGeo, roofCapMat); roof.scale.set(5.7, 0.22, 6.2); roof.position.y = 5.0; g.add(roof); // плоская белая крыша
-      if (Math.random() < 0.7) addShopDetails(g, 5.5, 6, variant); // магазинчик с вывеской, навесом, дверью и урной у входа
-      if (variant === 2) addCyberDetails(g, 5.5, 5, 6); // детали японского киберпанка: навес, балкон, вывеска, цветы
-    } else { // низкий сарай/гараж
-      const body = new THREE.Mesh(boxGeo, mat); body.scale.set(6.5, 2.6, 5); body.castShadow = true; g.add(body); // низкий широкий сарай
-      const roof = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ color: 0x444a55, roughness: 0.8 })); roof.scale.set(6.7, 0.2, 5.2); roof.position.y = 2.6; roof.rotation.z = 0.06; g.add(roof); // тёмная крыша с наклоном
-    }
+  const mat = new THREE.MeshStandardMaterial({ map: FACADES[variant], roughness: 0.85 }); // фасадный материал с текстурой биома
+  if (far) { // фоновая высотка: этажерка из двух объёмов разной ширины (2-й/3-й ряд фона)
+    const lower = new THREE.Mesh(boxGeo, mat); lower.scale.set(9, 10 + variant * 2, 7); lower.castShadow = true; g.add(lower); // нижняя широкая часть башни
+    const upper = new THREE.Mesh(boxGeo, mat); upper.scale.set(6, 5, 5); upper.position.y = 10 + variant * 2; upper.castShadow = true; g.add(upper); // сужающийся верх
+    if (variant === 1 && Math.random() < 0.5) addDowntownDetails(g, 9, 15, 7); // даунтаунские неоны и на фоновых башнях
+  } else { // ближние дома с реальной глубиной фасада
+    const w = 5.2 + Math.random() * 1.6, d = 5.4 + Math.random() * 1.4; // ширина и глубина тела дома
+    const floors = variant === 1 ? 4 + Math.floor(Math.random() * 4) : 2 + Math.floor(Math.random() * 3); // даунтаун выше (5–8 эт.), квартал ниже (2–4 эт.)
+    const h = floors * 2.7; // высота тела по этажам
+    const body = new THREE.Mesh(boxGeo, mat); body.scale.set(w, h, d); body.castShadow = true; body.receiveShadow = true; g.add(body); // тело дома с нишами окон из текстуры
+    const recess = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ color: 0x241f18, roughness: 0.9 })); recess.scale.set(w * 0.55, 2.1, 0.5); recess.position.set(0, 1.15, -d / 2 - 0.1); g.add(recess); // углублённая витрина 1-го этажа (тёмная ниша, торчит из стены)
+    if (variant === 0) { addTokyoDetails(g, w, h, d); if (Math.random() < 0.6) addACUnit(g, w, h, d); } // каркас, маркизы, вывески, балконы + крутящийся кондиционер старого квартала
+    else if (variant === 1) { addDowntownDetails(g, w, h, d); const cap = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ color: 0x14101e, roughness: 0.7 })); cap.scale.set(w + 0.3, 0.3, d + 0.3); cap.position.y = h; g.add(cap); } // техническая крыша небоскрёба
+    else { if (Math.random() < 0.6) addShopDetails(g, w, d, variant); const cap = new THREE.Mesh(boxGeo, roofCapMat); cap.scale.set(w + 0.3, 0.2, d + 0.3); cap.position.y = h; g.add(cap); } // набережная: магазины и снежная кромка крыши
   }
   g.position.set(x, 0, z); scene.add(g); // ставим в статичные мировые координаты
   envObjects.push({ mesh: g, z, kind: 'house', far, facadeMat: mat }); // сохраняем для темы и зачистки позади
 } // конец дома
-function addTree(x, z) { // поставить дерево случайного вида: сосна, лиственное, куст или сухое голое
+const TREE_TRUNK = [0x4c5a28, 0x2a4a3d, 0x2e4a3a, 0x2a2a30, 0x5a6b20, 0x3a6b3a]; // цвета крон под биомы (назначаются при создании — белых непрокрашенных деревьев больше нет)
+const TREE_CAP = [0xf0ece4, 0x2a1a30, 0xbfd4e8, 0x8a8a92, 0xa8c858, 0xd8c89a]; // цвета шапок под биомы
+const TREE_CAP_ON = [true, false, true, false, false, false]; // у даунтауна, туннеля, промзоны и пляжа шапок нет
+function addTree(x, z, biome) { // поставить дерево случайного вида: сосна, лиственное, куст или сухое голое
   const g = new THREE.Group(); // группа дерева
   const kind = Math.random(); // выбираем вид дерева
   let trunkMat = null, capMat = null, capMesh = null; // ссылки на материалы для смены темы
   if (kind < 0.4) { // сосна с шапкой (как раньше)
-    trunkMat = new THREE.MeshStandardMaterial({ roughness: 0.95 }); // материал кроны сосны
+    trunkMat = new THREE.MeshStandardMaterial({ color: TREE_TRUNK[biome], roughness: 0.95 }); // тёмно-зелёная хвоя в цвете биома
     const trunk = new THREE.Mesh(treeGeo, trunkMat); trunk.castShadow = true; g.add(trunk); // конус кроны
-    capMat = new THREE.MeshStandardMaterial({ roughness: 1 }); // материал шапки
-    capMesh = new THREE.Mesh(capGeo, capMat); capMesh.castShadow = true; g.add(capMesh); // снежная шапка
+    capMat = new THREE.MeshStandardMaterial({ color: TREE_CAP[biome], roughness: 1 }); // материал шапки в цвете биома
+    capMesh = new THREE.Mesh(capGeo, capMat); capMesh.castShadow = true; capMesh.visible = TREE_CAP_ON[biome]; g.add(capMesh); // снежная шапка
   } else if (kind < 0.72) { // лиственное дерево: ствол и шаровая крона
     const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 1.4, 6), new THREE.MeshStandardMaterial({ color: 0x4a3428, roughness: 1 })); trunk.position.y = 0.7; trunk.castShadow = true; g.add(trunk); // коричневый ствол
-    trunkMat = new THREE.MeshStandardMaterial({ roughness: 0.95 }); // материал кроны лиственного дерева
+    trunkMat = new THREE.MeshStandardMaterial({ color: TREE_TRUNK[biome], roughness: 0.95 }); // крона в цвете биома
     const crown1 = new THREE.Mesh(new THREE.SphereGeometry(0.9, 8, 6), trunkMat); crown1.scale.set(1, 0.72, 1); crown1.position.y = 1.7; crown1.castShadow = true; g.add(crown1); // нижний шар кроны
     const crown2 = new THREE.Mesh(new THREE.SphereGeometry(0.62, 8, 6), trunkMat); crown2.scale.set(1, 0.7, 1); crown2.position.y = 2.4; crown2.castShadow = true; g.add(crown2); // верхний шар кроны
   } else if (kind < 0.88) { // низкий куст у земли
-    trunkMat = new THREE.MeshStandardMaterial({ roughness: 1 }); // материал куста
+    trunkMat = new THREE.MeshStandardMaterial({ color: TREE_TRUNK[biome], roughness: 1 }); // куст в цвете биома
     const bush = new THREE.Mesh(new THREE.SphereGeometry(0.65, 7, 5), trunkMat); bush.scale.set(1.1, 0.55, 1.1); bush.position.y = 0.32; bush.castShadow = true; g.add(bush); // приплюснутый шар-куст
   } else { // сухое голое дерево без кроны (зимой и в дождь выглядит атмосферно)
     const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.15, 2.2, 6), new THREE.MeshStandardMaterial({ color: 0x3a2f2a, roughness: 1 })); trunk.position.y = 1.1; trunk.castShadow = true; g.add(trunk); // тонкий голый ствол
@@ -296,7 +658,8 @@ function addTree(x, z) { // поставить дерево случайного
 function addArch(z) { // поставить арку с гирляндой
   const g = new THREE.Group(); // группа арки
   g.add(new THREE.Mesh(new THREE.TorusGeometry(4.4, 0.06, 6, 24, Math.PI), new THREE.MeshStandardMaterial({ color: 0x4a3324 }))); // бронзовая дуга
-  for (let b = 0; b <= 8; b++) { const a = (b / 8) * Math.PI; const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 6, 6), new THREE.MeshStandardMaterial({ color: 0xffcf5c, emissive: 0xffcf5c, emissiveIntensity: 1.4 })); bulb.position.set(Math.cos(a) * 4.4, Math.sin(a) * 4.4, 0); g.add(bulb); } // 9 лампочек на дуге
+  g.userData.bulbs = []; // лампочки для бегущей волны света
+  for (let b = 0; b <= 8; b++) { const a = (b / 8) * Math.PI; const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 6, 6), new THREE.MeshStandardMaterial({ color: 0xffcf5c, emissive: 0xffcf5c, emissiveIntensity: 1.4 })); bulb.position.set(Math.cos(a) * 4.4, Math.sin(a) * 4.4, 0); g.add(bulb); g.userData.bulbs.push({ m: bulb, ph: b * 0.7 }); } // 9 лампочек на дуге с фазой по позиции
   g.position.set(0, 0, z); scene.add(g); // ставим в статичные мировые координаты
   envObjects.push({ mesh: g, z, kind: 'arch' }); // сохраняем для зачистки позади
 } // конец арки
@@ -304,78 +667,227 @@ function addLamp(x, z) { // поставить фонарный столб
   const g = new THREE.Group(); // группа фонаря
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 3.6, 6), new THREE.MeshStandardMaterial({ color: 0x2a2f38, metalness: 0.8, roughness: 0.4 })); pole.position.y = 1.8; pole.castShadow = true; g.add(pole); // металлический полюс
   const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), new THREE.MeshStandardMaterial({ color: 0xffe6b3, emissive: 0xffcf5c, emissiveIntensity: 2.2 })); bulb.position.y = 3.6; g.add(bulb); // тёплая лампа
+  g.userData.bulb = bulb; g.userData.ph = Math.random() * 6; // лампа мерцает со случайной фазой
   g.position.set(x, 0, z); scene.add(g); // ставим в статичные мировые координаты
   envObjects.push({ mesh: g, z, kind: 'lamp' }); // сохраняем для зачистки позади
 } // конец фонаря
+const mountainTex = canvasTex(128, 128, (g, w, h) => { // скальная текстура горы: тёмный камень и снежная вершина
+  g.fillStyle = '#2a2f3d'; g.fillRect(0, 0, w, h); // тёмная скала
+  for (let i = 0; i < 300; i++) { g.fillStyle = `rgba(200,210,225,${Math.random() * 0.08})`; g.fillRect(Math.random() * w, Math.random() * h, 3, 2); } // светлые выступы камня
+  g.fillStyle = 'rgba(240,236,228,.85)'; g.beginPath(); g.moveTo(0, 0); g.lineTo(w, 0); g.lineTo(w, 18); g.lineTo(0, 26); g.closePath(); g.fill(); // снежная вершина с неровной линией
+}); // конец текстуры горы
 function addMountain(x, z) { // поставить дальнюю гору
-  const m = new THREE.Mesh(new THREE.ConeGeometry(28, 26 + Math.random() * 8, 5), new THREE.MeshStandardMaterial({ color: 0x2a2f3d, roughness: 1 })); // тёмная гора
+  const m = new THREE.Mesh(new THREE.ConeGeometry(28, 26 + Math.random() * 8, 5), new THREE.MeshStandardMaterial({ map: mountainTex, roughness: 1 })); // гора со скальной текстурой
   m.position.set(x, 0, z); scene.add(m); // ставим в статичные мировые координаты
   envObjects.push({ mesh: m, z, kind: 'mountain' }); // сохраняем для зачистки позади
 } // конец горы
-let nextEnvZ = 0; // курсор генерации окружения впереди игрока
-function spawnEnvAhead() { // догенерируем окружение до 420 м впереди игрока
-  while (nextEnvZ > pz - 420) { // пока впереди осталось меньше 420 м
-    for (const side of [-1, 1]) { // дома по обе стороны улицы
-      addHouse(side * (10.5 + Math.random() * 1.5), nextEnvZ - Math.random() * 10, false, weatherIdx); // ближний дом
-      if (Math.random() < 0.6) addHouse(side * (22 + Math.random() * 8), nextEnvZ - Math.random() * 12, true, weatherIdx); // дальняя высотка
+let nextEnvZ = 10; // курсор генерации окружения впереди игрока (стартовые чанки идут и от z=+10 позади игрока)
+function spawnEnvAhead() {
+  // 160 м тумана + запас на один сегмент. Граница привязана к дистанции, а не к локальной оси Z.
+  while (nextEnvZ > pz - 205) {
+    const boundary = pz - (nextBiomeDist - dist);
+    const biome = biomeAt(nextEnvZ);
+    const step = WEATHERS[biome].style === 'tunnel' ? 24 : 16 + Math.random() * 10;
+    const segmentZ = nextEnvZ;
+    // Начинаем новый участок ровно на границе, даже если длина предыдущего шага больше.
+    nextEnvZ = segmentZ > boundary ? Math.max(boundary, segmentZ - step) : segmentZ - step;
+    const style = WEATHERS[biome].style;
+    if (style === 'tunnel') { // закрытый туннель: стены, арки, трубы, сигнальные лампы
+      addTunnelSegment(segmentZ); // сегмент туннеля со всеми деталями
+ // сегменты через 24 м
+      continue; // других объектов туннель не требует
     }
-    for (const side of [-1, 1]) if (Math.random() < 0.8) addTree(side * (5.8 + Math.random() * 2.4), nextEnvZ - Math.random() * 8); // ёлки по обеим сторонам
-    if (weatherIdx === 2 && Math.random() < 0.4) addPowerPole((Math.random() < 0.5 ? -1 : 1) * 5.0, nextEnvZ); // опоры ЛЭП с проводами для киберпанк-улицы
-    if (Math.random() < 0.35) addArch(nextEnvZ); // арка с гирляндой через ~26 м
-    if (Math.random() < 0.5) addLamp((Math.random() < 0.5 ? -1 : 1) * 4.4, nextEnvZ - Math.random() * 6); // фонарь через ~29 м
-    if (Math.random() < 0.15) addMountain((Math.random() < 0.5 ? -1 : 1) * (55 + Math.random() * 20), nextEnvZ - Math.random() * 40); // редкая дальняя гора
-    if (Math.random() < 0.2) { const z = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 5), zebraMat); z.rotation.x = -Math.PI / 2; z.position.set(0, 0.015, nextEnvZ - 5); crosswalks.push(z); scene.add(z); envObjects.push({ mesh: z, z: nextEnvZ - 5, kind: 'zebra' }); } // пешеходный переход
-    nextEnvZ -= 16 + Math.random() * 10; // следующая порция через 16–26 м
+    if (style === 'canal') { // набережная: с одной стороны вода и ограждение, с другой — дома
+      addCanalSide(-1, segmentZ); addHouse(11.5 + Math.random(), segmentZ - Math.random() * 8, false, biome); // вода слева, дом справа
+      if (Math.random() < 0.2) addBarge(-11 - Math.random() * 4, segmentZ - Math.random() * 15); // медленная баржа на канале с габаритными огнями
+      if (Math.random() < 0.5) addHouse(24 + Math.random() * 6, segmentZ - 10, true, biome); // фоновая высотка справа
+      addSkyline(-26 - Math.random() * 8, segmentZ - 20); // скайлайн небоскрёбов на противоположном берегу
+      if (Math.random() < 0.25) addMountain((Math.random() < 0.5 ? -1 : 1) * (40 + Math.random() * 15), segmentZ - 30); // дальняя гора закрывает горизонт
+    } else if (style === 'plant') { // промзона: корпуса цехов, бочки, кабели, градирни и трубы на фоне
+      for (const side of [-1, 1]) { // цеха по обе стороны трассы
+        if (Math.random() < 0.75) addPlantBuilding(side * (11.5 + Math.random() * 2), segmentZ - Math.random() * 10); // ближний корпус цеха
+        addBarrels(side * (6.2 + Math.random() * 2.5), segmentZ - Math.random() * 12); // груздь жёлтых бочек у обочины
+        if (Math.random() < 0.5) addChimney(side * (24 + Math.random() * 10), segmentZ - Math.random() * 25); // красно-белая труба на фоне
+      }
+      if (Math.random() < 0.5) addCoolingTower((Math.random() < 0.5 ? -1 : 1) * (30 + Math.random() * 12), segmentZ - 15); // огромная градирня с паром (S.T.A.L.K.E.R.)
+      if (Math.random() < 0.3) addReactorDome((Math.random() < 0.5 ? -1 : 1) * (26 + Math.random() * 10), segmentZ - 20); // купол реактора
+      if (Math.random() < 0.4) addCableSpan(segmentZ); // пучок кабелей поперёк коридора
+      if (Math.random() < 0.3) addLamp((Math.random() < 0.5 ? -1 : 1) * 4.4, segmentZ - Math.random() * 6); // аварийный фонарь
+    } else if (style === 'beach') { // пляж: песок и океан слева, бунгало и пальмы справа, зонты, шезлонги, пирс и яхты
+      addBeachSide(-1, segmentZ); // золотистый песок с дюнами и бирюзовый океан с пеной
+      for (const side of [-1, 1]) if (Math.random() < 0.7) addBoardwalkEdge(side, segmentZ - Math.random() * 4); // столбики ограждения вдоль краёв променада
+      if (Math.random() < 0.6) addBeachHut(11.5 + Math.random() * 2, segmentZ - Math.random() * 10); // бунгало на сваях справа, строго на песке
+      for (const side of [-1, 1]) if (Math.random() < 0.6) addPalm(side * (5.6 + Math.random() * 2.5), segmentZ - Math.random() * 8); // изогнутые пальмы у краёв настила
+      if (Math.random() < 0.5) addUmbrella(-5 - Math.random() * 1.5, segmentZ - Math.random() * 8); // полосатый зонт на песке
+      if (Math.random() < 0.4) addUmbrella(5 + Math.random() * 1.5, segmentZ - Math.random() * 8); // зонт и справа у променада
+      if (Math.random() < 0.4) addLounger(-5.5 - Math.random() * 2, segmentZ - Math.random() * 10); // шезлонг рядом с зонтом
+      if (Math.random() < 0.35) addLounger(5.5 + Math.random() * 2, segmentZ - Math.random() * 10); // шезлонг справа
+      if (Math.random() < 0.35) addSurfboard(-4.8 - Math.random() * 2, segmentZ - Math.random() * 10); // доска для сёрфа в песке
+      if (Math.random() < 0.15) addLifeguardTower(-7, segmentZ - 6); // будка спасателей на сваях
+      if (Math.random() < 0.1) addPier(segmentZ - 10); // деревянный пирс в океан
+      if (Math.random() < 0.3) addYacht(-32 - Math.random() * 12, segmentZ - Math.random() * 25); // яхта на горизонте
+      if (Math.random() < 0.35) addIsland(-48 - Math.random() * 10, segmentZ - 30); // остров на горизонте слева
+      if (Math.random() < 0.2) addIsland((Math.random() < 0.5 ? -1 : 1) * (50 + Math.random() * 12), segmentZ - Math.random() * 40); // силуэты тропических островов закрывают горизонт
+      // высотки и городской скайлайн на пляже отключены — только открытый берег, океан и острова на горизонте
+    } else { // квартал и даунтаун: дома с обеих сторон + многослойный фон (стороны независимы — улица асимметрична)
+      for (const side of [-1, 1]) { // каждая сторона бросает свои кости: ритм высот и пропусков разный
+        const roll = Math.random(); // единый бросок для этой стороны улицы
+        if (style === 'tokyo' && roll < 0.22) addAlley(side, segmentZ); // проулок с трубами и дальней постройкой вместо дома
+        else if (roll < 0.9) addHouse(side * (10.5 + Math.random() * 1.5), segmentZ - Math.random() * 10, false, biome); // ближний объёмный дом
+        // иначе 10% — пустое место: разрядка ритма улицы
+        if (Math.random() < 0.85) addHouse(side * (22 + Math.random() * 8), segmentZ - Math.random() * 12, true, biome); // 2-й ряд высоток
+        if (Math.random() < 0.8) addSkyline(side * (34 + Math.random() * 14), segmentZ - Math.random() * 30); // 3-й ряд: силуэты скайлайна закрывают небо
+        if (Math.random() < 0.18) addVending(side * (6.6 + Math.random() * 0.6), segmentZ - Math.random() * 10); // торговый автомат у обочины
+        if (Math.random() < 0.12) addParked(side * (7.6 + Math.random() * 0.5), segmentZ - Math.random() * 10); // припаркованная машина вне трассы
+      }
+    }
+    if (style === 'tokyo') { // уют старого квартала: деревья, ЛЭП, гирлянды
+      for (const side of [-1, 1]) if (Math.random() < 0.8) addTree(side * (5.8 + Math.random() * 2.4), segmentZ - Math.random() * 8, biome); // деревья по обеим сторонам
+      if (Math.random() < 0.4) addPowerPole((Math.random() < 0.5 ? -1 : 1) * 5.0, segmentZ); // опоры ЛЭП с проводами
+    } else if (style === 'downtown') { // плотный центр: фонари вместо деревьев, гуще фон
+      for (const side of [-1, 1]) if (Math.random() < 0.6) addLamp(side * 4.4, segmentZ - Math.random() * 6); // уличные фонари
+      if (Math.random() < 0.3) addArch(segmentZ); // праздничные арки над дорогой теперь живут только в даунтауне
+    } else if (style === 'canal') { // набережная: фонари вдоль воды
+      addLamp(4.4, segmentZ - Math.random() * 6); // фонарь справа
+    }
+    if (style !== 'tunnel' && Math.random() < 0.2) { const z = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 5), zebraMat); z.rotation.x = -Math.PI / 2; z.position.set(0, 0.015, segmentZ - 5); scene.add(z); envObjects.push({ mesh: z, z: segmentZ - 5, kind: 'zebra' }); } // пешеходный переход (в crosswalks НЕ добавляем — иначе floating origin сдвигал бы его дважды)
+
   }
 } // конец генерации впереди
 function cullEnvBehind() { // удаляем объекты далеко позади игрока (с чисткой памяти)
-  // Расстояние зачистки больше дальности тумана любой погоды (до 150 м), чтобы объекты
-  // не исчезали на глазах у игрока, а уходили только за туман.
+  // Оставляем запас на длину сегмента и хроно-скачок назад.
   for (let i = envObjects.length - 1; i >= 0; i--) { // обратный цикл для безопасного splice
-    if (envObjects[i].z > pz + 130) { disposeMesh(envObjects[i].mesh); envObjects.splice(i, 1); } // убираем только за пределами видимости
+    if (envObjects[i].z > pz + 80) { disposeMesh(envObjects[i].mesh); envObjects.splice(i, 1); } // убираем только за пределами видимости
   }
 } // конец зачистки позади
+function animateEnv(dt) { // живая анимация окружения по биомам: ссылки лежат в userData объектов, создаются при спавне
+  acidMat.opacity = 0.55 + Math.sin(time * 3) * 0.25; // все кислотные лужи пульсируют общим материалом (одна запись — все лужи сразу)
+  for (const e of envObjects) { // один проход по всем активным объектам
+    const u = e.mesh.userData; // метки анимации этого объекта
+    if (u.neons) for (const n of u.neons) n.m.material.emissiveIntensity = 0.7 + Math.abs(Math.sin(time * 2.6 + n.ph)) * 1.6; // неоновые вывески переливаются (неоновый город)
+    if (u.bulbs) for (const b of u.bulbs) b.m.material.emissiveIntensity = 0.5 + Math.abs(Math.sin(time * 3.2 - b.ph)) * 1.7; // лампочки арки бегут волной по дуге
+    if (u.bulb) u.bulb.material.emissiveIntensity = 1.9 + Math.sin(time * 7 + u.ph) * 0.35 + (Math.random() < 0.01 ? -0.9 : 0); // фонарь тепло мерцает и редко моргает (старый квартал)
+    if (u.fans) for (const f of u.fans) f.rotation.z += dt * 9; // вентилятор кондиционера крутится
+    if (u.steams) for (const s of u.steams) { s.m.position.y += dt * (1.4 + s.ph * 0.5); s.m.material.opacity = Math.max(0, 0.22 - (s.m.position.y - s.y0) * 0.012); if (s.m.position.y > s.y0 + 16) s.m.position.y = s.y0; } // пар поднимается из градирни и тает
+    if (u.beacon) u.beacon.material.emissiveIntensity = (Math.sin(time * 5 + u.ph) > 0.3) ? 3 : 0.15; // аварийный маячок мигает красным
+    if (u.bubs) for (const b of u.bubs) { b.m.position.y += dt * (0.7 + b.ph * 0.4); b.m.material.opacity = Math.max(0, 0.85 - (b.m.position.y - b.y0) * 0.55); if (b.m.position.y > b.y0 + 1.5) { b.m.position.y = b.y0; b.m.material.opacity = 0.85; } } // кислотные пузырьки всплывают и лопаются
+    if (u.lights) for (const l of u.lights) l.material.emissiveIntensity = (Math.sin(time * 2.4 + u.ph) > 0) ? 2.4 : 0.4; // габаритные огни баржи мигают
+    if (e.kind === 'foam') e.mesh.position.x = u.baseX + Math.sin(time * 0.9 + e.z * 0.05) * 0.9; // полоса пены накатывается на песок и отступает (пляж)
+    if (e.kind === 'yacht') { e.mesh.rotation.z = Math.sin(time * 0.8 + u.ph) * 0.05; e.mesh.position.y = -0.3 + Math.sin(time * 1.1 + u.ph) * 0.12; } // яхта качается на волнах
+    if (e.kind === 'palm') e.mesh.rotation.z = Math.sin(time * 1.3 + u.ph) * 0.045; // пальма качается на ветру
+    if (e.kind === 'refl') e.mesh.material.opacity = 0.1 + Math.abs(Math.sin(time * 2.1 + u.ph)) * 0.22; // блики дрожат на воде набережной
+    if (e.kind === 'boat') { e.mesh.position.z -= dt * 1.2; e.z = e.mesh.position.z; e.mesh.rotation.z = Math.sin(time * 0.9 + u.ph) * 0.03; e.mesh.position.y = -0.55 + Math.sin(time * 1.2 + u.ph) * 0.07; } // баржа медленно плывёт по каналу и покачивается
+  }
+} // конец анимации окружения
 
 // ===================== 4. СКИНЫ ИГРОКА =====================
 // Логика: все скины реализуют один и тот же интерфейс { group, update(dt, speed) }.
 // Главному циклу неважно, воксельный персонаж или GLB-модель — он просто ставит group в позицию и вызывает update().
-function createVoxelPlayer() { // создаём воксельного вайб-кодера
-  const g = new THREE.Group(); // корневая группа персонажа
-  const mat = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.85 }); // матовые материалы для ткани
-  const limb = (w, h, d, m, x, y) => { const geo = new THREE.BoxGeometry(w, h, d); geo.translate(0, -h / 2, 0); const mesh = new THREE.Mesh(geo, m); mesh.position.set(x, y, 0); g.add(mesh); return mesh; }; // смещение геометрии вниз ставит «сустав» наверху конечности — поворот вокруг X качает ногу/руку от плеча или бедра
-  const legL = limb(0.2, 0.6, 0.22, mat(0x3d2b22), -0.14, 0.6); // левая нога (коричневые брюки)
-  const legR = limb(0.2, 0.6, 0.22, mat(0x3d2b22), 0.14, 0.6); // правая нога
-  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.66, 0.36), mat(0x8e2f3f)); torso.position.y = 0.93; g.add(torso); // бордовая толстовка
-  const scarf = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.12, 0.4), mat(0xffcf5c)); scarf.position.y = 1.26; g.add(scarf); // жёлтый шарф
-  const head = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.4), mat(0xe8bf98)); head.position.y = 1.47; g.add(head); // лицо
-  const cap = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.2, 0.44), mat(0x7a2430)); cap.position.y = 1.76; g.add(cap); // бордовая шапка
-  const armL = limb(0.16, 0.5, 0.18, mat(0x8e2f3f), -0.42, 1.2); // левая рука
-  const armR = limb(0.16, 0.5, 0.18, mat(0x8e2f3f), 0.42, 1.2); // правая рука
-  let phase = 0; // накопительная фаза бега (углы поворота конечностей)
-  scene.add(g); // добавляем воксела в сцену
-  return { id: 'voxel', group: g, mixer: null, update(dt, speed) { phase += dt * (6 + speed * 0.55); const s = Math.sin(phase); legL.rotation.x = s; legR.rotation.x = -s; armL.rotation.x = -s * 0.8; armR.rotation.x = s * 0.8; g.rotation.x = 0.06 + speed * 0.005; } }; // противофаза ног (−s) создаёт шаг; чем выше скорость, тем чаще шаг и сильнее наклон вперёд
-} // конец создания воксела
-function createGlbPlayer(url, clipName, height) { // загружаем GLB-скин и приводим его к нужному размеру
+
+function createGlbPlayer(url, clipName, height, fallbackBuilder, rotY = Math.PI) { // загружаем GLB-скин и приводим его к нужному размеру; rotY — разворот лицом по трассе (у некоторых моделей перед уже на -Z)
   const g = new THREE.Group(); scene.add(g); // внешняя группа: модель загрузится асинхронно позже, а группа уже существует
-  const obj = { id: clipName, group: g, mixer: null, ready: false, update(dt, speed) { if (this.mixer) this.mixer.update(dt); g.rotation.x = 0.06 + speed * 0.005; } }; // update проигрывает скелетную анимацию через миксер
-  new THREE.GLTFLoader().load(url, (gltf) => { // колбэк вызовется, когда файл и текстуры дойдут до браузера
+  const obj = { id: clipName || url, group: g, mixer: null, ready: false, actions: {}, current: null, // actions: именованные клипы idle/run/jump
+    play(name) { const a = this.actions[name] || this.actions._def; if (!a || this.current === a) return; if (this.current) this.current.fadeOut(0.15); a.reset().fadeIn(0.15).play(); this.current = a; }, // плавный переход между клипами
+    update(dt, speed) { if (this.mixer) this.mixer.update(dt); g.rotation.x = 0.06 + speed * 0.005; // миксер + наклон корпуса
+      if (this.stepBob && state === 'playing' && grounded) { this._ph = (this._ph || 0) + dt * (6 + speed * 0.55); g.position.y += Math.abs(Math.sin(this._ph)) * 0.06; } } }; // шаговое подпрыгивание корпуса для цельных моделей (паузится в меню и прыжке)
+  const loader = new THREE.GLTFLoader(); // загрузчик модели
+  loader.load(url, (gltf) => { // колбэк вызовется, когда файл и текстуры дойдут до браузера
     const model = gltf.scene; // корневая сцена модели
     model.traverse((o) => { if (o.isMesh) o.frustumCulled = false; }); // у скелетных мешей границы считаются по bind-pose — отключаем отсечение, чтобы модель не исчезала при взмахе крыльев
     const box = new THREE.Box3().setFromObject(model); const size = box.getSize(new THREE.Vector3()); // вычисляем реальный рост модели по её габаритному ящику
     const scale = height / size.y; model.scale.setScalar(scale); // равномерный масштаб: любая модель станет ровно height метров в высоту без искажения пропорций
     model.position.set(-(box.min.x + box.max.x) / 2 * scale, -box.min.y * scale, -(box.min.z + box.max.z) / 2 * scale); // центруем по X/Z и опускаем нижнюю точку (ступни) на y = 0
-    model.rotation.y = Math.PI; g.add(model); // разворачиваем на 180°, чтобы персонаж смотрел по ходу бега (-Z), а не в камеру
-    const clip = gltf.animations.find((c) => c.name === clipName) || gltf.animations[0]; // ищем клип по имени ('Run' / 'Glide'), иначе берём первый
-    if (clip) { obj.mixer = new THREE.AnimationMixer(model); obj.mixer.clipAction(clip).play(); } // миксер связывает ключевые кадры с костями и запускает цикл
+    model.rotation.y = rotY; g.add(model); // разворачиваем лицом по ходу бега (-Z): rotY = PI для моделей, смотрящих на +Z, 0 — для смотрящих на -Z
+    if (gltf.animations.length) { // если в .glb есть клипы — раскладываем их по состояниям
+      obj.mixer = new THREE.AnimationMixer(model); // миксер связывает ключевые кадры с костями
+      const pick = (re) => gltf.animations.find((c) => re.test(c.name)); // поиск клипа по имени без учёта регистра
+      const def = gltf.animations.find((c) => c.name === clipName) || gltf.animations[0]; // клип по умолчанию: точное имя или первый
+      obj.actions._def = obj.mixer.clipAction(def); // действие по умолчанию
+      const idle = pick(/idle|stand/i), run = pick(/run|sprint|walk/i), jump = pick(/jump|leap/i); // ищем состояния
+      if (idle) obj.actions.idle = obj.mixer.clipAction(idle); // клип покоя для меню
+      if (run) obj.actions.run = obj.mixer.clipAction(run); // клип бега
+      if (jump) { obj.actions.jump = obj.mixer.clipAction(jump); obj.actions.jump.setLoop(THREE.LoopOnce); } // прыжок проигрывается один раз
+      obj.play(state === 'playing' ? 'run' : 'idle'); // сразу включаем клип под текущее состояние игры
+    } // конец настройки анимаций
     obj.ready = true; // модель загружена и готова
-  }, undefined, () => { // обработчик ошибки: если файла нет или нет сети
-    const fallback = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.6, 0.4), new THREE.MeshStandardMaterial({ color: 0x8e2f3f })); fallback.position.y = 0.8; g.add(fallback); // показываем простую фигурку, чтобы игрок не был невидимым
+    prepareHero(obj);
+  }, undefined, () => { // обработчик ошибки: если файла нет, CORS или битый .glb
+    if (fallbackBuilder) { // собираем гладкого примитивного героя вместо модели
+      const parts = fallbackBuilder(g); // строим части прямо в эту же группу
+      g.traverse((o) => { if (o.isMesh) o.frustumCulled = false; }); // отключаем отсечение частей
+      let ph = 0; // фаза покачивания
+      obj.update = (dt, speed) => { ph += dt * (6 + speed * 0.55); g.position.y = Math.abs(Math.sin(ph)) * 0.12; if (parts.limbs) parts.limbs.forEach((l, i) => { l.rotation.x = Math.sin(ph + i * Math.PI) * 0.5; }); }; // беговая анимация примитива
+    } else { // совсем простой аварийный вариант
+      const fallback = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.6, 0.4), new THREE.MeshStandardMaterial({ color: 0x8e2f3f })); fallback.position.y = 0.8; g.add(fallback); // показываем простую фигурку, чтобы игрок не был невидимым
+    } // конец ветки fallback
+    prepareHero(obj);
   }); // конец загрузки
   return obj; // возвращаем единый интерфейс скина сразу, не дожидаясь сети
 } // конец загрузчика скина
-let skinIdx = 0; // индекс активного скина в массиве
-const players = [createVoxelPlayer(), createGlbPlayer('models/tracer.glb', 'Run', 1.7), createGlbPlayer('models/shadow_fiend.glb', 'Glide', 2.1)]; // создаём три скина одним списком
-players[1].group.visible = false; players[2].group.visible = false; // скрываем лишние модели — одновременно виден только выбранный скин
+function smoothMat(color, extra = {}) { return new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.1, ...extra }); } // гладкий материал для всех примитивных героев
+function createPrimitiveHero(build) { // фабрика героя из гладких 3D-примитивов (fallback без вокселей)
+  const g = new THREE.Group(); scene.add(g); // корневая группа героя
+  const parts = build(g); // строитель возвращает части для анимации { limbs: [...] }
+  let phase = Math.random() * 6; // фаза покачивания, чтобы герои не двигались синхронно
+  g.traverse((o) => { if (o.isMesh) o.frustumCulled = false; }); // не даём камере отсекать выпирающие части
+  return { id: 'prim', group: g, mixer: null, update(dt, speed) { phase += dt * (6 + speed * 0.55); g.position.y = Math.abs(Math.sin(phase)) * 0.12; if (parts.limbs) parts.limbs.forEach((l, i) => { l.rotation.x = Math.sin(phase + i * Math.PI) * 0.5; }); } }; // беговое покачивание и махи конечностями
+} // конец фабрики
+function buildTungTung(g) { // Тунг Тунг Сахур: бревно с битой
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.28, 0.9, 6, 12), smoothMat(0x9c6b3f)); body.position.y = 0.85; g.add(body); // бревно-тело
+  const eyeW = new THREE.SphereGeometry(0.09, 10, 10), eyeB = new THREE.SphereGeometry(0.045, 8, 8), eyeM = smoothMat(0xffffff), pupM = smoothMat(0x111111); // материалы глаз
+  [-0.11, 0.11].forEach((x) => { const e = new THREE.Mesh(eyeW, eyeM); e.position.set(x, 1.15, -0.26); g.add(e); const p = new THREE.Mesh(eyeB, pupM); p.position.set(x, 1.15, -0.34); g.add(p); }); // выпученные глаза
+  const smile = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.02, 6, 12, Math.PI), smoothMat(0x2a1408)); smile.position.set(0, 0.98, -0.28); smile.rotation.z = Math.PI; g.add(smile); // улыбка
+  const bat = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.8, 10), smoothMat(0x7a4a26)); bat.position.set(0.42, 0.9, 0); bat.rotation.z = 0.5; g.add(bat); // бита в руке
+  const limbs = [-0.14, 0.14].map((x) => { const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.07, 0.3, 4, 8), smoothMat(0x6b4423)); leg.position.set(x, 0.22, 0); g.add(leg); return leg; }); // ножки
+  return { limbs }; // конечности для анимации
+} // конец Тунг Тунга
+function buildVerity(g) { // Верити: тёмная фигура в капюшоне
+  const robe = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, 0.95, 6, 12), smoothMat(0x2b2436, { roughness: 0.8 })); robe.position.y = 0.85; g.add(robe); // мантия
+  const hood = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.5, 12), smoothMat(0x241d30, { roughness: 0.8 })); hood.position.y = 1.62; g.add(hood); // капюшон-конус
+  const eyeM = smoothMat(0x66e0ff, { emissive: 0x44c0ff, emissiveIntensity: 2 }); // светящиеся глаза
+  [-0.08, 0.08].forEach((x) => { const e = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), eyeM); e.position.set(x, 1.42, -0.24); g.add(e); }); // глаза в тени капюшона
+  const limbs = [-0.14, 0.14].map((x) => { const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.07, 0.3, 4, 8), smoothMat(0x1c1626)); leg.position.set(x, 0.22, 0); g.add(leg); return leg; }); // ноги
+  return { limbs }; // конечности для анимации
+} // конец Верити
+function buildTralala(g) { // Тралалело Тралала: акула на трёх ногах в кроссовках
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.32, 1.0, 6, 12), smoothMat(0x7f96a8)); body.position.y = 0.95; body.rotation.x = 0.35; g.add(body); // тело акулы
+  const snout = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.4, 10), smoothMat(0x7f96a8)); snout.position.set(0, 1.35, -0.42); snout.rotation.x = -Math.PI / 2; g.add(snout); // морда-конус
+  const fin = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.45, 8), smoothMat(0x6b8296)); fin.position.set(0, 1.5, 0.2); fin.rotation.x = -0.5; g.add(fin); // спинной плавник
+  const eyeM = smoothMat(0xffffff), pupM = smoothMat(0x111111); // материалы глаз
+  [-0.14, 0.14].forEach((x) => { const e = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), eyeM); e.position.set(x, 1.4, -0.3); g.add(e); const p = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 6), pupM); p.position.set(x, 1.4, -0.35); g.add(p); }); // глаза
+  const limbs = [-0.2, 0, 0.2].map((x, i) => { const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.3, 4, 8), smoothMat(0x7f96a8)); leg.position.set(x, 0.25, 0.05 * (i - 1)); g.add(leg); const shoe = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 8), smoothMat(0x2266dd)); shoe.scale.set(1, 0.7, 1.4); shoe.position.set(x, 0.07, 0.05 * (i - 1) - 0.04); g.add(shoe); return leg; }); // три ноги в синих кроссовках
+  return { limbs }; // конечности для анимации
+} // конец Тралалело
+function buildBombardiro(g) { // Бомбардиро Крокодило: крокодил-бомбардировщик
+  const fus = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.32, 1.2, 12), smoothMat(0x5a6e46)); fus.position.y = 0.8; fus.rotation.x = Math.PI / 2 - 0.15; g.add(fus); // фюзеляж
+  const snout = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.2, 0.5, 10), smoothMat(0x6f8557)); snout.position.set(0, 0.98, -0.7); snout.rotation.x = Math.PI / 2 - 0.15; g.add(snout); // крокодилья морда
+  const eyeM = smoothMat(0xffdd33, { emissive: 0x554400 }); // жёлтые глаза
+  [-0.12, 0.12].forEach((x) => { const e = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), eyeM); e.position.set(x, 1.15, -0.55); g.add(e); }); // глаза
+  const wingM = smoothMat(0x4c5c3c, { side: THREE.DoubleSide }); // материал крыльев
+  [-1, 1].forEach((s) => { const w = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.04, 0.35), wingM); w.position.set(s * 0.6, 0.85, 0); g.add(w); }); // крылья бомбардировщика
+  const tail = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.5, 8), smoothMat(0x5a6e46)); tail.position.set(0, 0.72, 0.75); tail.rotation.x = Math.PI / 2 + 0.3; g.add(tail); // хвост
+  const limbs = [-0.18, 0.18].map((x) => { const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.07, 0.25, 4, 8), smoothMat(0x4c5c3c)); leg.position.set(x, 0.2, 0.1); g.add(leg); return leg; }); // лапки
+  return { limbs }; // конечности для анимации
+} // конец Бомбардиро
+const HEROES = ['Tracer', 'Nevermore', 'Тунг Тунг Сахур', 'Верити', 'Тралалело Тралала', 'Бомбардиро Крокодило']; // имена героев для карусели
+const PERKS = [ // пассивные способности героев (индекс = индекс в SKINS); описание выводится в меню «ПЕРСОНАЖИ»
+  '// Хроно-скачок — раз в 20 сек при ударе отматывает позицию на 1 сек назад (голубая вспышка)', // Трейсер
+  '// Сбор душ — каждые 10 макбуков тёмная волна ломает препятствие впереди (+50 очков)', // Невермор
+  '// Удар битой — раз в забег автоматически разбивает препятствие при столкновении (щит)', // Сахур
+  '// Магнит — постоянно притягивает макбуки с соседних полос', // Верити
+  '// Спринт — на 25% быстрее смена полос · x2 очков в биоме «Пляж»', // Тралалело
+  '// Планирование — плавное замедленное снижение в прыжке', // Бомбардиро
+]; // конец таблицы перков
+let skinIdx = Math.min(+(localStorage.getItem('vr_skin') || 0), SKINS.length - 1); // выбранный герой сохраняется в localStorage
+const players = [createGlbPlayer('models/tracer.glb', 'Run', 1.7), createGlbPlayer('models/shadow_fiend.glb', 'Glide', 2.1), createGlbPlayer('models/tung_tung_tung_sahur.glb', null, 1.9, buildTungTung), createGlbPlayer('models/veritytm__veritytm.glb', null, 1.2, buildVerity, 0), createGlbPlayer('models/tralalero_tralala.glb', null, 1.7, buildTralala), createGlbPlayer('models/bombardino_crocodilo.glb', null, 1.4, buildBombardiro)]; // карусель: все GLB развёрнуты на 180° (спиной к камере в забеге); Верити — исключение: поворот 0 и уменьшен в 1,5 раза
+players.forEach((p, i) => { p.group.visible = i === skinIdx; }); // виден только выбранный герой
+players[3].menuRot = 0; // Верити — смайл-шар: в карусели не разворачиваем, иначе лицо отворачивается от камеры
+for (const i of [2, 4, 5]) players[i].stepBob = true; // Сахур, Тралалело и Бомбардиро — цельные модели без мешей ног: шаговое подпрыгивание корпуса вместо махов ногами (Верити, Невермор и Трейсер не трогаем)
+// ---------- 3D-АУРЫ УСИЛЕНИЙ ВОКРУГ ГЕРОЯ ----------
+const aura = new THREE.Group(); scene.add(aura); aura.frustumCulled = false; // группа аур следует за героем
+const shieldAura = new THREE.Mesh(new THREE.SphereGeometry(1.15, 18, 14), new THREE.MeshBasicMaterial({ color: 0x66c8ff, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false })); shieldAura.visible = false; aura.add(shieldAura); // голубая полупрозрачная сфера щита
+const goldRings = []; // золотые кольца таймерных бонусов (магнит/разгон/призрак)
+for (let i = 0; i < 2; i++) { const ring = new THREE.Mesh(new THREE.TorusGeometry(0.85 + i * 0.3, 0.03, 8, 36), new THREE.MeshBasicMaterial({ color: 0xffd76b, transparent: true, opacity: 0.85, depthWrite: false })); ring.rotation.x = Math.PI / 2; ring.visible = false; aura.add(ring); goldRings.push(ring); } // два кольца разного радиуса
 
 // ===================== 5. ПРЕПЯТСТВИЯ И МАКБУКИ =====================
 // Логика: рядом с каждым 3D-мешем храним числа (x, z, w, h, d) — это хитбокс для проверки столкновений,
@@ -397,7 +909,32 @@ function makeObstacle(kind, lane, z) { // создать препятствие:
   const isWide = kind === 'server'; // большой двойной серверный шкаф перекрывает две полосы
   const x = isWide ? (lane === 0 ? -1.1 : 1.1) : LANES[lane]; // центр двойного шкафа — между двумя полосами
   let ledMat = null; // материал диодов этого шкафа (для мигания)
-  if (kind === 'bug') { // низкий полосатый барьер: его можно перепрыгнуть
+  const low = kind === 'bug'; // низкое препятствие (перепрыгиваемое)
+  const bstyle = WEATHERS[biomeAt(z)].style; // визуал препятствия тематизируется под текущий биом (хитбокс тот же)
+  if (bstyle === 'beach') { // ПЛЯЖ: деревянные ящики и мини-вышки спасателей
+    const wood = new THREE.MeshStandardMaterial({ color: 0x8a6a42, roughness: 1 }); // дерево настила
+    if (low) { const crate = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.85, 0.9), wood); crate.position.y = 0.425; crate.castShadow = true; g.add(crate); } // ящик
+    else { for (const sx of [-0.6, 0.6]) for (const sz of [-0.3, 0.3]) { const leg = new THREE.Mesh(boxGeo, wood); leg.scale.set(0.1, 3.0, 0.1); leg.position.set(sx * (isWide ? 1.8 : 1), 1.5, sz); g.add(leg); } // 4 сваи
+      const cab = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ color: 0xf2f2ea, roughness: 0.8 })); cab.scale.set(isWide ? 3.4 : 1.8, 1.1, 1.0); cab.position.y = 3.0; cab.castShadow = true; g.add(cab); // белая будка
+      const stripe = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ color: 0xd94040, roughness: 0.8 })); stripe.scale.set((isWide ? 3.44 : 1.84), 0.28, 1.04); stripe.position.y = 3.1; g.add(stripe); } // красная полоса
+  } else if (bstyle === 'plant') { // АЭС: бетонный блок и стопка жёлтых бочек с искоркой
+    if (low) { const block = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.85, 0.6), concreteMat); block.position.y = 0.425; block.castShadow = true; g.add(block); } // бетонный блок
+    else { for (const [bx, by] of [[-0.35, 0.45], [0.35, 0.45], [0, 1.35]]) { const bar = new THREE.Mesh(barrelGeo, barrelMat); bar.position.set(bx * (isWide ? 2 : 1), by, 0); bar.castShadow = true; g.add(bar); } // пирамида из бочек
+      ledMat = new THREE.MeshStandardMaterial({ color: 0x9ae83c, emissive: 0x9ae83c, emissiveIntensity: 2 }); // кислотно-зелёная искра
+      g.add(new THREE.Mesh(new THREE.SphereGeometry(0.14, 6, 5), ledMat)); } // светящаяся капля кислоты между бочками
+  } else if (bstyle === 'downtown') { // НЕОНОВЫЙ ГОРОД: голографический шлагбаум и терминал
+    if (low) { const holo = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.85, 0.08), new THREE.MeshStandardMaterial({ color: 0xff4bd8, emissive: 0xff4bd8, emissiveIntensity: 1.2, transparent: true, opacity: 0.55 })); holo.position.y = 0.425; g.add(holo); } // розовый голо-барьер
+    else { const term = new THREE.Mesh(new THREE.BoxGeometry(isWide ? 3.2 : 1.7, 2.9, 0.9), new THREE.MeshStandardMaterial({ color: 0x16161e, roughness: 0.4, metalness: 0.6 })); term.position.y = 1.45; term.castShadow = true; g.add(term); // чёрный терминал
+      ledMat = new THREE.MeshStandardMaterial({ color: 0x3ce8ff, emissive: 0x3ce8ff, emissiveIntensity: 1.8 }); // голубой экран
+      const scr = new THREE.Mesh(new THREE.PlaneGeometry(isWide ? 2.6 : 1.3, 1.8), ledMat); scr.position.set(0, 1.6, 0.47); g.add(scr); } // светящийся экран терминала
+  } else if (bstyle === 'tokyo' || bstyle === 'canal') { // СТАРЫЙ КВАРТАЛ / МОСТ: конусы, автоматы, бетонные ограждения
+    if (low) { for (const cx of [-0.5, 0.5]) { const cone = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.8, 8), new THREE.MeshStandardMaterial({ color: 0xff8b3c, roughness: 0.7 })); cone.position.set(cx, 0.4, 0); cone.castShadow = true; g.add(cone); } // два дорожных конуса
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.1, 0.1), new THREE.MeshStandardMaterial({ color: 0xf5e6c8, emissive: 0xf5e6c8, emissiveIntensity: 0.4 })); bar.position.y = 0.55; g.add(bar); } // белая рейка между ними
+    else if (bstyle === 'tokyo') { const vend = new THREE.Mesh(new THREE.BoxGeometry(isWide ? 3.2 : 1.7, 3.0, 0.9), new THREE.MeshStandardMaterial({ color: 0xd94b4b, roughness: 0.5 })); vend.position.y = 1.5; vend.castShadow = true; g.add(vend); // красный автомат
+      ledMat = new THREE.MeshStandardMaterial({ color: 0xfff4d8, emissive: 0xfff0c8, emissiveIntensity: 1.4 }); const glass = new THREE.Mesh(new THREE.PlaneGeometry(isWide ? 2.6 : 1.3, 1.6), ledMat); glass.position.set(0, 1.9, 0.47); g.add(glass); } // светящаяся витрина
+    else { const fence = new THREE.Mesh(new THREE.BoxGeometry(isWide ? 3.4 : 1.9, 2.9, 0.5), concreteMat); fence.position.y = 1.45; fence.castShadow = true; g.add(fence); // бетонное ограждение моста
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(isWide ? 3.0 : 1.5, 0.25, 0.54), new THREE.MeshStandardMaterial({ color: 0xe8e8e0, roughness: 0.9 })); strip.position.y = 2.6; g.add(strip); } // белая кромка
+  } else if (kind === 'bug') { // низкий полосатый барьер: его можно перепрыгнуть
     const s = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.85, 0.4), new THREE.MeshStandardMaterial({ map: stripeTex })); s.position.y = 0.425; s.castShadow = true; g.add(s); // центр поднят на половину высоты, чтобы барьер стоял на земле
   } else if (kind === 'rack') { // одиночный серверный шкаф: перепрыгнуть нельзя, нужно сменить полосу
     const body = new THREE.Mesh(new THREE.BoxGeometry(1.7, 3.1, 0.9), new THREE.MeshStandardMaterial({ map: serverTex, color: 0xb8c0cc, metalness: 0.5, roughness: 0.5 })); body.position.y = 1.55; body.castShadow = true; g.add(body); // корпус с серверной текстурой и тенью
@@ -429,25 +966,28 @@ function placeMacLine(lane, z, count, gap) { for (let i = 0; i < count; i++) mak
 // Конечный автомат состояний: 'title' (меню) → 'playing' (забег) ⇄ 'paused' (пауза), из playing → 'gameover'.
 // Логика обновления в главном цикле выполняется только в состоянии 'playing'.
 let state = 'title', laneIdx = 1, px = 0, py = 0, vy = 0, grounded = true, speed = SPEED_START, pz = 0, dist = 0, macsGot = 0, score = 0; // индекс полосы (0..2), плавная позиция px, высота py и вертикальная скорость vy
+let rewardScore = 0;
 let powSpeed = 0, powMagnet = 0, powGhost = 0, hasShield = false, nextZ = -30, chunkN = 0, time = 0; // остатки времени бустов, флаг щита и курсор генератора nextZ
+let chronoCd = 0, sahurShield = false, jumpCount = 0, combo = 1, comboN = 0, ticketsDone = false; // кулдаун хроно-скачка, одноразовая бита, счётчик прыжков, комбо-множитель и флаг тикетов
+const RANKS = ['Junior', 'Middle', 'Senior']; // ранги игрока по мини-тикетам
+let rankIdx = Math.min(2, +(localStorage.getItem('vr_rank') || 0)); // текущий ранг из localStorage
+const TICKETS = [ // мини-тикеты на забег: [текст, условие выполнения]
+  ['собрать 50 макбуков', () => macsGot >= 50], // задача 1: макбуки
+  ['пробежать 500м', () => dist >= 500], // задача 2: дистанция
+  ['сделать 15 прыжков', () => jumpCount >= 15], // задача 3: прыжки
+]; // конец таблицы тикетов
 let best = +(localStorage.getItem('vr_best') || 0); // читаем рекорд из памяти браузера; унарный + превращает строку в число
 $('best').textContent = best; // сразу выводим рекорд в панель счёта
-let weatherIdx = 1, nextWeatherT = 20, wFogN = 40, wFogF = 140; // текущая погода, время смены и целевые границы тумана
-function applyThemeModels(w) { // меняет САМИ фасады домов и виды деревьев под тему погоды (пол остаётся всегда одинаковым)
-  const TRUNK = [0x2e4a3a, 0x4c5228, 0x3d2a4a, 0x2f6b3a]; // кроны ёлок: мокрая сосна, оливковая, сухая фиолетовая, сочная зелёная
-  const CAP = [0xbfd4e8, 0xf0ece4, 0x2a1a30, 0xa8e6a0]; // шапки ёлок: ледяная, белый снег, тёмная, светло-зелёная
-  const CAP_ON = [true, true, false, false]; // у киберпанка и зелени снежных шапок нет (сухие/летние деревья)
-  for (const o of envObjects) { // идём по всем объектам окружения
-    if (o.kind === 'house') { // дом: подменяем фасадную ТЕКСТУРУ на текстуру текущей погоды
-      o.facadeMat.map = FACADES[weatherIdx]; // новая фасадная текстура под тему
-      o.facadeMat.needsUpdate = true; // пересобираем материал с новой текстурой
-    } else if (o.kind === 'tree') { // дерево: меняем цвет кроны и шапки + видимость шапки (учитываем все виды)
-      if (o.trunkMat) o.trunkMat.color.setHex(TRUNK[weatherIdx]); // цвет кроны/куста под тему
-      if (o.capMat) o.capMat.color.setHex(CAP[weatherIdx]); // цвет шапки под тему
-      if (o.capMesh) o.capMesh.visible = CAP_ON[weatherIdx]; // у зелёной и киберпанк темы шапки прячем
-    }
-  }
-} // конец смены моделей под тему
+let weatherIdx = 0, nextBiomeDist = 600, wFogN = 40, wFogF = 140; // текущий биом, дистанция следующей смены и целевые границы тумана
+function chooseNextBiome(current) {
+  const idx = Math.floor(Math.random() * (WEATHERS.length - 1));
+  return idx >= current ? idx + 1 : idx;
+}
+// Дальность генерации меньше минимальной длины биома (500 м).
+let nextBiome = chooseNextBiome(weatherIdx);
+function biomeAt(z) {
+  return z <= pz - (nextBiomeDist - dist) ? nextBiome : weatherIdx;
+}
 const wTarget = { sky: new THREE.Color(), fog: new THREE.Color(), hemiSky: new THREE.Color(), hemiGnd: new THREE.Color(), sun: new THREE.Color(), part: new THREE.Color() }; // целевые цвета для плавного перехода
 function applyWeather(idx, instant = false) { // переключает погоду и палитру (instant=true — мгновенно, иначе плавный переход)
   weatherIdx = ((idx % WEATHERS.length) + WEATHERS.length) % WEATHERS.length; // нормализуем индекс в диапазон 0..3
@@ -456,55 +996,175 @@ function applyWeather(idx, instant = false) { // переключает пого
   wTarget.hemiSky.setHex(w.hemiSky); wTarget.hemiGnd.setHex(w.hemiGnd); wTarget.sun.setHex(w.sun); // целевые цвета освещения
   wTarget.part.setHex(w.part); // целевой цвет осадков
   wFogN = w.fogN; wFogF = w.fogF; // целевые дальности тумана под погоду (у дождя и зелени он ближе и гуще)
-  applyThemeModels(w); // меняем сами фасады домов и виды деревьев под тему погоды (пол не трогаем)
+  // фасады и деревья УЖЕ созданных чанков не перекрашиваем: новый биом собирается только для новых чанков в spawnEnvAhead
   partMat.map = PART_TEX[w.tex]; // подбираем форму спрайта: косая полоса, вертикаль, кружок или листик
   partMat.size = w.size; // размер частицы под тип осадков
   partMat.opacity = w.op; // прозрачность/яркость осадков
   partMat.needsUpdate = true; // пересобираем материал при смене текстуры
   weatherParts.geometry.setDrawRange(0, w.count); // регулируем густоту осадков количеством видимых частиц
-  $('weather').textContent = `// погода: ${w.name}`; // обновляем подпись в углу экрана (погода выбирается сама)
+  $('weather').textContent = `// биом: ${w.name}`; // обновляем подпись в углу экрана (биом сменяется по дистанции)
   $('weather').style.borderColor = w.accent; // рамка индикатора в цвет погоды
   document.documentElement.style.setProperty('--accent', w.accent); // акцентный цвет интерфейса
   if (instant) { scene.background.copy(wTarget.sky); scene.fog.color.copy(wTarget.fog); scene.fog.near = wFogN; scene.fog.far = wFogF; hemi.color.copy(wTarget.hemiSky); hemi.groundColor.copy(wTarget.hemiGnd); sun.color.copy(wTarget.sun); partMat.color.copy(wTarget.part); } // при старте ставим цвета и туман сразу, без затемнения
 } // конец переключения погоды
-function randomWeather() { // выбирает случайную ДРУГУЮ погоду и планирует следующую смену через 25–35 секунд
-  let next = Math.floor(Math.random() * (WEATHERS.length - 1)); // выбираем из N-1 вариантов
-  if (next >= weatherIdx) next++; // пропускаем текущую погоду — погода всегда реально меняется
-  applyWeather(next); // плавно переходим к новой погоде (и к новым цветам домов и деревьев)
-  nextWeatherT = time + 10 + Math.random() * 5; // следующие автоматические смены каждые 10–15 секунд
-} // конец случайной погоды
+function advanceBiome() {
+  applyWeather(nextBiome);
+  nextBiome = chooseNextBiome(weatherIdx);
+  const un = JSON.parse(localStorage.getItem('vr_biomes') || '[0]'); // открытые локации
+  if (!un.includes(weatherIdx)) { un.push(weatherIdx); localStorage.setItem('vr_biomes', JSON.stringify(un)); } // впервые добежали до биома — сохраняем в unlockedBiomes
+  if (WEATHERS[weatherIdx].style === 'plant') addPlantGate(pz - 60); // в промзону — индустриальный КПП со знаком радиации (добавочный объект, а не перестройка)
+  else if (WEATHERS[weatherIdx].style === 'downtown') addArch(pz - 60); // гирляндная арка отмечает въезд только в даунтаун; остальные биомы — без арок
+  nextBiomeDist = dist + 500 + Math.random() * 300; // следующая смена через 500–800 единиц дистанции
+} // конец смены биома
 
-function showMenu() { // перерисовывает HTML-меню под текущее состояние ('title', 'paused' или 'gameover')
-  const cur = SKINS[skinIdx]; // имя выбранного скина для вывода
+function showMenu() { // перерисовывает HTML-меню под текущее состояние ('title', 'paused', 'gameover' или 'charselect')
+  const cur = HEROES[skinIdx]; // имя выбранного героя для вывода
   if (state === 'title') $('panel').innerHTML = `<div class="cmt">// новогодний вайб-кодинг</div><h1>VIBE <span>RUNNER</span></h1>
     <pre class="code"><span class="kw">const</span> runner = <span class="kw">new</span> <span class="fn">VibeRunner</span>();
 runner.<span class="fn">collect</span>(<span class="str">'macbooks'</span>); <span class="cmt">// собирай макбуки, избегай багов</span></pre>
     <div><span class="kw">if</span> (key === <span class="str">'Space'</span>) <span class="fn">game.start</span>()</div>
-    <button class="play" onclick="startRun()">▶ Играть</button>
+    <button class="play" onclick="startRun()">▶ Играть</button><br><span class="cmt" style="font-size:12px">// подтвердить и начать забег</span><br>
+    <button class="play ghost" onclick="openCharSelect()">ПЕРСОНАЖИ</button><br><span class="cmt" style="font-size:12px">// выбрать скин и модель героя</span>
     <div style="margin-top:14px">рекорд: <span class="num">${best}</span></div>
-    <div><span class="cmt">// скин: </span><span class="str">'${cur}'</span><span class="cmt"> — жми S, чтобы сменить (все открыты)</span></div>`; // титульный экран с подсказкой про клавишу S
+    <div class="carousel" style="margin:8px 0"><span class="cmt">// локация:</span><button class="carbtn" style="width:34px;height:36px;font-size:18px" onclick="locStep(-1)">◀</button><div id="carname" style="min-width:170px;font-size:15px">${startBiomeSel < 0 ? 'случайный цикл' : WEATHERS[startBiomeSel].name}</div><button class="carbtn" style="width:34px;height:36px;font-size:18px" onclick="locStep(1)">▶</button></div>
+    <div><span class="cmt">// герой: </span><span class="str">'${cur}'</span><span class="cmt"> — жми S, чтобы сменить</span></div>`; // титульный экран с кнопкой выбора персонажей и локации
   else if (state === 'paused') $('panel').innerHTML = `<h1>ПАУЗА</h1><div>ESC — продолжить · R — заново</div>`; // экран паузы
-  else $('panel').innerHTML = `<h1>GAME OVER</h1>score = <span class="num">${score}</span> · macbooks = <span style="color:#ffd76b">${macsGot}</span><br>distance = ${Math.floor(dist)}м<br><br>SPACE — заново · T — в меню`; // итоговая статистика забега
+  else $('panel').innerHTML = `<h1>GAME OVER</h1>score = <span class="num">${score}</span> · macbooks = <span style="color:#ffd76b">${macsGot}</span><br>distance = ${Math.floor(dist)}м<br>
+    <button class="play" onclick="startRun()">▶ Заново</button><br>
+    <button class="play ghost" onclick="openCharSelect()">ПЕРСОНАЖИ</button><br><span class="cmt" style="font-size:12px">// сменить героя перед новым забегом</span>
+    <div class="cmt" style="margin-top:10px;font-size:12px">// SPACE — заново • T — в меню</div>`; // итоговая статистика забега с выбором героя
+  $('charui').classList.add('hidden'); // прозрачный HUD героя скрыт на обычных экранах
   $('screen').classList.remove('hidden'); // показываем оверлей меню
   $('intro').style.display = 'none'; // подсказка управления видна только во время игры
 } // конец отрисовки меню
+// Рисуем героя отдельной камерой в свободной области над панелью.
+const preview = new THREE.Scene(), pivot = new THREE.Group();
+const portrait = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 30);
+portrait.position.z = 10;
+const keyLight = new THREE.DirectionalLight(0xffedd8, 1.8);
+keyLight.position.set(3, 5, 6);
+preview.add(pivot, new THREE.HemisphereLight(0xffffff, 0xbfb5d0, 1.4), keyLight);
+let previewSize = 1, savedSkin, savedLocation;
+function layoutPreview() {
+  const top = $('heroPanel').getBoundingClientRect().top;
+  previewSize = Math.max(1, Math.floor(Math.min(top - 20, innerWidth - 116)));
+  for (const button of document.querySelectorAll('#charui > button')) button.style.top = top / 2 + 'px';
+}
+new ResizeObserver(layoutPreview).observe($('heroPanel'));
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  layoutPreview();
+});
+function prepareHero(p) {
+  p.group.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  p.group.rotation.set(0, 0, 0);
+  const bounds = new THREE.Box3().setFromObject(p.group);
+  p.center = bounds.getCenter(new THREE.Vector3());
+  const size = bounds.getSize(new THREE.Vector3());
+  p.previewScale = 1.6 / Math.max(size.y, Math.hypot(size.x, size.z), 0.01);
+  if (state === 'charselect' && players[skinIdx] === p) showHero();
+}
+function showHero() {
+  const p = players[skinIdx];
+  pivot.add(p.group);
+  pivot.rotation.y = p.menuRot ?? Math.PI;
+  p.group.visible = true;
+  p.group.rotation.set(0, 0, 0);
+  p.group.scale.setScalar(p.previewScale || 1);
+  p.group.position.copy(p.center || new THREE.Vector3()).multiplyScalar(-p.group.scale.x);
+  $('carname2').textContent = HEROES[skinIdx];
+  $('perk2').textContent = PERKS[skinIdx];
+  layoutPreview();
+}
+function releaseHero() {
+  const g = players[skinIdx].group;
+  scene.add(g);
+  g.scale.setScalar(1);
+  g.position.set(px, py, pz);
+  g.visible = false;
+  dragging = false;
+}
+function carStep(dir) {
+  releaseHero();
+  skinIdx = (skinIdx + dir + players.length) % players.length;
+  showHero();
+}
+function openCharSelect() {
+  savedSkin = skinIdx;
+  savedLocation = startBiomeSel;
+  charReturnState = state;
+  state = 'charselect';
+  for (const id of ['hud', 'chips', 'tickets', 'screen']) $(id).classList.add('hidden');
+  $('charui').classList.remove('hidden');
+  $('locname2').textContent = startBiomeSel < 0 ? 'случайный цикл' : WEATHERS[startBiomeSel].name;
+  showHero();
+}
+function closeCharSelect() {
+  releaseHero();
+  skinIdx = savedSkin;
+  startBiomeSel = savedLocation;
+  players[skinIdx].group.visible = true;
+  for (const id of ['hud', 'chips', 'tickets']) $(id).classList.remove('hidden');
+  state = charReturnState;
+  showMenu();
+}
+function pickAndPlay() { // кнопка «ВЫБРАТЬ И ИГРАТЬ»: сохранить героя и начать забег
+  releaseHero(); players[skinIdx].group.visible = true;
+  $('charui').classList.add('hidden'); // прячем прозрачный HUD героя
+  for (const id of ['hud', 'chips', 'tickets']) $(id).classList.remove('hidden'); // возвращаем игровой HUD для забега
+  localStorage.setItem('vr_skin', skinIdx); // сохраняем выбор в localStorage
+  startRun(); // запускаем забег с выбранным героем
+} // конец выбора героя
+let charReturnState = 'title'; // экран, с которого открыли карусель (title или gameover)
+let camRoll = 0, shakeT = 0; // наклон камеры при перестроении и таймер тряски
+const dusts = []; // активные частицы пыли от приземлений
+const dustGeo = new THREE.BoxGeometry(0.09, 0.09, 0.09); dustGeo.userData.shared = true; // общая геометрия пылинки (никогда не dispose)
+function spawnDust(x, z) { // вспышка пыли под ногами при приземлении
+  for (let i = 0; i < 7; i++) { // 7 пылинок веером
+    const m = new THREE.Mesh(dustGeo, new THREE.MeshBasicMaterial({ color: 0xc8b89a, transparent: true, opacity: 0.9 })); // отдельный материал на пылинку (удаляем с ним)
+    m.position.set(x + (Math.random() - 0.5) * 0.5, 0.1, z + (Math.random() - 0.5) * 0.5); // старт у ступней
+    scene.add(m); // добавляем в сцену
+    dusts.push({ m, vx: (Math.random() - 0.5) * 3, vy: 1.5 + Math.random() * 2, vz: (Math.random() - 0.5) * 3, t: 0.55 }); // скорости и время жизни
+  }
+} // конец вспышки пыли
+let startBiomeSel = -1; // выбранная на старте локация: -1 = случайный цикл, иначе индекс биома
+function locStep(dir) { // листаем селектор «ЛОКАЦИЯ» по открытым биомам + пункт «случайный цикл»
+  const un = JSON.parse(localStorage.getItem('vr_biomes') || '[0]').sort((a, b) => a - b); // открытые биомы по порядку
+  const list = [-1, ...un]; // первый пункт — случайный цикл
+  const i = list.indexOf(startBiomeSel); // текущая позиция
+  startBiomeSel = list[((i + dir) % list.length + list.length) % list.length]; // зацикленный выбор
+  const locEl = $('locname2'); if (locEl) locEl.textContent = startBiomeSel < 0 ? 'случайный цикл' : WEATHERS[startBiomeSel].name; // подпись на плашке выбора героя
+  if (state !== 'charselect') showMenu(); // перерисовываем титульный экран с новым именем локации
+} // конец шага селектора локации
 function startRun() { // полный сброс и запуск нового забега
   state = 'playing'; // переводим автомат в игру
+  for (const p of players) { p.group.rotation.y = 0; p.group.scale.setScalar(1); } // герои снова смотрят по ходу бега и полного размера (после вращения в карусели)
   $('intro').style.display = 'block'; // показываем подсказку внизу
   for (const o of obstacles) disposeMesh(o.mesh); obstacles.length = 0; // уничтожаем старые препятствия вместе с их GPU-ресурсами
   for (const m of macs) disposeMesh(m.mesh); macs.length = 0; // уничтожаем старые макбуки
   for (const o of envObjects) disposeMesh(o.mesh); envObjects.length = 0; // уничтожаем старое окружение статичного мира
-  nextEnvZ = 0; // возвращаем курсор генерации окружения в начало
-  laneIdx = 1; px = 0; py = 0; vy = 0; grounded = true; speed = SPEED_START; pz = 0; dist = 0; macsGot = 0; score = 0; // сброс позиции, скорости, прыжка и счёта
+  nextEnvZ = 10; // возвращаем курсор генерации окружения: чанки начинаются от z=+10 (позади игрока) и идут вглубь — улица полная, без пустоты вокруг старта
+  laneIdx = 1; px = 0; py = 0; vy = 0; grounded = true; speed = SPEED_START; pz = 0; dist = 0; macsGot = 0; score = rewardScore = 0; // сброс позиции, скорости, прыжка и счёта
+  players[skinIdx].play('run'); // включаем клип бега у выбранного героя
   powSpeed = powMagnet = powGhost = 0; hasShield = false; nextZ = -30; chunkN = 0; time = 0; // сброс усилений и генератора (первая пачка появится на -30 м)
-  weatherIdx = Math.floor(Math.random() * WEATHERS.length); // случайная стартовая погода на новый забег
-  applyWeather(weatherIdx, true); // применяем её сразу, чтобы не было тёмного экрана
-  nextWeatherT = 4 + Math.random() * 2; // первая автоматическая смена погоды уже через 4–6 секунд забега
+  chronoCd = 0; sahurShield = (skinIdx === 2); jumpCount = 0; combo = 1; comboN = 0; ticketsDone = false; // перковое и комбо-состояние; бита Сахура одна на забег
+  weatherIdx = startBiomeSel < 0 ? 0 : startBiomeSel; // стартуем с выбранной локации или с начала случайного цикла
+  nextBiomeDist = 500 + Math.random() * 300; // первая смена биома через 500–800 единиц
+  nextBiome = chooseNextBiome(weatherIdx);
+  applyWeather(weatherIdx, true); // применяем стартовый биом сразу, чтобы не было тёмного экрана
   clearTimeout(activatePower.timer); $('banner').classList.remove('show'); $('chips').innerHTML = ''; // убираем баннер и плашки прошлой попытки
+  lastChips = lastTickets = null; spaceHeld = false;
   $('screen').classList.add('hidden'); // скрываем меню — игрок видит дорогу
+  for (const id of ['hud', 'chips', 'tickets']) $(id).classList.remove('hidden'); // игровой HUD на месте
 } // конец старта
 function endRun() { // срабатывает при столкновении без щита и призрака
+  score = rewardScore + Math.floor(dist);
+  $('score').textContent = score;
   state = 'gameover'; // останавливаем игровую логику в главном цикле
+  shakeT = 0.5; // сильная тряска камеры при ударе
+  sfx(110, 0.4, 'sawtooth', 0.08); // низкий глухой удар при Game Over
   powSpeed = powMagnet = powGhost = 0; hasShield = false; $('chips').innerHTML = ''; // активные бусты после смерти не переносятся
   if (score > best) { best = score; localStorage.setItem('vr_best', best); $('best').textContent = best; } // сохраняем рекорд только если побит
   showMenu(); // показываем итоговую статистику
@@ -525,21 +1185,43 @@ function activatePower(kind) { // вызывается ТОЛЬКО при по�
   if (kind === 'ghost') powGhost = p.time; // задаём 5 секунд неуязвимости
   if (kind === 'shield') hasShield = true; // щит — это заряд: остаётся, пока не поглотит удар
   showBanner(`powerup.activate('${p.name}')`, p.desc, p.css); // сообщаем игроку, что именно он подобрал
+  sfx(660, 0.12, 'sine'); // звук активации усиления
 } // конец активации
+// ---------- ЗВУК ЧЕРЕЗ WEB AUDIO API (без внешних файлов) ----------
+let actx = null, muted = localStorage.getItem('vr_mute') === '1'; // аудиоконтекст создаётся лениво по первому звуку; mute хранится в localStorage
+function sfx(freq, dur = 0.08, type = 'square', gain = 0.045) { // короткий синтезированный бип
+  if (muted) return; // при выключенном звуке ничего не делаем
+  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); const o = actx.createOscillator(), gn = actx.createGain(); // осциллятор + усиление
+  o.type = type; o.frequency.value = freq; // тип волны и частота
+  gn.gain.setValueAtTime(gain, actx.currentTime); gn.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + dur); // затухание до тишины
+  o.connect(gn); gn.connect(actx.destination); o.start(); o.stop(actx.currentTime + dur); } catch (e) { /* AudioContext может быть заблокирован — играем молча */ }
+} // конез звукового бипа
+function toggleMute() { muted = !muted; localStorage.setItem('vr_mute', muted ? '1' : '0'); $('mutebtn').textContent = muted ? '🔇' : '🔊'; } // переключение mute с сохранением
 function disposeMesh(obj) { // удаление объекта с освобождением памяти видеокарты
   scene.remove(obj); // убираем объект из дерева сцены (больше не рендерится)
-  obj.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); if (o.material.dispose) o.material.dispose(); } }); // обходим группу и вызываем dispose у геометрий и материалов — без этого при рестартах росла бы память GPU
+  obj.traverse((o) => { if (o.isMesh) { // обходим группу
+    if (o.isInstancedMesh) o.dispose();
+    if (!o.geometry.userData.shared) o.geometry.dispose(); // общие геометрии (boxGeo, barrelGeo…) НЕ удаляем — иначе соседние дома и бочки теряли форму после первой зачистки
+    const mats = Array.isArray(o.material) ? o.material : [o.material]; // нормализуем материалы в массив
+    for (const m of mats) if (!m.userData.shared) m.dispose(); // общие материалы (concreteMat, rustMat, barrelMat…) тоже пропускаем; текстуры из shared-кэша не трогаем никогда
+  } });
 } // конец очистки памяти
 function generate() { // генератор «бесконечной» дороги пачками (чанками)
   // Логика: пока ближайший несгенерированный участок (nextZ) ближе 110 м к игроку — добавляем новую пачку.
   // Благодаря туману на 40..140 м игрок всегда видит заполненную дорогу, а память не растёт.
   while (nextZ > pz - 110) {
-    const safe = Math.floor(Math.random() * 3), others = [0, 1, 2].filter((l) => l !== safe); // выбираем одну безопасную полосу — уровень ВСЕГДА проходим
+    let safe = Math.floor(Math.random() * 3);
+    const others = [0, 1, 2].filter((l) => l !== safe);
     chunkN++; // увеличиваем счётчик пачек
     const roll = Math.random(); // единое случайное число 0..1 определяет вес паттерна
     if (chunkN <= 2) placeMacLine(safe, nextZ, 6, 2.2); // первые 2 пачки — обучение: только макбуки, никаких препятствий
     else if (roll < 0.28) { for (let l = 0; l < 3; l++) makeObstacle('bug', l, nextZ); placeMacLine(safe, nextZ - 2.5, 4, 2.2); } // 28%: барьеры на всех полосах — прыгаем
-    else if (roll < 0.5) { makeObstacle('server', safe === 0 ? 1 : 0, nextZ); placeMacLine(safe, nextZ, 5, 2.4); } // 22%: двойной серверный блок перекрывает две полосы — уходим на safe
+    else if (roll < 0.5) {
+      // Двойной шкаф оставляет свободной только одну из крайних полос.
+      if (safe === 1) safe = Math.random() < 0.5 ? 0 : 2;
+      makeObstacle('server', safe === 0 ? 1 : 0, nextZ);
+      placeMacLine(safe, nextZ, 5, 2.4);
+    }
     else { for (const l of others) if (Math.random() < 0.8) makeObstacle('rack', l, nextZ); placeMacLine(safe, nextZ, 5, 2.4); } // 50%: стойки на чужих полосах (у каждой 80% шанс)
     if (chunkN > 3 && Math.random() < 0.18) makeMac(safe, nextZ - 4.5, Object.keys(POWERS)[Math.floor(Math.random() * 4)]); // 18% пачек после обучения дают случайное усиление на безопасной полосе
     nextZ -= 15 + Math.random() * 6; // отодвигаем курсор генерации на 15..21 м вперёд
@@ -549,41 +1231,67 @@ function generate() { // генератор «бесконечной» доро�
 // ===================== 7. КЛАВИАТУРА =====================
 let spaceHeld = false; // храним факт удержания пробела отдельно от события нажатия
 addEventListener('keydown', (e) => { // единый обработчик клавиатуры на всё окно
-  if (e.code === 'Space') spaceHeld = true; // фиксируем зажатие пробела
-  if (e.repeat) return; // отсекаем повторные события при зажатой клавише — иначе полоса пролетала бы за один кадр
-  if (state === 'title' && e.code === 'KeyS') { // смена скина доступна только в меню
+  if (e.code === 'Space' || e.code === 'Enter') e.preventDefault();
+  if (e.repeat) return;
+  if (state === 'paused' && !['Escape', 'KeyR'].includes(e.code)) return;
+  if (e.code === 'Space' && state === 'playing') spaceHeld = true;
+  if (state === 'title' && e.code === 'KeyS') { // быстрая смена героя на титульном экране
     players[skinIdx].group.visible = false; // скрываем текущую модель
-    skinIdx = (skinIdx + 1) % SKINS.length; // оператор % (остаток от деления) зацикливает индекс: 0→1→2→0
+    skinIdx = (skinIdx + 1) % SKINS.length; // оператор % зацикливает индекс по кругу
     players[skinIdx].group.visible = true; // показываем новую модель
-    showMenu(); // обновляем надпись о выбранном скине
+    localStorage.setItem('vr_skin', skinIdx); // сохраняем выбор
+    showMenu(); // обновляем надпись о выбранном герое
+  } else if (state === 'charselect') { // управление каруселью: A/D листают, пробел выбирает, ESC назад
+    if (e.code === 'KeyA' || e.code === 'ArrowLeft') carStep(-1); // предыдущий герой
+    else if (e.code === 'KeyD' || e.code === 'ArrowRight') carStep(1); // следующий герой
+    else if (e.code === 'Space' || e.code === 'Enter') pickAndPlay(); // выбрать и играть
+    else if (e.code === 'Escape') closeCharSelect(); // назад на предыдущий экран
   } else if (e.code === 'Space' || e.code === 'Enter') { // одна кнопка для старта и прыжка
     if (state !== 'playing') startRun(); // в меню, на паузе или после смерти — начинаем заново
-    else if (grounded) { grounded = false; vy = JUMP_V; } // в игре прыгаем только если стоим на земле (запрет двойного прыжка)
+    else if (grounded) { grounded = false; vy = JUMP_V; players[skinIdx].play('jump'); jumpCount++; sfx(340, 0.09, 'sine'); } // в игре прыгаем только если стоим на земле (запрет двойного прыжка); включаем клип прыжка
   } else if (e.code === 'KeyA' || e.code === 'ArrowLeft') { if (state === 'playing') laneIdx = Math.max(0, laneIdx - 1); } // Math.max не даёт уйти левее 0-й полосы
   else if (e.code === 'KeyD' || e.code === 'ArrowRight') { if (state === 'playing') laneIdx = Math.min(2, laneIdx + 1); } // Math.min не даёт уйти правее 2-й полосы
-  else if (e.code === 'Escape') { if (state === 'playing') { state = 'paused'; showMenu(); } else if (state === 'paused') { state = 'playing'; $('screen').classList.add('hidden'); } } // переключение паузы туда-обратно
+  else if (e.code === 'Escape') { if (state === 'playing') { state = 'paused'; spaceHeld = false; showMenu(); } else if (state === 'paused') { state = 'playing'; $('screen').classList.add('hidden'); } } // переключение паузы туда-обратно
   else if (e.code === 'KeyR' && state !== 'title') startRun(); // быстрый рестарт из паузы или game over
-  else if (e.code === 'KeyT' && state === 'gameover') { state = 'title'; showMenu(); } // возврат в главное меню
+  else if (e.code === 'KeyT' && state === 'gameover') { state = 'title'; showMenu(); players[skinIdx].play('idle'); } // возврат в главное меню с клипом покоя
 }); // конец обработчика клавиатуры
+// Вращение модели мышкой/свайпом в карусели: перетаскивание крутит героя вокруг оси Y
+let dragging = false, dragX = 0; // флаг перетаскивания и последняя X-координата курсора
+function dragStart(x) { if (state === 'charselect') { dragging = true; dragX = x; } } // начало перетаскивания только в карусели
+function dragMove(x) { if (dragging) { pivot.rotation.y += (x - dragX) * 0.015; dragX = x; } } // крутим модель пропорционально сдвигу
+function dragEnd() { dragging = false; } // конец перетаскивания
+addEventListener('mousedown', (e) => dragStart(e.clientX)); addEventListener('mousemove', (e) => dragMove(e.clientX)); addEventListener('mouseup', dragEnd); // мышь
+addEventListener('touchstart', (e) => dragStart(e.touches[0].clientX), { passive: true }); addEventListener('touchmove', (e) => dragMove(e.touches[0].clientX), { passive: true }); addEventListener('touchend', dragEnd); // свайп на телефоне
 addEventListener('keyup', (e) => { if (e.code === 'Space') spaceHeld = false; }); // при отпускании пробела серия прыжков прекращается
 addEventListener('blur', () => { spaceHeld = false; }); // если окно потеряло фокус (Alt+Tab), сбрасываем зажатие, чтобы прыжки не шли сами
 
 // ===================== 8. ГЛАВНЫЙ ЦИКЛ =====================
 // Каждый кадр (обычно 60 раз в секунду): считаем dt → обновляем логику (если playing) → двигаем мир → ставим камеру → рендерим
-let last = performance.now(); // метка времени предыдущего кадра в миллисекундах
-function loop(now) { // now передаёт браузерный таймер requestAnimationFrame
-  requestAnimationFrame(loop); // заказываем следующий кадр ДО логики, чтобы цикл не прервался при ошибке отрисовки
-  const dt = Math.min(0.05, (now - last) / 1000); last = now; // переводим миллисекунды в секунды; ограничение 0.05 с защищает от «телепорта», если вкладку свернули на минуту
-  if (state === 'playing') { // логика движется только во время забега (на паузе время замирает)
+// Не больше 0,54 м за шаг даже при разгоне. Самая узкая зона столкновения — 1,1 м.
+function simulate(dt) {
+  const steps = Math.max(1, Math.ceil(dt * 60));
+  for (let i = 0; i < steps && state === 'playing'; i++) stepRun(dt / steps);
+}
+function stepRun(dt) {
     time += dt; // накапливаем время забега
     speed = Math.min(SPEED_MAX, speed + SPEED_RAMP * dt); // линейный разгон базовой скорости с потолком
     powSpeed = Math.max(0, powSpeed - dt); powMagnet = Math.max(0, powMagnet - dt); powGhost = Math.max(0, powGhost - dt); // таймеры только убывают и не уходят ниже нуля
+    chronoCd = Math.max(0, chronoCd - dt); // кулдаун хроно-скачка Трейсер тикает только во время забега
     const spd = speed * (powSpeed > 0 ? 1.35 : 1); // разгон даёт +35% к текущей скорости, пока таймер > 0
     pz -= spd * dt; dist += spd * dt; // игрок бежит в -Z: координата Z уменьшается, а пройденный путь растёт
-    px += (LANES[laneIdx] - px) * (1 - Math.exp(-12 * dt)); // экспоненциальное сглаживание (damp): скорость съезда не зависит от FPS — на 30 и 120 Гц траектория одинаковая
-    if (!grounded) { vy -= GRAVITY * dt; py += vy * dt; if (py <= 0) { py = 0; vy = 0; grounded = true; } } // интеграция гравитации: vy уменьшается каждый кадр, py поднимается по параболе и приземляется на 0
-    if (grounded && spaceHeld) { grounded = false; vy = JUMP_V; } // пока пробел зажат, персонаж сразу прыгает снова после каждого приземления
-    if (time >= nextWeatherT) randomWeather(); // таймер случайной смены погоды: каждые 25–35 секунд выбирается новая палитра
+    if (pz < -800) { // floating origin: каждые 800 м переносим мир обратно к нулю, иначе на больших Z теряется точность float32 — текстуры дрожат, а меши пропадают
+      const offset = -pz; // на сколько поднять мир вверх по Z (положительное число)
+      pz = 0; nextZ += offset; nextEnvZ += offset; // курсоры генератора и игрок возвращаются к началу
+      for (const o of obstacles) { o.z += offset; o.mesh.position.z += offset; } // препятствия вместе с хитбоксами
+      for (const m of macs) { m.z += offset; m.mesh.position.z += offset; } // макбуки
+      for (const o of envObjects) { o.z += offset; o.mesh.position.z += offset; } // дома, бочки, арки и всё окружение
+      for (const z of crosswalks) z.position.z += offset; // пешеходные переходы (их Z читается только из позиции)
+      for (let i = 0; i < P_COUNT; i++) partPos[i * 3 + 2] += offset; // осадки вокруг камеры
+    } // конец переноса начала координат
+    px += (LANES[laneIdx] - px) * (1 - Math.exp(-(skinIdx === 4 ? 15 : 12) * dt)); // Тралалело (Спринт): смена полос на 25% быстрее; damp не зависит от FPS
+    if (!grounded) { vy -= GRAVITY * dt * (skinIdx === 5 && vy < 0 ? 0.45 : 1); py += vy * dt; if (py <= 0) { if (vy < -4) spawnDust(px, pz); py = 0; vy = 0; grounded = true; players[skinIdx].play('run'); } } // Бомбардиро (Планирование): гравитация на спаде ×0.45 → плавное снижение
+    if (grounded && spaceHeld) { grounded = false; vy = JUMP_V; players[skinIdx].play('jump'); jumpCount++; sfx(340, 0.09, 'sine'); } // пока пробел зажат, персонаж сразу прыгает снова после каждого приземления
+    if (dist >= nextBiomeDist) advanceBiome(); // смена биома по дистанции: каждые 500–800 единиц — новая городская зона
     generate(); // догенерируем дорогу впереди
     // Обратный цикл (с конца к началу): при удалении элемента через splice индексы ещё не проверенных элементов не сдвигаются
     for (let i = obstacles.length - 1; i >= 0; i--) { // обход препятствий
@@ -595,31 +1303,78 @@ function loop(now) { // now передаёт браузерный таймер r
         else if (hasShield) { // щит готов поглотить удар
           hasShield = false; // заряд расходуется ДО показа баннера — повторной активации нет, щит не бесконечный
           for (let j = obstacles.length - 1; j >= 0; j--) { if (Math.abs(obstacles[j].z - pz) < 3) { disposeMesh(obstacles[j].mesh); obstacles.splice(j, 1); } } // ломаем все препятствия в радиусе 3 м, иначе соседний барьер в том же кадре убил бы без щита
+          shakeT = 0.35; // тряска камеры при срабатывании щита
           showBanner('shield.absorb()', 'удар поглощён · щит израсходован', POWERS.shield.css); // показываем только баннер, щит НЕ включаем заново
+          sfx(240, 0.15, 'triangle', 0.07); // глухой звук поглощения удара
           break; // выходим из цикла препятствий, так как список был изменён внутренним циклом
-        } else { endRun(); break; } // ни призрака, ни щита — конец игры, прекращаем обработку кадра
+        } else if (skinIdx === 0 && chronoCd <= 0) { // Трейсер (Хроно-скачок): раз в 20 сек переживает удар, откатываясь на 1 сек назад
+          chronoCd = 20; // кулдаун способности
+          pz += spd * 1.0; dist = Math.max(0, dist - spd * 1.0); // позиция и дистанция возвращаются на 1 секунду хода назад
+          px = LANES[laneIdx]; // выравниваемся по центру текущей полосы
+          spawnDust(px, pz); // голубая вспышка обозначена пылью; баннер сообщает о спасении
+          showBanner("perk.trigger('chrono')", 'хроно-скачок: откат на 1 секунду назад', '#66c8ff'); // сообщение в стиле кода
+          sfx(880, 0.18, 'sine'); // тонкий «щелчок» перемотки
+          break; // выходим из цикла препятствий — жизнь сохранена
+        } else if (skinIdx === 2 && sahurShield) { // Сахур (Удар битой): раз в забег бита разбивает препятствие
+          sahurShield = false; // одноразовый заряд израсходован
+          disposeMesh(o.mesh); obstacles.splice(i, 1); // препятствие сломано
+          shakeT = 0.3; spawnDust(px, pz); sfx(180, 0.15, 'square'); // тряска, пыль и глухой удар
+          showBanner("perk.trigger('bat')", 'бита разбила препятствие (1 раз за забег)', '#e8c832'); // сообщение в стиле кода
+          break; // выходим из цикла: удар поглощён
+        } else { endRun(); return; } // ни призрака, ни щита — конец игры, прекращаем обработку кадра
       }
     }
     for (let i = macs.length - 1; i >= 0; i--) { // обратный обход макбуков по той же причине безопасного splice
       const m = macs[i]; // текущий макбук
-      if (m.z > pz + 10) { disposeMesh(m.mesh); macs.splice(i, 1); continue; } // проехали мимо на 10 м — удаляем
+      if (m.z > pz + 10) { disposeMesh(m.mesh); macs.splice(i, 1); if (comboN > 0) { comboN = 0; combo = 1; } continue; } // пропуск макбука сбрасывает комбо до x1
       m.phase += dt * 2.2; // увеличиваем фазу колебания
-      if (powMagnet > 0 && -9 < pz - m.z && pz - m.z < 0) m.x += (px - m.x) * Math.min(1, dt * 8); // магнит действует только на макбуки впереди (до 9 м): стягивает их X к игроку
+      if ((powMagnet > 0 || skinIdx === 3) && 0 < pz - m.z && pz - m.z < 9) m.x += (px - m.x) * Math.min(1, dt * 8); // магнит (или пассивка Верити) стягивает макбуки впереди по X к игроку
       m.mesh.position.set(m.x, (m.power ? 1.0 : 0.85) + Math.sin(m.phase) * 0.12, m.z); // лёгкое покачивание вверх-вниз на синусоиде ±12 см
       m.mesh.rotation.y += dt * 2; // медленное вращение вокруг вертикальной оси
-      if (Math.abs(m.z - pz) < 1.0 && Math.abs(m.x - px) < (powMagnet > 0 ? 1.6 : 0.95) && py < 1.7) { // подбор: макбук рядом по Z и X, и игрок не пролетает слишком высоко над ним
-        if (m.power) activatePower(m.power); else { macsGot++; score += MAC_SCORE; } // цветной макбук даёт усиление, серый — очки
+      if (Math.abs(m.z - pz) < 1.0 && Math.abs(m.x - px) < (powMagnet > 0 || skinIdx === 3 ? 1.6 : 0.95) && py < 1.7) { // подбор: макбук рядом по Z и X (радиус шире с магнитом/Верити), игрок не пролетает слишком высоко
+        if (m.power) activatePower(m.power); else { // цветной макбук даёт усиление, серый — комбо-очки
+          comboN++; combo = Math.min(8, 1 + Math.floor(comboN / 3)); // комбо растёт каждые 3 подряд: x2..x8, сброс при пропуске
+          const mult = combo * (skinIdx === 4 && WEATHERS[weatherIdx].style === 'beach' ? 2 : 1); // Тралалело: x2 очков на пляже
+          macsGot++; rewardScore += MAC_SCORE * mult; // очки с комбо-множителем
+          sfx(440 + combo * 60, 0.07, 'square'); // тон подбора растёт с комбо
+          if (skinIdx === 1 && macsGot % 10 === 0) { // Невермор (Сбор душ): каждые 10 макбуков тёмная волна ломает препятствие впереди
+            let bestJ = -1, bestD = 60; // ищем ближайшее препятствие впереди (до 60 м)
+            for (let j = 0; j < obstacles.length; j++) if (obstacles[j].z < pz - 2 && pz - obstacles[j].z < bestD) { bestD = pz - obstacles[j].z; bestJ = j; } // минимальная дистанция вперёд
+            if (bestJ >= 0) { disposeMesh(obstacles[bestJ].mesh); obstacles.splice(bestJ, 1); rewardScore += 50; } // волна сносит его, +50 очков
+            shakeT = 0.25; sfx(140, 0.2, 'sawtooth'); showBanner("perk.trigger('souls')", 'тёмная волна сломала препятствие · +50', '#a78bfa'); // сообщение и звук
+          }
+        } // конец подбора серого макбука
         disposeMesh(m.mesh); macs.splice(i, 1); // убираем подобранный макбук и чистим память
       }
     }
-    score = Math.max(score, Math.floor(dist) + macsGot * MAC_SCORE); // счёт = метры + бонус за макбуки; max не даёт счёту упасть после бонусов
+    score = rewardScore + Math.floor(dist);
+}
+let last = performance.now();
+let lastChips, lastTickets;
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;
+  simulate(dt);
+  if (state === 'playing') {
     const chips = []; // собираем HTML активных усилений заново каждый кадр
-    if (powSpeed > 0) chips.push(`<div class="chip" style="border-color:#ffc832"><span class="dot" style="background:#ffc832"></span>разгон ${powSpeed.toFixed(1)}с</div>`); // разгон с таймером
-    if (powMagnet > 0) chips.push(`<div class="chip" style="border-color:#c94f6d"><span class="dot" style="background:#c94f6d"></span>магнит ${powMagnet.toFixed(1)}с</div>`); // магнит с таймером
-    if (powGhost > 0) chips.push(`<div class="chip" style="border-color:#a8b83c"><span class="dot" style="background:#a8b83c"></span>призрак ${powGhost.toFixed(1)}с</div>`); // призрак с таймером
-    if (hasShield) chips.push(`<div class="chip" style="border-color:#ffe6a3"><span class="dot" style="background:#ffe6a3"></span>щит</div>`); // у щита таймера нет — он до удара
-    $('chips').innerHTML = chips.join(''); // одна запись в DOM вместо нескольких
+    if (combo > 1) chips.push(`<div class="chip" style="border-color:#ffcf5c"><span class="dot" style="background:#ffcf5c"></span>combo = <span class="num">x${combo}</span></div>`); // комбо-множитель серии подбора
+    if (powSpeed > 0) chips.push(`<div class="chip" style="border-color:#ffc832"><span class="dot" style="background:#ffc832"></span>powerup.active('speed') <span class="cmt">// buff: active · ${powSpeed.toFixed(1)}с</span></div>`); // разгон с таймером
+    if (powMagnet > 0) chips.push(`<div class="chip" style="border-color:#c94f6d"><span class="dot" style="background:#c94f6d"></span>powerup.active('magnet') <span class="cmt">// buff: active · ${powMagnet.toFixed(1)}с</span></div>`); // магнит с таймером
+    if (powGhost > 0) chips.push(`<div class="chip" style="border-color:#a8b83c"><span class="dot" style="background:#a8b83c"></span>powerup.active('ghost') <span class="cmt">// buff: active · ${powGhost.toFixed(1)}с</span></div>`); // призрак с таймером
+    if (hasShield) chips.push(`<div class="chip" style="border-color:#ffe6a3"><span class="dot" style="background:#ffe6a3"></span>powerup.active('shield') <span class="cmt">// buff: active</span></div>`); // у щита таймера нет — он до удара
+    const markup = chips.join('');
+    if (markup !== lastChips) $('chips').innerHTML = lastChips = markup; // одна запись в DOM вместо нескольких
     $('score').textContent = score; $('gold').textContent = macsGot; // обновляем счётчик очков и макбуков
+    const ticketKey = rankIdx + ':' + TICKETS.map(([, c]) => +c()).join('');
+    if (ticketKey !== lastTickets) {
+      lastTickets = ticketKey;
+      $('tickets').innerHTML = TICKETS.map(([t, c]) => `<div style="font-size:11px;color:#e8d4b8">[${c() ? 'x' : ' '}] ${t}</div>`).join('') + `<div class="cmt" style="font-size:11px">// rank: <span class="num">${RANKS[rankIdx]}</span></div>`; // мини-тикеты и ранг
+    }
+    if (!ticketsDone && TICKETS.every(([, c]) => c())) { // все три задачи выполнены — повышаем ранг
+      ticketsDone = true; // ранг растёт не больше одного раза за забег
+      if (rankIdx < 2) { rankIdx++; localStorage.setItem('vr_rank', rankIdx); // сохраняем новый ранг
+        showBanner('tickets.complete()', `ранг повышен: ${RANKS[rankIdx]}`, '#ffcf5c'); sfx(700, 0.35, 'sine'); } // баннер и звук повышения
+    }
   }
   // Переработка мира (recycling) работает и в меню: объекты не создаются заново, а переносятся по модулю длины кольца
   const wCur = WEATHERS[weatherIdx]; // параметры текущей погоды
@@ -640,25 +1395,56 @@ function loop(now) { // now передаёт браузерный таймер r
   }
   partGeo.attributes.position.needsUpdate = true; // отправляем обновлённые координаты на видеокарту
   // СТАТИЧНЫЙ МИР: пол и объекты стоят на месте в мировых координатах, а персонаж физически идёт сквозь них.
-  // Пол сдвигается дискретно на целый 400-метровый сегмент (ровно 60 плиток текстуры) — швы незаметны, а мир не ездит под ногами.
-  const segCenter = Math.round((pz - 150) / 400) * 400; // ближайший 400-метровый сегмент вокруг игрока
-  ground.position.z = road.position.z = segCenter - 150; // снежное поле и пути (центр сегмента)
+  // Пол (600 м) сдвигается дискретно на целый 400-метровый шаг (целое число плиток текстуры) — швы незаметны, а мир не ездит под ногами.
+  const segCenter = Math.floor((pz + 290) / 400) * 400 - 150; // сегмент 600 м: центр квантуется кратно 400 (целое число плиток) и ВСЕГДА накрывает игрока и 300 м впереди // ближайший 400-метровый сегмент, который ВСЕГДА накрывает игрока и 200 м впереди (старая формула с round и двойным -150 увозила дорогу назад на 150 м из каждых 400 — пол пропадал)
+  ground.position.z = road.position.z = segCenter; // снежное поле и пути (центр сегмента)
   rails[0].position.z = rails[1].position.z = road.position.z; // рельсы вместе с полотном
+  const curStyle = WEATHERS[weatherIdx].style; // стиль биома текущего участка пути
+  if (curStyle !== roadStyle) { roadStyle = curStyle; road.material = ROAD_MATS[curStyle] || ROAD_MATS.tunnel; const isRail = curStyle === 'tunnel'; rails[0].visible = rails[1].visible = isRail; } // меняем покрытие из кэша только при смене биома; рельсы остаются только в туннеле
   moon.position.z = pz - 230; stars.position.z = pz; // небо идёт за игроком (это фон, а не мир)
   spawnEnvAhead(); // догенерируем дома, деревья, арки, фонари и горы впереди игрока
   cullEnvBehind(); // навсегда убираем объекты, оставшиеся на 60+ м позади
+  animateEnv(dt); // живая анимация биома: пена, пар, неон, маячки, баржи, пальмы
   const p = players[skinIdx]; // выбранный скин
-  p.group.position.set(px, py, pz); // привязываем позицию скина к физике игрока
-  p.group.traverse((o) => { if (o.isMesh) o.castShadow = true; }); // персонаж отбрасывает тень на снег и пути
-  p.update(dt, speed); // вызываем анимацию (процедурную или миксер костей)
+  if (state !== 'charselect') {
+    p.group.position.set(px, py, pz);
+    p.update(dt, speed);
+  }
+  aura.position.set(px, py + 1.0, pz); // ауры привязаны к позиции героя (центр на уровне груди)
+  shieldAura.visible = hasShield; // сфера видна, пока щит заряжен
+  if (hasShield) shieldAura.material.opacity = 0.18 + Math.sin(time * 4) * 0.06; // мягкая пульсация сферы
+  const goldOn = powSpeed > 0 || powMagnet > 0 || powGhost > 0; // любой таймерный бонус зажигает золотые кольца
+  goldRings.forEach((r, i) => { r.visible = goldOn; r.rotation.z = time * (1.3 + i * 0.8); r.position.y = Math.sin(time * 2.2 + i * 2.1) * 0.45; }); // кольца вращаются в противофазе и плавают по спирали
   rimLight.position.set(px * 0.8, 4.5, pz + 4); // контровой свет следует позади игрока
   sun.position.set(px - 6, 14, pz + 6); sun.target.position.set(px, 0, pz); // солнце-луна и её тени идут за игроком
-  camera.position.set(px * 0.55, 3.2 + py * 0.35, pz + 7.2); // камера следует позади, частично повторяя смещение по X и высоту прыжка
-  camera.lookAt(px * 0.8, 1.3 + py * 0.5, pz - 7); // направляем взгляд чуть впереди игрока на уровне груди
+  if (state === 'charselect') {
+    camera.position.set(0, 2.2, pz + 3.6);
+    camera.lookAt(0, 1.5, pz - 10);
+  } else { // обычная камера погони
+    camera.position.set(px * 0.55, 3.2 + py * 0.35, pz + 7.2); // камера следует позади, частично повторяя смещение по X и высоту прыжка
+    if (shakeT > 0) { shakeT -= dt; camera.position.x += (Math.random() - 0.5) * shakeT * 0.6; camera.position.y += (Math.random() - 0.5) * shakeT * 0.6; } // тряска камеры при ударе/щите, затухает по таймеру
+    camera.lookAt(px * 0.8, 1.3 + py * 0.5, pz - 7); // направляем взгляд чуть впереди игрока на уровне груди
+    camRoll += (Math.max(-0.05, Math.min(0.05, (LANES[laneIdx] - px) * 0.04)) - camRoll) * Math.min(1, dt * 8); // плавный наклон камеры при перестроении влево/вправо
+    camera.rotation.z = camRoll; // применяем крен после lookAt (lookAt каждый кадр перезаписывает ориентацию)
+  }
+  for (let i = dusts.length - 1; i >= 0; i--) { // обновляем частицы пыли
+    const d = dusts[i]; d.t -= dt; // остаток жизни
+    if (d.t <= 0) { scene.remove(d.m); d.m.material.dispose(); dusts.splice(i, 1); continue; } // пылинка умерла — удаляем
+    d.vy -= 6 * dt; d.m.position.x += d.vx * dt; d.m.position.y = Math.max(0.05, d.m.position.y + d.vy * dt); d.m.position.z += d.vz * dt; // баллистика пылинки
+    d.m.material.opacity = d.t * 1.6; // затухание по прозрачности
+  }
   renderer.render(scene, camera); // финальный шаг: рисуем сцену с точки зрения камеры на экран
+  if (state === 'charselect') {
+    renderer.autoClear = false;
+    renderer.clearDepth();
+    renderer.setViewport((innerWidth - previewSize) / 2, innerHeight - previewSize - 10, previewSize, previewSize);
+    renderer.render(preview, portrait);
+    renderer.setViewport(0, 0, innerWidth, innerHeight);
+    renderer.autoClear = true;
+  }
 } // конец кадра
-applyWeather(1, true); // стартовая погода для титульного экрана (оранжевая)
-spawnEnvAhead(); // генерируем первые 420 м статичного мира (вызываем после объявления pz, чтобы не было ошибки TDZ)
+applyWeather(0, true); // стартовый биом для титульного экрана (старый квартал)
+spawnEnvAhead();
 showMenu(); // при загрузке страницы показываем титульный экран
 requestAnimationFrame(loop); // запускаем бесконечный цикл отрисовки
 </script> <!-- конец игрового скрипта -->

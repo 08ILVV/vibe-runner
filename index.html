@@ -95,6 +95,23 @@ body:has(#showmenu:not(.hidden), #screen:not(.hidden) #concertButton) #banner.sh
 }
 
 .titleChoices {display:flex;justify-content:center;align-items:baseline;gap:8px;font-size:12px}
+#showmenu[data-venue="show"] .deck {background:linear-gradient(145deg,#481715,#1b0b10 65%);border-color:#a74337}
+#showmenu[data-venue="stadium"] .deck {background:linear-gradient(155deg,#661540,#210d24 67%);border-color:#e55094}
+body.monoShow > canvas,body.monoShow #showHUD,body.monoShow #banner,body.monoShow #showmenu {filter:grayscale(1)}
+body.monoShow #showmenu {background:#080808e6}
+body.monoShow #showmenu .deck {background:linear-gradient(135deg,#242424,#060606);border-color:#eee;border-radius:4px}
+body.monoShow #showmenu button {border-radius:3px;border:1px solid #bbb;background:#191919;color:white;box-shadow:none}
+body.monoShow #showmenu #beginShow {background:white;color:black}
+body.monoShow #showmenu .wave i {background:white}
+body.monoShow .showNote {background:#f2f2f2;color:#111;border-color:#444;text-shadow:none}
+#concertPlayer {position:fixed;left:3vw;top:82px;width:clamp(275px,29vw,380px);height:128px;z-index:7}
+#concertPlayer iframe {display:block;border:0;width:100%;height:100%}
+.monoShow #concertPlayer {filter:grayscale(1)}
+#showmenu #artistPick {margin-top:7px;padding:7px 12px;color:#ffe4ce;background:#ffffff0d;border:1px solid #ffffff50}
+#streamError {color:#ffb1a6}
+#showmenu .filePick {cursor:pointer;display:inline-block;text-decoration:underline;padding:4px 8px}
+#showmenu .filePick[hidden] {display:none}
+@media(max-width:650px){#concertPlayer {top:120px;width:min(96vw,340px);height:120px}}
 </style> <!-- конец стилей -->
 </head> <!-- конец head -->
 <body> <!-- видимая часть страницы -->
@@ -118,6 +135,9 @@ body:has(#showmenu:not(.hidden), #screen:not(.hidden) #concertButton) #banner.sh
       <button aria-label="Следующий трек" onclick="selectShow('track',1)">▶</button>
     </div>
     <div class="annotation" id="trackInfo"></div>
+    <button id="artistPick" hidden onclick="selectShow('track',show.recommended-show.track)"></button>
+    <div id="streamError" role="status"></div>
+    <div><label class="filePick" id="chooseRecording" hidden>Открыть свой аудиофайл<input id="recording" type="file" accept="audio/*" hidden></label></div>
     <button class="play" id="beginShow" onclick="startShow()">НАЧАТЬ ШОУ</button>
     <button class="play ghost" onclick="endShow('exit')">НАЗАД</button>
   </div>
@@ -138,6 +158,7 @@ body:has(#showmenu:not(.hidden), #screen:not(.hidden) #concertButton) #banner.sh
   </div>
   <div id="stageHint"></div>
 </section>
+<div id="concertPlayer" hidden></div>
 <audio id="showAudio" preload="auto"></audio>
 <div id="hud"><span class="kw">score</span> = <span class="num" id="score">0</span><br><span style="color:#ffdf7e">macbooks</span> = <span style="color:#ffd76b" id="gold">0</span><br><span class="cmt">// best: </span><span class="num" id="best">0</span> <button id="mutebtn" onclick="toggleMute()" style="background:none;border:none;cursor:pointer;font-size:14px;padding:0">🔊</button></div> <!-- живой счёт: значения меняет JS по id; 🔊 — mute -->
 <div id="chips"></div> <!-- сюда JS выводит плашки активных усилений с оставшимся временем -->
@@ -2035,9 +2056,9 @@ function generate() { // генератор «бесконечной» доро�
 // ===================== 7. КЛАВИАТУРА =====================
 // ================= SHOW MODE =================
 const showLevels = [
-  {name:'rehearsal', factor:1.6, window:.35, cost:4, mult:1},
   {name:'show', factor:1.2, window:.25, cost:6, mult:2},
-  {name:'stadium', factor:.9, window:.18, cost:9, mult:3}
+  {name:'stadium', factor:.9, window:.18, cost:9, mult:3},
+  {name:'experimental', factor:.72, window:.13, cost:12, mult:4}
 ];
 const placeholders = [1,2,3].map(n=>({file:'track_'+n+'.mp3',bpm:120,offset:0}));
 const show = {
@@ -2053,13 +2074,33 @@ for (let i=0;i<36;i++) {
 function selectShow(field,delta) {
   const count=field==='level'?showLevels.length:show.tracks.length;
   show[field]=(show[field]+delta+count)%count;
-  const level=showLevels[show.level], track=show.tracks[show.track];
+  const level=showLevels[show.level];
+  if(field==='level' && show.tracks[show.track].venue){
+    const paired=show.tracks.findIndex(t=>t.venue===level.name);
+    if(paired>=0) show.track=paired;
+  }
+  const track=show.tracks[show.track];
+  document.body.classList.toggle('monoShow',level.name==='experimental');
+  $('showmenu').dataset.venue=level.name;
   show.interval=60/track.bpm*level.factor;
   $('setName').textContent=level.name;
   $('levelInfo').textContent='// '+show.interval.toFixed(2)+' с · ±'+level.window+' с · −'+level.cost+'% · ×'+level.mult;
   $('trackName').textContent=track.title || track.file;
-  $('trackInfo').textContent='// '+(show.track+1)+' / '+show.tracks.length+' · '+track.bpm+' BPM';
+  $('trackInfo').textContent='// '+(track.artist?track.artist+' · '+(track.local?'файл':'SoundCloud'):'демо')+' · '+track.bpm+' BPM · '+(show.track+1)+'/'+show.tracks.length;
+  show.recommended=show.tracks.findIndex(t=>t.venue===level.name);
+  $('artistPick').hidden=show.recommended<0 || show.recommended===show.track;
+  if(show.recommended>=0) $('artistPick').textContent='♫ '+show.tracks[show.recommended].artist;
+  $('streamError').textContent='';
+  $('chooseRecording').hidden=!track.soundcloud;
 }
+$('recording').onchange=e=>{
+  const track=show.tracks[show.track], file=e.target.files[0];
+  if(!file || !track.soundcloud) return;
+  if(track.local) URL.revokeObjectURL(track.local);
+  track.local=URL.createObjectURL(file);
+  e.target.value='';
+  selectShow('track',0);
+};
 async function startShowMenu() {
   state='showmenu';
   $('screen').classList.add('hidden');
@@ -2072,7 +2113,7 @@ async function startShowMenu() {
     const response=await fetch('./music/manifest.json',{signal:AbortSignal.timeout(4000)});
     const data=await response.json();
     const tracks=(Array.isArray(data)?data:data.tracks || [data])
-      .filter(t=>typeof t?.file==='string' && t.file && !t.file.includes('/'))
+      .filter(t=>typeof t?.file==='string' && t.file && !t.file.includes('/') || Number.isSafeInteger(t?.soundcloud))
       .map(t=>({...t,bpm:t.bpm>0 && t.bpm<=400 ? Number(t.bpm):120,offset:Number.isFinite(t.offset)?t.offset:0}));
     if (response.ok && tracks.length) show.tracks=tracks;
   } catch { /* Без манифеста остаются три стандартных имени. */ }
@@ -2080,7 +2121,9 @@ async function startShowMenu() {
   $('beginShow').disabled=false;
   selectShow('track',0);
 }
-function createStage() {
+function createStage(name) {
+  const club=name==='show', mono=name==='experimental';
+  const trim=club?'#fa3e21':mono?'#eeeeee':'#ff60ae';
   const stage=new THREE.Group();
   function floor(width,height,y,material) {
     const mesh=new THREE.Mesh(new THREE.PlaneGeometry(width,height),new THREE.MeshBasicMaterial(material));
@@ -2096,7 +2139,7 @@ function createStage() {
     for(const side of [0,1]){
       g.save();
       if(side){g.translate(w,0);g.scale(-1,1);}
-      g.fillStyle=g.shadowColor=side?'#a34e96':'#4189ad';
+      g.fillStyle=g.shadowColor=trim;
       g.shadowBlur=14;
       g.fillRect(9,0,4,h); g.fillRect(20,0,1,h);
       for(let y=10;y<h;y+=64) g.fillRect(30,y,6,23);
@@ -2112,69 +2155,135 @@ function createStage() {
   const venue=new THREE.Group(), rig=new THREE.Group();
   venue.add(stage,rig);
   rig.position.z=-24;
-  const beams=[], columns=[], barriers=[];
+  const beams=[], barriers=[];
   function panel(parent,x,y,z,w,h,material){
     const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial(material));
     parent.add(m); m.position.set(x,y,z);
     return m;
   }
-  const screen=canvasTex(1024,512,(g,w,h)=>{
-    const bg=g.createLinearGradient(0,0,w,h);
-    bg.addColorStop(0,'#16468b'); bg.addColorStop(.5,'#160d38'); bg.addColorStop(1,'#961652');
+  // Площадка окружает трассу. Обычное небо остаётся за стенами зала.
+  const back=canvasTex(2048,1024,(g,w,h)=>{
+    const bg=g.createRadialGradient(w/2,710,10,w/2,710,900);
+    bg.addColorStop(0,club?'#aa1711':mono?'#474747':'#a34c67');
+    bg.addColorStop(.46,club?'#460709':mono?'#181818':'#570929');
+    bg.addColorStop(1,'#08070c');
     g.fillStyle=bg; g.fillRect(0,0,w,h);
-    g.translate(w/2,h/2); g.rotate(Math.PI/4);
-    for(let i=0;i<11;i++){
-      const r=164+i*35;
-      g.strokeStyle=i%2?'#ae62ff':'#fe84d6';
-      g.lineWidth=i%3?2:9; g.strokeRect(-r,-r,r*2,r*2);
+    for(let i=0;i<1800;i++){
+      const x=w*(.5+.49*Math.sin(i*31.1)), y=820-110*Math.pow((x-1024)/1024,2)+47*Math.cos(i*57);
+      g.fillStyle=i%4?'#fff9':'#fff'; g.fillRect(x,y,2,3);
     }
-    g.rotate(-Math.PI/4);
-    g.textAlign='center'; g.fillStyle='#ffdc93'; g.font='bold 34px monospace';
-    g.fillText('●  L I V E',0,-80);
-    g.font='italic 900 142px sans-serif'; g.fillStyle='#fff9ff';
-    g.shadowColor='#ef47ff'; g.shadowBlur=24; g.fillText('VIBE',0,53);
-    g.font='bold 32px monospace'; g.fillText('R U N N E R',0,113);
-    g.shadowBlur=0; g.fillStyle='#08011d44';
-    for(let y=-256;y<256;y+=6) g.fillRect(-512,y,w,2);
   });
-  panel(rig,0,5,-.4,44,12,{color:0x100b23});
-  panel(rig,0,6,0,16,8,{map:screen,fog:false});
-  const speaker=canvasTex(256,512,(g,w,h)=>{
-    g.fillStyle='#181326'; g.fillRect(0,0,w,h);
-    for(const y of [128,384]){
-      for(const [r,color] of [[117,'#574464'],[108,'#09081a'],[89,'#302542'],[84,'#141025'],[42,'#695681'],[39,'#231934']]){
-        g.beginPath(); g.arc(128,y,r,0,2*Math.PI); g.fillStyle=color; g.fill();
+  panel(rig,0,10,-3,96,48,{map:back,fog:false});
+  const truss=canvasTex(1024,32,(g,w,h)=>{
+    g.fillStyle='#100e12'; g.fillRect(0,0,w,5);g.fillRect(0,27,w,5);
+    g.strokeStyle='#30282e';g.lineWidth=4;
+    for(let x=0;x<w;x+=32){
+      g.beginPath();g.moveTo(x,29);g.lineTo(x+16,3);g.lineTo(x+32,29);g.stroke();
+    }
+  });
+  const girder=(parent,x,y,z,width)=>{
+    const mesh=panel(parent,x,y,z,width,width/32,{map:truss,alphaTest:.4});
+    return mesh;
+  };
+  if(club){
+    const ceiling=canvasTex(512,512,(g,w,h)=>{
+      g.fillStyle='#1f1011';g.fillRect(0,0,w,h);
+      const wash=g.createRadialGradient(256,256,1,256,256,280);
+      wash.addColorStop(0,'#e62913');wash.addColorStop(1,'#2c1111');
+      g.fillStyle=wash;g.fillRect(0,0,w,h);
+      g.fillStyle='#0c0609aa';
+      for(let x=0;x<512;x+=128) g.fillRect(x,0,6,h);
+      g.fillRect(0,0,w,18);g.fillRect(0,260,w,7);
+    },3,6);
+    panel(stage,0,6.6,0,30,96,{map:ceiling}).rotation.x=Math.PI/2;
+    for(let i=0;i<6;i++) girder(stage,0,6,40-i*16,22);
+    for(const s of [-1,1]) panel(stage,s*7,3,0,96,8,{color:0x230c0f}).rotation.y=-s*Math.PI/2;
+  } else if(!mono){
+    for(let i=0;i<3;i++) girder(rig,0,10+i*2.2,-1,38-i*3);
+    for(const s of [-1,1]){
+      girder(rig,s*13,7,0,18).rotation.z=Math.PI/2;
+      for(let row=0;row<3;row++){
+        const tier=panel(stage,s*(11+row*2),3.7+row*1.65,0,96,1.9,{color:0x380d23});
+        tier.rotation.y=-s*Math.PI/2;
       }
     }
+  }
+  const screen=canvasTex(1024,512,(g,w,h)=>{
+    const bg=g.createLinearGradient(0,0,0,h);
+    bg.addColorStop(0,club?'#250205':'#911338');
+    bg.addColorStop(1,club?'#ed2816':'#310615');
+    g.fillStyle=bg;g.fillRect(0,0,w,h);
+    g.textAlign='center';g.fillStyle='#ffebe4';
+    g.shadowColor='#ff6c48';g.shadowBlur=22;
+    g.font='italic 900 156px sans-serif';g.fillText(club?'LIVE':'ARENA',512,287);
+    g.font='bold 34px monospace';g.fillText('V I B E   /   R U N N E R',512,363);
+    g.fillStyle='#0c011d55';g.shadowBlur=0;
+    for(let y=0;y<h;y+=5) g.fillRect(0,y,w,2);
   });
-  for(const side of [-1,1]){
-    const color=side<0?0x51deff:0xff68ba;
-    panel(rig,side*9.8,5,0,3.2,9.6,{map:speaker});
-    for(let i=0;i<12;i++){
-      const bar=panel(rig,side*(12+i*.77),0,0,.54,1,{color,fog:false});
-      columns.push(bar);
+  if(!mono) panel(rig,0,club?3.2:5.7,0,club?9:18,club?4.5:9,{map:screen,fog:false});
+  const glow=canvasTex(256,256,(g,w,h)=>{
+    const gradient=g.createRadialGradient(128,128,0,128,128,128);
+    for(const [r,a] of [[0,1],[.08,.94],[.2,.46],[.55,.14],[1,0]]) gradient.addColorStop(r,'rgba(255,255,255,'+a+')');
+    g.fillStyle=gradient;g.fillRect(0,0,w,h);
+  });
+  const haze=canvasTex(512,256,(g,w,h)=>{
+    for(let i=0;i<110;i++){
+      const x=256+149*Math.sin(i*7.7), y=128+55*Math.cos(i*3.4);
+      const cloud=g.createRadialGradient(x,y,1,x,y,66);
+      cloud.addColorStop(0,'#ffffff3c');cloud.addColorStop(1,'#ffffff00');
+      g.fillStyle=cloud;g.fillRect(x-66,y-66,132,132);
     }
-    for(let i=0;i<4;i++){
-      const beam=new THREE.Mesh(new THREE.CylinderGeometry(1.45,.06,24,12).translate(0,12,0),
-        new THREE.MeshBasicMaterial({color,transparent:true,opacity:.16,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));
-      beam.position.set(side*(8.1+i*3),1,1);
-      rig.add(beam); beams.push(beam);
+  });
+  const shaft=canvasTex(128,512,(g,w,h)=>{
+    for(let y=0;y<h;y++){
+      const t=y/h, r=3+60*t;
+      const grad=g.createLinearGradient(64-r,0,64+r,0);
+      grad.addColorStop(0,'#fff0');grad.addColorStop(.5,'#fff');grad.addColorStop(1,'#fff0');
+      g.globalAlpha=(1-t)**1.2;g.fillStyle=grad;g.fillRect(0,y,w,1);
     }
-    for(let i=0;i<7;i++) panel(rig,side*(2+i*2),1.6,.6,1.3,.22,{color:0xffeba9,fog:false});
+  });
+  function lightCard(x,y,z,w,h,map,color){
+    return panel(rig,x,y,z,w,h,{map,color,transparent:true,opacity:.8,depthWrite:false,blending:THREE.AdditiveBlending,fog:false});
+  }
+  const lamps=[],clouds=[];
+  for(const s of [-1,1]){
+    if(!mono){
+      const x=club?5.4:10.8;
+      for(let i=0;i<(club?4:8);i++){
+        const speaker=new THREE.Mesh(new THREE.BoxGeometry(club?1.1:2,.62,1),new THREE.MeshBasicMaterial({color:0x100c12}));
+        speaker.position.set(s*x,(club?5.4:10)-i*.68,1+i*i*.023);
+        rig.add(speaker);
+      }
+    }
+    const count=club?4:mono?5:9;
+    for(let i=0;i<count;i++){
+      const x=s*(club?1.5+i*1.5:mono?1.7+i*2.2:1+i*1.5);
+      const y=club?5.6:mono?6+Math.sin(i*2)*.75:10.4+(i%2)*2.2;
+      const z=club?6+i*3:2;
+      const beam=lightCard(x,y,z,club?4:8,club?10:21,shaft,mono?0xeeeeee:club?0xff2914:0xff9aae);
+      beam.geometry.translate(0,-(club?5:10.5),0);
+      beams.push(beam);
+      lamps.push(lightCard(x,y,z+.04,club?3:2.6,club?3:2.6,glow,club?0xff6655:0xfffafa));
+    }
+    for(let i=0;i<3;i++){
+      const smoke=lightCard(s*(5+i*5),club?3:5+i,3+i,mono?30:19,mono?23:12,haze,mono?0xffffff:club?0xe42a16:0xff9dbc);
+      smoke.userData.x=smoke.position.x;clouds.push(smoke);
+    }
   }
   const crowd=canvasTex(1024,256,(g,w,h)=>{
     for(let row=0;row<3;row++){
       for(let i=0;i<32;i++){
         const x=i*32+16+6*Math.cos(i*13+row), y=86+row*53+14*Math.sin(i*17+row);
-        g.fillStyle=['#594081','#352553','#19132f'][row];
+        g.fillStyle=(club?['#792920','#371212','#100a0a']:['#78304c','#40182a','#170d18'])[row];
         g.beginPath(); g.arc(x,y,13,0,7); g.fill();
         g.beginPath(); g.ellipse(x,y+47,21,36,0,0,7); g.fill();
         for(const sign of [-1,1]){
           g.save(); g.translate(x+sign*13,y+25); g.rotate(sign*(.4+.46*Math.sin(i*5+row+sign)));
           g.fillRect(-4,-47,8,50);
           if((i+row+sign)%3===0){
-            g.fillStyle=g.shadowColor=i%2?'#ff74da':'#72faff'; g.shadowBlur=9;
-            g.fillRect(-2,-72,4,27);
+            g.fillStyle='#0a0808';g.fillRect(-8,-68,16,27);
+            g.fillStyle=g.shadowColor=i%2?'#fff5ee':trim;g.shadowBlur=8;
+            g.fillRect(-6,-65,12,20);
           }
           g.restore();
         }
@@ -2183,11 +2292,17 @@ function createStage() {
   },6,1);
   crowd.wrapT=THREE.ClampToEdgeWrapping;
   for(const side of [-1,1]){
-    const fans=panel(stage,side*5.9,1.8,0,96,4,{map:crowd,alphaTest:.3});
+    const fans=panel(stage,side*(club?5:mono?7:6),1.8,0,96,4,{map:crowd,alphaTest:.3});
     fans.rotation.y=-side*Math.PI/2;
-    const rail=panel(stage,side*4.6,.5,0,96,1,{color:0x241733});
+    if(!club){
+      for(let i=0;i<(mono?2:3);i++){
+        const fansBack=panel(stage,side*(10.9+i*2),mono?2.3+i*.55:3.85+i*1.65,i*3,96,mono?3:2.1,{map:crowd,alphaTest:.35});
+        fansBack.rotation.y=fans.rotation.y;
+      }
+    }
+    const rail=panel(stage,side*4.6,.5,0,96,1,{color:0x090609,fog:false});
     rail.rotation.y=-side*Math.PI/2;
-    const strip=panel(stage,side*4.6,1.02,0,96,.055,{color:side<0?0x56caff:0xfa62bf});
+    const strip=panel(stage,side*4.6,1.02,0,96,.055,{color:trim});
     strip.rotation.y=rail.rotation.y;
   }
   const warning=canvasTex(512,96,(g,w,h)=>{
@@ -2215,19 +2330,21 @@ function createStage() {
   function update(now,beat){
     stage.position.z=Math.floor(pz/16)*16-32-pz;
     venue.position.z=pz;
+    const pulse=.5+.5*Math.cos(beat*Math.PI*2);
     beams.forEach((beam,i)=>{
-      beam.rotation.z=Math.sign(beam.position.x)*(.4+.56*Math.sin(beat*.85+i%4*1.6));
-      beam.material.opacity=.09+.15*Math.pow(1-beat%1,3);
+      beam.rotation.z=-Math.sign(beam.position.x)*(.35+.57*Math.sin(beat*.41+i*1.5));
+      beam.material.opacity=(mono?.09:club?.48:.14)+.07*pulse;
+      lamps[i].material.opacity=.65+.35*pulse;
     });
-    columns.forEach((bar,i)=>{
-      bar.scale.y=3+5*Math.abs(Math.sin(i*2.7+beat)) + 2*(1-beat%1);
-      bar.position.y=bar.scale.y/2;
+    clouds.forEach((cloud,i)=>{
+      cloud.position.x=cloud.userData.x+2.7*Math.sin(now*.55+i);
+      cloud.material.opacity=(mono?.19:club?.19:.14)+.08*Math.sin(beat*.71+i);
     });
     for(const gate of barriers){
       if(!gate.visible) continue;
       const {at,hit}=gate.userData;
       // При точном нажатии вершина прыжка приходится на середину барьера.
-      const lead=at+.25-now;
+      const lead=at+Math.min(.25,show.interval/2)-now;
       gate.position.z=-14*lead;
       if(lead<-.45){ gate.visible=false; continue; }
       const clear=hit!=null && Math.abs(hit-at)<.14;
@@ -2237,6 +2354,84 @@ function createStage() {
   }
   venue.userData={update,addBarrier,clear(){ for(const gate of barriers) gate.visible=false; }};
   return venue;
+}
+// Виджет загружается только при запуске онлайн-трека.
+function startConcertStream(track){
+  const dock=$('concertPlayer'), hint=$('stageHint');
+  const stream=show.stream={time:0,duration:0,playing:false,ended:false};
+  const active=()=>show.stream===stream;
+  dock.hidden=false;
+  hint.textContent='// загрузка SoundCloud · ESC — выход';
+  function unavailable(message){
+    if(!active()) return;
+    endShow('exit');
+    startShowMenu();
+    $('streamError').textContent=message;
+  }
+  const offline=()=>unavailable('// SoundCloud недоступен. Выбери файл или демотрек.');
+  stream.timer=setTimeout(offline,20000);
+  function connect(){
+    if(!active()) return;
+    const frame=document.createElement('iframe');
+    frame.title=track.artist+' — '+track.title;
+    frame.allow='autoplay; encrypted-media';
+    frame.src='https://w.soundcloud.com/player/?url='+encodeURIComponent('https://api.soundcloud.com/tracks/'+track.soundcloud)
+      +'&visual=false&show_comments=false&show_reposts=false&show_related=false&auto_play=false';
+    dock.replaceChildren(frame);
+    const player=SC.Widget(frame), events=SC.Widget.Events;
+    player.bind(events.ERROR,offline);
+    player.bind(events.READY,()=>{
+      if(!active()) return;
+      clearTimeout(stream.timer);
+      player.getDuration(ms=>{ stream.duration=ms/1000; });
+      player.setVolume(muted?0:65);
+      hint.textContent='// нажми ▶ в плеере SoundCloud · ESC — выход';
+      player.play();
+    });
+    player.bind(events.PLAY,()=>{
+      if(!active()) return;
+      stream.playing=true;
+      stream.stamp=performance.now();
+      hint.textContent='// W A S D · ESC — выход';
+      window.focus();
+      document.activeElement?.blur();
+    });
+    player.bind(events.PLAY_PROGRESS,event=>{
+      if(!active()) return;
+      const position=event.currentPosition/1000;
+      if(!Number.isFinite(position)) return;
+      if(position<stream.time-.5 || position>stream.time+2){
+        unavailable('// Перемотка прерывает шоу');
+        return;
+      }
+      stream.time=position;
+      stream.stamp=performance.now();
+    });
+    player.bind(events.PAUSE,()=>{
+      if(!active()) return;
+      stream.playing=false;
+      hint.textContent='// пауза · нажми ▶ в плеере';
+    });
+    player.bind(events.FINISH,()=>{
+      if(!active()) return;
+      if(stream.duration && stream.time>=stream.duration-1){ stream.time=stream.duration; stream.ended=true; }
+      else unavailable('// Доступен только фрагмент. Для полного трека выбери файл.');
+    });
+  }
+  if(window.SC?.Widget) connect();
+  else {
+    const script=document.createElement('script');
+    script.src='https://w.soundcloud.com/player/api.js';
+    script.onload=connect;script.onerror=offline;
+    document.head.append(script);
+  }
+}
+function stopConcertStream(){
+  if(!show.stream) return;
+  clearTimeout(show.stream.timer);
+  show.stream=null;
+  $('concertPlayer').replaceChildren();
+  $('concertPlayer').hidden=true;
 }
 function startShow() {
   if(state!=='showmenu' || $('beginShow').disabled) return;
@@ -2254,7 +2449,8 @@ function startShow() {
   weatherParts.visible=trails.visible=aura.visible=false;
   show.fog=scene.fog;
   scene.fog=new THREE.Fog(0x0b0819,10,60);
-  show.stage ??= createStage();
+  const level=showLevels[show.level];
+  show.stage=level.stage ??= createStage(level.name);
   scene.add(show.stage);
   laneIdx=1; px=py=pz=vy=dist=0; speed=14; grounded=true;
   skill.kind=''; spaceHeld=false;
@@ -2271,11 +2467,19 @@ function startShow() {
   }
   syncTrack();
   audio.volume=muted?0:.65;
-  audio.src='./music/'+encodeURIComponent(show.tracks[show.track].file);
+  const selected=show.tracks[show.track];
+  if(selected.soundcloud && !selected.local) return startConcertStream(selected);
+  audio.src=selected.local || './music/'+encodeURIComponent(selected.file);
   const fallback=()=>{
     if(state!=='show' || show.fallback || audio.onerror!==fallback) return;
     audio.pause();
     show.stage.userData.clear();
+    if(selected.local){
+      URL.revokeObjectURL(selected.local); delete selected.local;
+      endShow('exit'); startShowMenu();
+      $('streamError').textContent='// Не удалось открыть аудиофайл';
+      return;
+    }
     show.tracks=placeholders; selectShow('track',0);
     $('showNotes').replaceChildren(); show.notes.length=0;
     syncTrack();
@@ -2286,6 +2490,9 @@ function startShow() {
   audio.play().catch(fallback);
 }
 function showTime(){
+  // Между сообщениями виджета интерполируем позицию, при буферизации останавливаем ноты.
+  const stream=show.stream;
+  if(stream) return stream.time+(stream.playing && stream.time>0?Math.min(.25,(performance.now()-stream.stamp)/1000):0);
   return show.fallback ? (performance.now()-show.fallback)/1000 : show.audio.currentTime;
 }
 function spawnNote(at){
@@ -2333,14 +2540,16 @@ function judgeNote(key,now=showTime()){
 function doTrick(now){
   const p=players[skinIdx], kind=['flip','roll','vault'][Math.floor(Math.random()*3)];
   const clip=p.actions?.[kind];
-  show.trick={kind,start:now,clip};
+  show.trick={kind,start:now,clip,duration:Math.min(.5,show.interval)};
   vy=6; grounded=false;
   p.play(clip?kind:'jump');
-  if(clip) clip.reset().setDuration(.5).play();
+  if(clip) clip.reset().setDuration(show.trick.duration).play();
 }
 function updateShow(dt){
   if(show.hp<=0) return show.failed();
-  const now=showTime(), duration=show.fallback?24:show.audio.duration;
+  const stream=show.stream;
+  const now=showTime(), duration=stream ? stream.duration : (show.fallback ? 24 : show.audio.duration);
+  if(stream && !stream.playing) dt=0;
   if(show.fallback && now>=show.beat){
     sfx(440,.035,'sine',.025);
     show.beat=(Math.floor(now*2)+1)/2;
@@ -2353,14 +2562,14 @@ function updateShow(dt){
     judgeNote(null,now);
     if(state!=='show') return;
   }
-  if(show.fallback?now>=duration:show.audio.ended) return show.complete();
+  if(stream ? stream.ended : (show.fallback ? now>=duration : show.audio.ended)) return show.complete();
   for(const n of show.notes){
     n.el.hidden=n.at-now>.8;
     if(n.el.hidden) continue;
     const t=Math.max(0,(n.at-now)/.8);
     n.el.style.transform='translate(-50%,-50%) translate('+(n.side*30*t)+'vw,'+(13*t*t)+'vh) scale('+(1+.55*t)+')';
   }
-  $('stageProgress').style.transform='scaleX('+(now/duration||0)+')';
+  $('stageProgress').style.transform='scaleX('+(duration?Math.min(1,now/duration):0)+')';
   $('stagePoints').textContent=show.score;
   $('stageCombo').textContent='combo × '+show.combo;
   $('rhythmFill').style.transform='scaleX('+show.hp/100+')';
@@ -2372,7 +2581,7 @@ function updateShow(dt){
   show.stage.userData.update(now,Math.max(0,now-track.offset)*track.bpm/60);
   const p=players[skinIdx], g=p.group;
   g.rotation.set(0,0,0); g.position.set(0,0,0);
-  const t=show.trick?Math.max(0,(now-show.trick.start)*2):1;
+  const t=show.trick?THREE.MathUtils.clamp((now-show.trick.start)/show.trick.duration,0,1):1;
   if(t>=1 && show.trick){
     show.trick=null; grounded=true; p.play('run');
   }
@@ -2401,6 +2610,7 @@ function updateShow(dt){
 function endShow(result){
   if(state==='show'){
     show.trick=null;
+    stopConcertStream();
     show.audio.onerror=null; show.audio.pause(); show.audio.currentTime=0;
     show.notes.length=0; $('showNotes').replaceChildren();
     $('showHUD').classList.add('hidden');
@@ -2429,6 +2639,7 @@ function endShow(result){
     $('banner').classList.add('showResult');
     showBanner('show.complete()','// score: '+show.score,'#ffd472');
   }
+  document.body.classList.remove('monoShow');
   state='title'; showMenu();
 }
 
@@ -2438,6 +2649,7 @@ addEventListener('keydown', (e) => { // единый обработчик кла
     if(e.repeat) return;
     if(e.code==='Escape') endShow('exit');
     else if(state==='show'){
+      if(show.stream && (!show.stream.playing || !show.stream.time)) return;
       if(/^Key[WASD]$/.test(e.code)){ e.preventDefault(); judgeNote(e.code.slice(-1)); }
     } else if(e.code==='Enter' && e.target.tagName!=='BUTTON') startShow();
     else if(e.code==='ArrowLeft' || e.code==='ArrowRight') selectShow('track',e.code==='ArrowLeft'?-1:1);

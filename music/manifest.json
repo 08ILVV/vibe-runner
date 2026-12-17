@@ -1,5 +1,8 @@
 [
-  { "file": "track_1.mp3", "title": "After Hours", "bpm": 120, "offset": 0.025 },
-  { "file": "track_2.mp3", "title": "Laser Steps", "bpm": 140, "offset": 0.025 },
-  { "file": "track_3.mp3", "title": "Velvet Circuit", "bpm": 108, "offset": 0.025 }
+  {"file": "track_1.mp3", "title": "After Hours", "bpm": 120, "offset": 0.025},
+  {"file": "track_2.mp3", "title": "Laser Steps", "bpm": 140, "offset": 0.025},
+  {"file": "track_3.mp3", "title": "Velvet Circuit", "bpm": 108, "offset": 0.025},
+  {"artist": "SlimeGetEm", "title": "Like the kkk", "bpm": 143, "offset": 0, "venue": "show", "soundcloud": 1884639720},
+  {"artist": "OsamaSon", "title": "Just Score It", "bpm": 146, "offset": 0, "venue": "stadium", "soundcloud": 1933558571},
+  {"artist": "Ken Carson feat. Playboi Carti", "title": "deaf note", "bpm": 150, "offset": 0, "venue": "experimental", "soundcloud": 2352353090}
 ]

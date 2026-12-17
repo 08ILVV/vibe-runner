@@ -39,6 +39,19 @@ await page.click("#concertButton");
 await page.waitForSelector("#beginShow:enabled");
 check("concert opens showmenu", await page.evaluate(() =>
   state === "showmenu" && !$("showmenu").classList.contains("hidden") && $("trackName").textContent));
+await page.click("#artistPick");
+const venueTracks = [];
+for (let i=0; i<3; i++) {
+  venueTracks.push(await page.evaluate(() => [
+    $("setName").textContent, $("trackName").textContent, document.body.classList.contains("monoShow")
+  ]));
+  await page.keyboard.press("ArrowDown");
+}
+check("venue soundtrack and experimental palette", JSON.stringify(venueTracks) === JSON.stringify([
+  ["show","Like the kkk",false], ["stadium","Just Score It",false], ["experimental","deaf note",true]
+]));
+await page.keyboard.press("ArrowUp");
+await page.setInputFiles("#recording", path.join(root,"music/track_1.mp3"));
 await page.click("#beginShow");
 await page.waitForFunction(() => state === "show" && show.audio.currentTime > 0);
 await page.waitForFunction(() => show.notes.length > 0);
@@ -54,6 +67,8 @@ check("zero rhythm fails back to showmenu", await page.evaluate(() =>
   !$("showmenu").classList.contains("hidden") && $("showHUD").classList.contains("hidden") &&
   score === 0 && !show.notes.length && weatherParts.visible));
 await page.keyboard.press("Escape");
+check("leaving experimental restores title colors", await page.evaluate(() =>
+  state === "title" && !document.body.classList.contains("monoShow") && $("concertPlayer").hidden));
 
 // 2. старт игры и управление
 await page.keyboard.press("Space");

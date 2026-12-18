@@ -106,24 +106,24 @@ body:has(#charui:not(.hidden)) > canvas {position:absolute;inset:0;z-index:0}
 .hidden { display: none !important; } /* utility-класс: полностью убирает элемент из раскладки */
 /* Street Arcade — 1280 × 720 */
 :root{--unit:min(.078125vw,.138889vh);--paper:#fff9e8;--gold:#ffcd4b;--mint:#55e4d3;--ink:#07141d;--line:#39515e;--card:#172e3c}
-:is(#screen,#showmenu,#showHUD,#hud,#chips,#weather,#tickets,#intro,#mutebtn){
+:is(#screen,#hud,#chips,#weather,#tickets,#intro,#mutebtn){
   box-sizing:border-box;position:fixed;color:var(--paper);font:400 max(11px,calc(13 * var(--unit)))/1.3 HeroCode,monospace
 }
-:is(#screen,#showmenu,#showHUD,#hud,#chips,#tickets) *{box-sizing:border-box}
-:is(#screen,#showmenu,#showHUD,#hud) button,#mutebtn{
+:is(#screen,#hud,#chips,#tickets) *{box-sizing:border-box}
+:is(#screen,#hud) button,#mutebtn{
   cursor:pointer;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:7px;
   font:800 1.65em HeroDisplay,Arial,sans-serif;box-shadow:0 5px #05131bd9;transition:filter .15s,transform .15s
 }
-:is(#screen,#showmenu,#showHUD,#hud) button:hover,#mutebtn:hover{filter:brightness(1.25);transform:translateY(-2px)}
-:is(#screen,#showmenu,#showHUD) button:active{transform:translateY(2px)}
-:is(#screen,#showmenu) .action{width:100%;display:block;height:2.7em;font-size:1.67em}
-:is(#screen,#showmenu) .primary{height:3em;background:var(--gold);color:var(--ink);box-shadow:0 5px #ab691f}
-#screen,#showmenu,#showHUD{inset:0;z-index:3;overflow:auto}
+:is(#screen,#hud) button:hover,#mutebtn:hover{filter:brightness(1.25);transform:translateY(-2px)}
+#screen button:active{transform:translateY(2px)}
+#screen .action{width:100%;display:block;height:2.7em;font-size:1.67em}
+#screen .primary{height:3em;background:var(--gold);color:var(--ink);box-shadow:0 5px #ab691f}
+#screen{inset:0;z-index:3;overflow:auto}
 #screen{display:grid;place-items:center;background:#030d16b8}
 #screen[data-mode=title]{background:linear-gradient(0deg,#051018ed,transparent 30%),linear-gradient(90deg,#06131bf7,#06131bdf 30%,#06131b22 68%)}
 .brand{position:absolute;top:3.7%;left:2.5%;font:italic 900 1.66em HeroDisplay,sans-serif}
 .brand:after,.start h1:after{content:'';display:block;width:2.2em;height:4px;border-radius:4px;background:var(--gold);margin-top:.34em}
-#panel small,#showmenu small{color:var(--mint);font:inherit}
+#panel small{color:var(--mint);font:inherit}
 .record,.location,#intro,.keys{display:flex;align-items:center;justify-content:center;position:absolute;right:2.5%;background:var(--card);border:1px solid var(--line);border-radius:6px;font:800 1em HeroDisplay,sans-serif}
 .record{top:3.6%;width:16.5em;height:3.4em}
 #panel .location{bottom:4%;gap:1em;height:3em;background:var(--ink);text-transform:uppercase;min-width:23em;justify-content:space-between}
@@ -135,7 +135,6 @@ body:has(#charui:not(.hidden)) > canvas {position:absolute;inset:0;z-index:0}
 .start h1:after{margin:.12em 0 0 .08em;background:#ff794b;width:.87em;height:.06em}
 .start p{font:500 1.37em HeroBody,sans-serif;margin:.8em 0 1.6em}
 .start button,.result button{margin-top:.67em}
-#panel #concertButton{background:#ff7549;color:#06131b}
 .result{width:min(48em,94vw);padding:2.4em 2.4em 1em;background:#101f29;border-radius:13px;border:1px solid var(--line);box-shadow:0 5px #020e16;color:#c0c7ca}
 .result h2{font:italic 900 2.75em HeroDisplay,sans-serif;color:var(--paper);margin:.5em 0}
 .result .num{font:italic 900 6.7em/1.1 HeroDisplay,sans-serif;color:var(--gold);margin-bottom:.15em;overflow-wrap:anywhere}
@@ -144,8 +143,11 @@ body:has(#charui:not(.hidden)) > canvas {position:absolute;inset:0;z-index:0}
 .stats div:last-child b{color:var(--mint)}
 #panel .change{display:block;margin:1.15em auto 0;font-size:1em}
 #mutebtn{font-size:15px;z-index:5;right:calc(2.5% + max(192px,17.4 * 13 * var(--unit)));top:3.6%;height:max(36px,6vh);aspect-ratio:1}
-body:not(:has(#screen[data-mode=title]:not(.hidden))) #mutebtn{display:none}
-body:has(#screen:not(.hidden),#showmenu:not(.hidden)) :is(#hud,#chips,#tickets,#weather){display:none}
+body:has(#charui:not(.hidden),#screen[data-mode=gameover]:not(.hidden)) #mutebtn{display:none}
+body{--run-button:clamp(36px,calc(44 * var(--unit)),52px)}
+body:has(#screen.hidden) #mutebtn{top:calc(3.33% + var(--run-button) + 12px);right:2.5%;width:var(--run-button);height:var(--run-button)}
+body:has(#screen[data-mode=paused]:not(.hidden)) #mutebtn{right:2.5%}
+body:has(#screen:not(.hidden)) :is(#hud,#chips,#tickets,#weather){display:none}
 #hud,#tickets,#weather,.chip,#intro{background:var(--ink);border:1px solid var(--line);border-radius:11px;box-shadow:0 4px #041019c9}
 #hud,#tickets,#weather{top:3.33%;padding:1em;color:#c0c7ca}
 #hud{left:1.88%;display:flex;width:24.4em;height:7.6em}
@@ -155,7 +157,7 @@ body:has(#screen:not(.hidden),#showmenu:not(.hidden)) :is(#hud,#chips,#tickets,#
 #weather{right:7.8%;width:13em;color:var(--paper);font:800 max(13px,calc(18 * var(--unit))) HeroDisplay,sans-serif;padding:.7em}
 #weather::first-letter{text-transform:uppercase}
 #weather:before{content:attr(data-label);color:var(--mint);display:block;font:400 .72em HeroCode,monospace}
-#hud .pause,#showHUD .pause{position:fixed;right:2.5%;top:3.33%;width:2.4em;height:2.2em;pointer-events:auto}
+#hud .pause{position:fixed;right:2.5%;top:3.33%;width:var(--run-button);height:var(--run-button);pointer-events:auto}
 #tickets,#intro{left:50%;transform:translateX(-50%);white-space:nowrap}
 #tickets{color:var(--mint);width:34em;padding:.8em 1em}
 #tickets>div{display:flex;gap:6%;color:#c0c7ca;margin-top:.5em}
@@ -171,159 +173,67 @@ progress::-webkit-progress-value{background:var(--gold);border-radius:4px}
 .streak{width:11em;font-size:1em;background:var(--gold);color:var(--ink);text-align:center;border-radius:6px}
 #intro{bottom:3%;width:37em;text-align:center;padding:1em}
 #banner{background:var(--ink);font:800 16px HeroDisplay,sans-serif;top:20%;pointer-events:none}
-#banner.showResult{z-index:9;top:5%}
-#showmenu,#showHUD{
- --base:#100b20;--card:#211836;--plate:#30204b;--line:#513674;--mint:#bb96ff;--gold:#b78aff;--hot:#65cdff;--dim:#d2c8e3;
-}
-:is(#showmenu,#showHUD)[data-venue=stadium]{--base:#281022;--card:#392036;--plate:#49223d;--line:#623048;--mint:#ff509c;--gold:#ff7ab3;--hot:#ffd577;--dim:#ffc1df}
-body.monoShow :is(#showmenu,#showHUD){--base:#101010;--card:#242424;--plate:#292929;--line:#494949;--mint:#eee;--gold:#fff;--hot:#fff;--dim:#ccc;--paper:#fff}
-body.monoShow>canvas,body.monoShow :is(#showmenu,#showHUD,#banner){filter:grayscale(1)}
-#showmenu{background:var(--base);display:grid;grid-template-columns:47% 49.8%;gap:3.2%;padding:2.5% 1.875% 2%;padding-block:4.5vh 3.8vh}
-#showmenu .brand:after{background:var(--hot)}
-.poster{margin-top:8.3vh;position:relative;background:var(--plate);border:1px solid var(--dim);border-radius:15px;padding:2.2em 1.95em;overflow:hidden}
-.poster h2{font:italic 900 5em HeroDisplay,sans-serif;margin:.7em 0 .1em -.08em;letter-spacing:-.03em}
-.poster strong{font:800 2.65em HeroDisplay,sans-serif;color:var(--hot)}
-#soundWave{height:19%;display:flex;align-items:center;gap:1.55%;margin-top:7%}
-#soundWave i{flex:1;background:var(--mint);border-radius:3px;animation:wave .9s alternate infinite ease-in-out}
-#soundWave i:nth-child(4n+1){background:var(--hot)}
-@keyframes wave{to{transform:scaleY(.5)}}
-.poster footer{background:var(--base);position:absolute;inset:auto 0 0;height:30%;padding:1.2em 1.5em;font:500 1.3em HeroBody,sans-serif;color:var(--dim)}
-.poster b{display:block;color:var(--paper);font:800 1.65em HeroDisplay,sans-serif;margin-bottom:1em}
-.deck{display:flex;flex-direction:column;gap:2.1vh}
-.choice{display:grid;grid-template-columns:3.4em 1fr 3.4em;align-items:center;gap:.45em 1.2em;position:relative;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:1em .9em 1.4em;box-shadow:0 4px #060e15}
-.choice small{grid-column:1/-1;padding-left:.5em}
-.choice>div{font:500 1.06em HeroBody,sans-serif;color:var(--dim)}
-.choice strong{display:block;font:800 1.8em HeroDisplay,sans-serif;color:var(--paper);margin-bottom:.4em;text-transform:uppercase}
-.choice #trackName{font-size:1.55em;text-transform:none}
-#showmenu .choice button{height:2.24em;background:var(--plate);box-shadow:none}
-#heroPortrait{position:absolute;right:5.5em;width:6em;bottom:.6em}
-#showmenu .primary{margin-top:1.5vh;box-shadow:0 5px #070d18}
-#showmenu button:disabled{opacity:.5}
-#showHUD{--target:clamp(48px,12.78vmin,92px);pointer-events:none;overflow:hidden;background:linear-gradient(#050719c9,transparent 26%)}
-#stageLine,#rhythmMeter .rail{height:5px;background:#484354}
-#stageProgress,#rhythmFill{height:100%;transform-origin:left;background:var(--gold)}
-#rhythmMeter,.stageTag,.stageScore,#stageCombo{position:absolute;top:3.33%;background:var(--card);border:1px solid var(--line);border-radius:10px;height:5.54em;color:var(--mint);padding:.7em 1em}
-#rhythmMeter{left:1.875%;width:20.8em}
-#rhythmMeter .rail{height:.62em;margin-top:1.45em;border-radius:4px;overflow:hidden}
-#rhythmMeter.low #rhythmFill{background:#ff5064}
-#rhythmValue{float:right;color:var(--paper);font:800 1.4em HeroDisplay,sans-serif}
-.stageTag{left:50%;transform:translateX(-50%);width:32.3em}
-.stageScore{right:7.8%;width:18.8em}
-#stageTrack,#stagePoints{display:block;font:800 1.8em HeroDisplay,sans-serif;color:var(--paper)}
-#stageCombo{top:calc(3.33% + 6.8em);left:1.875%;background:var(--gold);color:var(--ink);font:800 1em HeroDisplay,sans-serif;text-transform:uppercase;text-align:center;height:auto;min-width:13em;padding:.95em}
-#stageTarget{position:absolute;left:50%;top:71.5%;width:0;height:0}
-#receiver,.showNote{position:absolute;display:grid;place-items:center;width:var(--target);height:var(--target);border-radius:50%;background:#0b0b20b0}
-#receiver{transform:translate(-50%,-50%);border:3px solid white;box-shadow:0 0 0 4px var(--mint),inset 0 0 18px var(--mint)}
-#receiver:after{content:"";position:absolute;inset:-14%;border:2px solid var(--hot);border-radius:50%}
-.showNote[hidden]{display:none}
-.showNote{border:3px solid var(--ink);color:white;background:#151424;box-shadow:0 0 18px var(--ink);font:900 calc(.55 * var(--target)) Arial,sans-serif;will-change:transform}
-#judgement{position:absolute;opacity:0;top:-1em;left:calc(var(--target) * .8);padding:.35em 1em;border:2px solid;border-radius:9px;box-shadow:0 0 10px;background:#0d071e;font:800 1.45em HeroDisplay,sans-serif}
-#stageHint{position:absolute;bottom:3%;left:2%;padding:.7em;background:var(--base);border-radius:7px}
-@media(prefers-reduced-motion:reduce){#soundWave i{animation:none}}
 @media(max-width:930px){
  #tickets{width:30vw}#hud{width:26vw}#hud b{font-size:1.7em}#hud>div+div{margin-left:1em;padding-left:1em}
- #weather{width:19vw}#rhythmMeter{width:24vw}.stageScore{width:17vw}.stageTag{width:35vw}
- #showmenu{font-size:1.05vw}
+ #weather{width:19vw}
 }
 @media(max-width:700px),(max-height:520px){
- #screen,#showmenu{font-size:clamp(10px,1.8vh,12px)}
+ #screen{font-size:clamp(10px,1.8vh,12px)}
  .brand{top:16px}.record{top:14px}#mutebtn{top:14px;right:185px}
  #panel .keys{display:none}.start{top:16%;width:min(92vw,28.3em)}
- #hud,#weather,#tickets,#chips,#intro,#showHUD{font-size:10px}
+ #hud,#weather,#tickets,#chips,#intro{font-size:10px}
  #tickets{width:54vw;top:calc(3.33% + 8.3em);left:2%;transform:none}
  #chips{top:calc(3.33% + 17em)}
  #hud{width:49vw;padding:.6em}#hud b{font-size:1.32em}
  #weather{width:32vw;right:14%}
  #intro{width:96%;font-size:9px}
- .stageTag{width:37vw}.stageScore{right:11%;width:18vw}
- #stageTrack,#stagePoints{font-size:1.33em}#rhythmMeter{width:29vw;padding:.7em}
- #stageHint{bottom:auto;top:calc(3.33% + 7em);right:2%;left:auto;font-size:9px}
- #stageCombo{min-width:0}#judgement{padding:.35em .6em}
  .result{padding:1.5em}.stats b{font-size:1.65em}
 }
 @media(max-width:700px) and (orientation:portrait){
- #showmenu{display:flex;flex-direction:column;gap:1.5vh;padding:54px 4vw 16px}
- .poster{margin:0;flex:none;padding:1em}
- .poster h2{font-size:3.4em;margin:0}.poster small,.poster strong,.deck>small,.poster footer b,#soundWave{display:none}
- .poster footer{position:static;background:none;height:auto;padding:0;font-size:1.12em}
- .deck{gap:1.4vh}.choice{padding:.6em;gap:.3em .8em}.choice strong{font-size:1.55em;margin-bottom:.25em}
- #heroPortrait{width:4.5em;right:5em}#showmenu .primary{margin:0}
  .start{left:5%;width:90%}.start h1{font-size:min(24vw,7.7em)}.start p{font-size:1.22em}
  .record{width:11em}#mutebtn{right:calc(4% + 8.8em)}
 }
 @media(max-height:520px) and (orientation:landscape){
- #showmenu,#screen{font-size:min(1vw,1.8vh)}
+ #screen{font-size:min(1vw,1.8vh)}
  .brand,.record{top:3%}#mutebtn{top:3%;height:8vh;right:36vh}
  .result{margin:4em auto}#panel .keys{display:block}
 }
 /* Вайб-кодинг: значения и действия остаются читаемыми поверх динамической сцены. */
 #screen .start p{margin:.65em 0;font:400 1.1em/1.6 HeroCode,monospace}
 .start code{display:block;color:var(--mint);white-space:nowrap;font:inherit}
-#screen .action small,#showmenu .action small,#screen .change small,.heroPlay small{display:block;color:inherit;font:400 max(10px,.57em)/1.3 HeroCode,monospace}
+#screen .action small,#screen .change small,.heroPlay small{display:block;color:inherit;font:400 max(10px,.57em)/1.3 HeroCode,monospace}
 #screen .action{height:3.1em;margin-top:.58em}
-#panel .location,#setName,#stageCombo{text-transform:none}
+#panel .location{text-transform:none}
 #panel .location{width:auto;padding-inline:.35em;font:400 1em HeroCode,monospace}
 .result .num{font-size:5em}.result .stats{padding:1em 0}
 #panel .change{font-size:1.26em}#panel .change small{font-size:.76em}
 #hud{display:block;height:auto;line-height:1.7;color:var(--mint);width:21em}
 #hud>div:first-child{width:auto}#hud>div+div{margin:0;padding:0;border:0}
-#hud b,#rhythmValue,#stagePoints{display:inline;float:none;font:700 1.2em HeroCode,monospace}
+#hud b{display:inline;float:none;font:700 1.2em HeroCode,monospace}
 #tickets{white-space:pre;width:auto;padding:.6em 1.4em;font:400 max(11px,calc(13 * var(--unit)))/1.6 HeroCode,monospace}
 #intro{width:auto;max-width:100%;padding:.65em 1.3em;font:400 max(10px,calc(13 * var(--unit)))/1.5 HeroCode,monospace;text-align:left}
 #intro strong{color:var(--mint)}#bindings{white-space:pre}
-.chip,#banner,#stageCombo{font:700 1em HeroCode,monospace}
+.chip,#banner{font:700 1em HeroCode,monospace}
 .chip{width:max-content}.streak{min-width:12em}
 #banner{font-size:clamp(11px,1.3vw,16px);max-width:90vw;top:24%}
 #banner .sub{font:400 .9em HeroCode,monospace}
-#showmenu .choice strong,#showmenu .choice span,#stageTrack,#judgeCode,#award{font:700 1em/1.45 HeroCode,monospace}
-#showmenu .choice strong{font-size:1.36em;color:var(--paper);text-transform:none}
-#showmenu .choice span{font-weight:400}
-#stageTrack{font-size:1.23em}#stageLevel,#award{margin-top:.35em}
-#judgeCode{position:absolute;bottom:3%;right:2%;border-radius:7px;background:var(--base);color:var(--mint);padding:.7em}
-#stageCombo{top:calc(3.33% + 6.4em)}
-#showHUD .stageScore{width:20em}
-#stageHint,#judgeCode,#stageLevel,#award{white-space:nowrap}
-@media(max-width:980px){
- #showHUD .stageScore{width:22vw}
- #showHUD .stageTag,#showHUD .stageScore,#rhythmMeter{font-size:1.1vw}
- #showHUD .stageTag{width:39vw}
- #showmenu .choice strong{font-size:1.15em}
-}
 @media(max-width:760px){
  #hud{width:46%;font-size:10px}
  #tickets{font-size:10px;left:2%;transform:none;top:calc(3.33% + 8.6em)}
  #chips{top:calc(3.33% + 17em)}
- #showHUD .stageTag,#showHUD .stageScore,#rhythmMeter{font-size:10px}
- #showHUD .stageTag{top:calc(3% + 6.2em);left:2%;transform:none;width:auto;height:auto}
- #showHUD .stageScore{width:41vw;right:13%}
- #rhythmMeter{width:40vw}#stageCombo{left:auto;right:2%;min-width:0}
- #stageHint{top:auto;bottom:3%;font-size:9px}
- #judgeCode{top:calc(3% + 13em);bottom:auto;left:50%;right:auto;transform:translateX(-50%);font-size:10px}
- #award{font-size:.9em}#intro{font-size:min(10px,2.1vw)}
- #showmenu .choice strong{font-size:1em;overflow-wrap:anywhere}
- #showmenu .choice span{font-size:.94em}
+ #intro{font-size:min(10px,2.1vw)}
  #heroPanel .heroPlay small{font-size:9px;line-height:1}
  #heroPanel .heroPlay{line-height:1.1}
  #heroPanel .heroHint{font-size:10px}
- #showHUD #stageLevel{font-size:.9em}
 }
 @media(max-width:700px) and (orientation:portrait){
- #showmenu .choice{grid-template-columns:2.9em minmax(0,1fr) 2.9em}
- #heroPortrait{right:4em;width:3.5em}
- #showmenu #beginShow{min-height:44px}
  .start p code{font-size:3.1vw}
  #screen .start{top:14%}
  #screen .action{font-size:1.5em}
  #panel .location{font-size:.9em}
- #showHUD .stageTag{max-width:64vw;overflow:hidden;font-size:9px;top:calc(3.33% + 7em)}
- #stageCombo{font-size:9px;top:calc(3.33% + 7em);padding:.8em .4em}
- #judgeCode{top:calc(3% + 13em)}
- #showHUD #stageLevel{font-size:.83em}
 }
 @media(max-height:520px) and (orientation:landscape){
- #screen .action small,#showmenu .action small{font-size:.55em}
- #judgeCode{top:auto;bottom:2%;right:1%;left:auto;transform:none;font-size:1.38vw}
- #stageHint{font-size:1.38vw}
+ #screen .action small{font-size:.55em}
  #intro{font-size:8px;line-height:1.2}
 }
 #panel .keys{pointer-events:none}
@@ -344,64 +254,11 @@ body.monoShow>canvas,body.monoShow :is(#showmenu,#showHUD,#banner){filter:graysc
  .heroPlay .compactHint{display:block}
 }
 @media(max-width:520px){
- #stageCombo{font-size:8px;top:calc(3.33% + 8em)}
- #showHUD .stageTag{max-width:62vw}
- #showHUD #stageLevel{font-size:min(.83em,2.1vw)}
- #showHUD .stageScore{font-size:clamp(8px,2.5vw,10px)}
- #judgeCode{font-size:min(10px,2.7vw);top:calc(3% + 123px)}
  .chip{font-size:9px}
 }
 </style> <!-- конец стилей -->
 </head> <!-- конец head -->
 <body> <!-- видимая часть страницы -->
-<section id="showmenu" class="hidden" aria-label="Меню концерта"> <!-- настройка выступления вне городского меню -->
-  <div class="brand">VIBE RUNNER</div> <!-- общий логотип игры -->
-  <div class="poster"> <!-- афиша и легенда управления -->
-    <small id="liveMode"></small> <!-- имя открытого экрана -->
-    <h2>КОНЦЕРТ</h2><strong>ПОЙМАЙ РИТМ.</strong> <!-- название концертного режима -->
-    <div id="soundWave" aria-hidden="true"></div> <!-- столбцы афиши без звукового ввода -->
-    <footer><b id="arrowLegend"></b>// нажми, когда стрелка войдёт в круг</footer> <!-- направления из обработчика клавиш -->
-  </div> <!-- конец афиши -->
-  <div class="deck"> <!-- независимые настройки выступления -->
-    <small>НАСТРОЙКА ВЫСТУПЛЕНИЯ</small> <!-- заголовок группы настроек -->
-    <div class="choice" id="heroBadge"> <!-- переключение концертного героя -->
-      <small>ГЕРОЙ</small> <!-- подпись карточки исполнителя -->
-      <button aria-label="Предыдущий герой концерта" data-command="selectShowHeroPrev">←</button> <!-- предыдущая модель из списка концерта -->
-      <div><strong id="showHeroName" aria-live="polite">…</strong>// Q / E — сменить героя</div> <!-- имя и горячие клавиши выбора -->
-      <canvas aria-hidden="true" id="heroPortrait"></canvas> <!-- отдельный холст для миниатюры -->
-      <button aria-label="Следующий герой концерта" data-command="selectShowHeroNext">→</button> <!-- следующая модель из списка концерта -->
-    </div> <!-- конец выбора исполнителя -->
-    <div class="choice"> <!-- параметры выбранного уровня -->
-      <small>СЛОЖНОСТЬ</small> <!-- подпись сложности выступления -->
-      <button aria-label="Предыдущая сложность" data-command="selectShowPrevLevel">←</button> <!-- переход к предыдущему уровню -->
-      <div><strong id="setName"></strong><span id="levelInfo"></span></div> <!-- имя уровня и действующее окно попадания -->
-      <button aria-label="Следующая сложность" data-command="selectShowNextLevel">→</button> <!-- переход к следующему уровню -->
-    </div> <!-- конец настройки сложности -->
-    <div class="choice"> <!-- выбор процедурного трека -->
-      <small>ТРЕК</small> <!-- подпись музыкальной настройки -->
-      <button aria-label="Предыдущий трек" data-command="selectShowPrevTrack">←</button> <!-- предыдущая партитура -->
-      <div><strong id="trackName"></strong><span id="trackInfo"></span></div> <!-- вызов синтеза и темп из партитуры -->
-      <button aria-label="Следующий трек" data-command="selectShowNextTrack">→</button> <!-- следующая партитура -->
-    </div> <!-- конец выбора партитуры -->
-    <button class="action primary" id="beginShow" data-command="startShow">НАЧАТЬ ШОУ<small>startShow()</small></button> <!-- запуск с текущими настройками -->
-    <button class="action" data-command="endShow">НАЗАД</button> <!-- выход без начала выступления -->
-  </div> <!-- конец панели настроек -->
-</section> <!-- конец меню концерта -->
-<section id="showHUD" class="hidden" aria-label="Шоу"> <!-- слой концерта поверх игровой камеры -->
-  <div id="stageLine"><div id="stageProgress"></div></div> <!-- доля пройденных двух циклов -->
-  <div id="rhythmMeter" role="meter" aria-label="Ритм" aria-valuemin="0" aria-valuemax="100"> <!-- доступный индикатор оставшегося ритма -->
-    rhythm.hp = <b id="rhythmValue"></b> <!-- числовое значение шкалы -->
-    <div class="rail"><div id="rhythmFill"></div></div> <!-- заполнение пропорционально остатку ритма -->
-  </div> <!-- конец индикатора ритма -->
-  <div class="stageTag"><b id="stageTrack"></b><div id="stageLevel"></div></div> <!-- текущая музыка и уровень сложности -->
-  <div id="stageCombo"></div> <!-- серия попаданий текущей попытки -->
-  <div class="stageScore">show.score = <b id="stagePoints">0</b><div id="award"></div></div> <!-- сумма и последнее начисление -->
-  <button class="pause" id="showPause" aria-label="Пауза концерта" data-command="toggleShowPause">Ⅱ</button> <!-- остановка музыки и нот -->
-  <div id="stageTarget"> <!-- общий центр под ногами героя -->
-    <div id="receiver"></div><div id="showNotes"></div><div id="judgement"></div> <!-- цель, подлетающие стрелки и оценка -->
-  </div> <!-- конец приёмного круга -->
-  <div id="stageHint"></div><div id="judgeCode"></div> <!-- подсказка для текущей стрелки и выхода -->
-</section> <!-- конец интерфейса выступления -->
 <div id="hud"> <!-- показатели обычного забега -->
   <div>score = <b id="score">0</b></div> <!-- сумма наград и целых метров -->
   <div>macbooks = <b id="gold">0</b></div> <!-- счётчик обычных ноутбуков -->
@@ -1676,10 +1533,6 @@ function createGlbPlayer(url, clipName, height, fallbackBuilder, rotY = Math.PI)
       obj.mixer = new THREE.AnimationMixer(model); // миксер связывает ключевые кадры с костями
       const pick = (re) => gltf.animations.find((c) => re.test(c.name)); // поиск клипа по имени без учёта регистра
       const def = gltf.animations.find((c) => c.name === clipName) || gltf.animations[0]; // клип по умолчанию: точное имя или первый
-      for (const kind of ['flip','roll','vault']) { // выбор доступных клипов по назначению
-        const clip=gltf.animations.find(c=>c.name.toLowerCase().includes(kind)); // Ищем клип в анимациях загруженного файла
-        if(clip) obj.actions[kind]=obj.mixer.clipAction(clip).setLoop(THREE.LoopOnce,1); // хранение действий для повторного запуска без пересоздания
-      } // конец цикла — выбор доступных клипов по назначению
       obj.actions._def = obj.mixer.clipAction(def); // действие по умолчанию
       const idle = pick(/idle|stand/i), run = pick(/run|sprint|walk/i), jump = pick(/jump|leap/i); // ищем состояния
       if (idle) obj.actions.idle = obj.mixer.clipAction(idle); // клип покоя для меню
@@ -1757,7 +1610,23 @@ const heroThemes={ // палитра и описание способности 
   tralala: ['#122d38','#60d9ce','#8acbff','#1f4350','#427585','Спринт','Смена полос на 25% быстрее.\nНа пляже — двойные очки.'], // описание бонуса на пляже
   bombardiro: ['#252e21','#c5d97d','#f5cf73','#39452e','#626d48','Планирование','Плавное замедленное снижение\nво время прыжка.'] // описание планирования после прыжка
 }; // конец блока — палитра и описание способности по идентификатору героя
-let skinIdx = Math.min(+(localStorage.getItem('vr_skin') || 0), SKINS.length - 1); // выбранный герой сохраняется в localStorage
+function readSave(key){ // недоступность хранилища не должна блокировать запуск
+  try { return localStorage.getItem(key); } catch { return null; } // при запрете чтения используем начальное значение
+} // единая точка чтения прогресса
+function writeSave(key,value){ // держим текущий прогресс в памяти, даже если его нельзя записать
+  try { localStorage.setItem(key,value); } catch {} // при исчерпании квоты продолжаем текущий забег
+} // сохранение между сеансами по возможности браузера
+function savedNumber(key,limit=Number.MAX_SAFE_INTEGER){ // проверяем числовые настройки до обращения к массивам
+  const n=Number(readSave(key)); // браузер хранит числа как текст
+  return Number.isSafeInteger(n) && n>=0 && n<=limit ? n : 0; // устаревшие индексы возвращают игрока к первому варианту
+} // защита от дробных, отрицательных и повреждённых значений
+function unlockedBiomes(){ // один список доступен меню и обработчику смены района
+  let ids; // повреждённый список можно восстановить с начального района
+  try { ids=JSON.parse(readSave('vr_biomes')); } catch { ids=[]; } // некорректный формат не прерывает смену локации
+  const valid=Array.isArray(ids)?ids.filter(i=>Number.isInteger(i) && i>=0 && i<WEATHERS.length):[]; // исключаем отсутствующие районы
+  return [...new Set([0,...valid])].sort((a,b)=>a-b); // начальный район всегда доступен, повторы мешали бы листать
+} // готовый список в порядке локаций
+let skinIdx=savedNumber('vr_skin',SKINS.length-1); // загружаем только существующую модель
 const players = [createGlbPlayer('models/tracer.glb', 'Run', 1.7), createGlbPlayer('models/shadow_fiend.glb', 'Glide', 2.1), createGlbPlayer('models/tung_tung_tung_sahur.glb', null, 1.9, buildTungTung), createGlbPlayer('models/veritytm__veritytm.glb', null, 1.2, buildVerity, 0), createGlbPlayer('models/tralalero_tralala.glb', null, 1.7, buildTralala), createGlbPlayer('models/bombardino_crocodilo.glb', null, 1.4, buildBombardiro)]; // карусель: все GLB развёрнуты на 180° (спиной к камере в забеге); Верити — исключение: поворот 0 и уменьшен в 1,5 раза
 players.forEach((p, i) => { p.group.visible = i === skinIdx; }); // виден только выбранный герой
 players[3].menuRot = 0; // Верити — смайл-шар: в карусели не разворачиваем, иначе лицо отворачивается от камеры
@@ -2046,13 +1915,13 @@ let rewardScore = 0; // отдельная сумма наград без про
 let powSpeed = 0, powMagnet = 0, powGhost = 0, hasShield = false, nextZ = -30, chunkN = 0, time = 0; // остатки времени бустов, флаг щита и курсор генератора nextZ
 let chronoCd = 0, sahurShield = false, jumpCount = 0, combo = 1, comboN = 0, ticketsDone = false; // кулдаун хроно-скачка, одноразовая бита, счётчик прыжков, комбо-множитель и флаг тикетов
 const RANKS = ['Junior', 'Middle', 'Senior']; // ранги игрока по мини-тикетам
-let rankIdx = Math.min(2, +(localStorage.getItem('vr_rank') || 0)); // текущий ранг из localStorage
+let rankIdx=savedNumber('vr_rank',RANKS.length-1); // неизвестный ранг начинает с первой ступени
 const TICKETS = [ // мини-тикеты на забег: [текст, условие выполнения]
   ['собрать 50 макбуков', () => macbooks >= 50], // задача 1: макбуки
   ['пробежать 500м', () => dist >= 500], // задача 2: дистанция
   ['сделать 15 прыжков', () => jumpCount >= 15], // задача 3: прыжки
 ]; // конец таблицы тикетов
-let best = +(localStorage.getItem('vr_best') || 0); // читаем рекорд из памяти браузера; унарный + превращает строку в число
+let best=savedNumber('vr_best'); // повреждённое значение не должно мешать обновлению рекорда
 $('best').textContent = best; // сразу выводим рекорд в панель счёта
 let weatherIdx = 0, nextBiomeDist = 600, wFogN = 40, wFogF = 140; // текущий биом, дистанция следующей смены и целевые границы тумана
 function chooseNextBiome(current) { // равновероятный выбор следующего района без повтора
@@ -2087,8 +1956,8 @@ function applyWeather(idx, instant = false) { // переключает пого
 function advanceBiome() { // одновременная смена погоды и выбор следующей цели
   applyWeather(nextBiome); // Применяем заранее выбранную погоду на границе
   nextBiome = chooseNextBiome(weatherIdx); // Планируем район за следующей аркой
-  const un = JSON.parse(localStorage.getItem('vr_biomes') || '[0]'); // открытые локации
-  if (!un.includes(weatherIdx)) { un.push(weatherIdx); localStorage.setItem('vr_biomes', JSON.stringify(un)); } // впервые добежали до биома — сохраняем в unlockedBiomes
+  const un=unlockedBiomes(); // используем проверенные номера доступных районов
+  if (!un.includes(weatherIdx)) { un.push(weatherIdx); writeSave('vr_biomes', JSON.stringify(un)); } // впервые добежали до биома — сохраняем в unlockedBiomes
   if (WEATHERS[weatherIdx].style === 'plant') addPlantGate(pz - 60); // в промзону — индустриальный КПП со знаком радиации (добавочный объект, а не перестройка)
   else if (WEATHERS[weatherIdx].style === 'downtown') addArch(pz - 60); // гирляндная арка отмечает въезд только в даунтаун; остальные биомы — без арок
   nextBiomeDist = dist + 500 + Math.random() * 300; // следующая смена через 500–800 единиц дистанции
@@ -2137,7 +2006,7 @@ const shield={ // защита от одной группы близких пр�
 const tickets={ // выдача ранга после последней выполненной задачи
   complete(){ // флаг защищает от повторного повышения в том же забеге
       ticketsDone = true; // ранг растёт не больше одного раза за забег
-      if (rankIdx < 2) { rankIdx++; localStorage.setItem('vr_rank', rankIdx); // сохраняем новый ранг
+      if (rankIdx < 2) { rankIdx++; writeSave('vr_rank', rankIdx); // сохраняем новый ранг
         showBanner('tickets.complete()', `ранг повышен: ${RANKS[rankIdx]}`, '#ffcf5c'); sfx(700, 0.35, 'sine'); } // баннер и звук повышения
   } // максимальный ранг остаётся прежним
 }; // проверка трёх условий общая для награды и списка
@@ -2150,26 +2019,11 @@ function runKey(key){ // команды выводятся под дорогой
   if (key === 'd') player.moveRight(); // вправо
   if (key === 'Space') player.jump(); // прыжок
 } // управление персонажем не участвует в судействе нот
-function noteKey(key){ // клавиши концерта не меняют полосу
-  if (key === 'ArrowUp') judgeNote('↑'); // вверх
-  if (key === 'ArrowLeft') judgeNote('←'); // влево
-  if (key === 'ArrowDown') judgeNote('↓'); // вниз
-  if (key === 'ArrowRight') judgeNote('→'); // вправо
-} // каждая ветка отправляет один символ судье
 function branches(fn){ // получаем только исполняемые условия без заголовка функции
   return fn.toString().split('\n').map(line=>line.trim()).filter(line=>line.startsWith('if (key')); // сохраняем русские подсказки после условий
 } // извлекаем исходник один раз при инициализации
 const statement=fn=>branches(fn)[0].split(';')[0]; // для титула нужен только запуск пробелом
-const arrowKeys={ArrowUp:'↑',ArrowLeft:'←',ArrowDown:'↓',ArrowRight:'→'}; // соответствие клавиш и направлений на экране
-const noteLines=Object.fromEntries(branches(noteKey).map(line=>{ // индексируем текст обработчика по символу ноты
-  const key=line.match(/'([A-Za-z]+)'/)[1]; // имя физической клавиши читаем из условия до вызова
-  return [arrowKeys[key],line.split(';')[0]]; // отсекаем комментарий для компактной строки у круга
-})); // подсказка следует за ближайшей стрелкой
 $('bindings').textContent=branches(runKey).join('\n'); // вывод без интерпретации кода как разметки
-$('arrowLegend').textContent=Object.keys(noteLines).join('　'); // афиша повторяет порядок клавиш обработчика
-const selectedLevel=()=>showLevels.find(l=>l.name===show.level); // сложность в меню, нотах и музыке берётся из одной записи
-const playLabel=track=>"audio.play('"+track.name+"')"; // аргумент совпадает с вызовом при старте
-const audio={play(name){startMusic(showTracks.find(t=>t.name===name));}}; // запуск синтеза по имени партитуры
 function renderRunHUD(){ // обновляем панель после обработки всех столкновений
   const chips=[]; // исключаем уже истёкшие эффекты из текущего кадра
   for(const kind of Object.keys(POWERS)){ // используем те же ключи, что в подборе
@@ -2192,10 +2046,11 @@ function renderRunHUD(){ // обновляем панель после обра�
 } // панель не влияет на физику бега
 
 function toggleRunPause(){ // переключение паузы без потери прогресса
-  if(state==='playing'){ state='paused'; spaceHeld=false; showMenu(); } // Сбрасываем удержание пробела, чтобы не прыгнуть после паузы
+  if(state==='playing'){ state='paused'; spaceHeld=false; stopMusic(); showMenu(); } // Сбрасываем удержание пробела, чтобы не прыгнуть после паузы
   else if(state==='paused'){ // возврат к дороге и действующим подсказкам
     state='playing'; $('screen').classList.add('hidden'); // Скрываем меню без повторного запуска физики
     $('intro').style.display='block'; // Возвращаем строки управления под дорогой
+    playMusic(); // продолжаем с сохранённой позиции без второй копии музыки
   } // конец условия — возврат к дороге и действующим подсказкам
 } // конец toggleRunPause — переключение паузы без потери прогресса
 function showMenu(){ // общая шапка трёх состояний меню
@@ -2212,7 +2067,6 @@ function showMenu(){ // общая шапка трёх состояний мен
         `<!-- цель забега и действующая команда старта --><p><code>runner.collect('macbooks')</code><code id="startKey"></code></p>\n` + // цель забега и действующая команда старта
         `<!-- подтверждение текущего выбора --><button class="action primary" data-command="start">ИГРАТЬ　→<small>// подтвердить и начать забег</small></button>\n` + // подтверждение текущего выбора
         `<!-- переход к просмотру моделей --><button class="action" data-command="openCharSelect">ПЕРСОНАЖИ<small>// выбрать скин и модель героя</small></button>\n` + // переход к просмотру моделей
-        `<!-- открытие отдельного режима ритма --><button class="action" id="concertButton" data-command="startShowMenu">КОНЦЕРТ  /  LIVE<small>// ритм-трюки</small></button>\n` + // открытие отдельного режима ритма
       `<!-- конец основных кнопок --></div>\n` + // клавиатурная подсказка находится вне области кнопок
       `<!-- сочетания обычного режима --><div class="keys">// Enter — старт · A / D — полосы · Space — прыжок</div>\n` + // сочетания обычного режима
       `<!-- переключение между доступными биомами --><div class="location"><button aria-label="Предыдущий биом" data-command="locStepPrev">←</button>\n` + // переключение между доступными биомами
@@ -2327,7 +2181,7 @@ function pickAndPlay() { // кнопка «ВЫБРАТЬ И ИГРАТЬ»: с�
   releaseHero(); players[skinIdx].group.visible = true; // перенос подтверждённой модели обратно на трассу
   $('charui').classList.add('hidden'); // прячем прозрачный HUD героя
   for (const id of ['hud', 'chips', 'tickets', 'weather']) $(id).classList.remove('hidden'); // возвращаем игровой HUD для забега
-  localStorage.setItem('vr_skin', skinIdx); // сохраняем выбор в localStorage
+  writeSave('vr_skin', skinIdx); // сохраняем выбор в localStorage
   game.start(); // запускаем забег с выбранным героем
 } // конец выбора героя
 let charReturnState = 'title'; // экран, с которого открыли карусель (title или gameover)
@@ -2344,7 +2198,7 @@ function spawnDust(x, z) { // вспышка пыли под ногами при
 } // конец вспышки пыли
 let startBiomeSel = -1; // выбранная на старте локация: -1 = случайный цикл, иначе индекс биома
 function locStep(dir) { // листаем селектор «ЛОКАЦИЯ» по открытым биомам + пункт «случайный цикл»
-  const un = JSON.parse(localStorage.getItem('vr_biomes') || '[0]').sort((a, b) => a - b); // открытые биомы по порядку
+  const un=unlockedBiomes(); // используем проверенные номера доступных районов
   const list = [-1, ...un]; // первый пункт — случайный цикл
   const i = list.indexOf(startBiomeSel); // текущая позиция
   startBiomeSel = list[((i + dir) % list.length + list.length) % list.length]; // зацикленный выбор
@@ -2352,8 +2206,15 @@ function locStep(dir) { // листаем селектор «ЛОКАЦИЯ» п
   if (state !== 'charselect') showMenu(); // перерисовываем титульный экран с новым именем локации
 } // конец шага селектора локации
 function startRun() { // полный сброс и запуск нового забега
+  shakeT=camRoll=0; // камера первой секунды не наследует удар или поворот прошлой попытки
+  for(const d of dusts) disposeMesh(d.m); // снимаем пыль прошлого приземления, сохраняя общую геометрию
+  dusts.length=0; // частицы старой попытки больше не участвуют в отрисовке
   skill.kind=''; flightBlend=sprintBlend=0; // очистка незавершённых эффектов перед стартом
   state = 'playing'; // переводим автомат в игру
+  stopMusic(); // при рестарте по R предыдущий трек мог ещё звучать
+  trackIndex=(trackIndex+1)%runTracks.length; // меняем музыку между попытками
+  musicPosition=0; // новый забег начинается с первой доли
+  playMusic(); // используем нажатие игрока для разблокировки звука
   for (const p of players) { p.group.rotation.set(0,0,0); p.group.scale.setScalar(1); } // герои снова смотрят по ходу бега и полного размера (после вращения в карусели)
   $('intro').style.display = 'block'; // показываем подсказку внизу
   for (const o of obstacles) disposeMesh(o.mesh); obstacles.length = 0; // уничтожаем старые препятствия вместе с их GPU-ресурсами
@@ -2378,10 +2239,12 @@ function endRun() { // срабатывает при столкновении б
   score = rewardScore + Math.floor(dist); // Последние метры учитываем даже при гибели между кадрами
   $('score').textContent = score; // Панель успевает получить результат до появления меню
   state = 'gameover'; // останавливаем игровую логику в главном цикле
+  stopMusic(); // освобождаем музыкальный канал перед звуком проигрыша
+  clearTimeout(activatePower.timer); $('banner').classList.remove('show'); // не оставляем уведомление о бонусе поверх результата
   shakeT = 0.5; // сильная тряска камеры при ударе
   sfx(110, 0.4, 'sawtooth', 0.08); // низкий глухой удар при Game Over
   powSpeed = powMagnet = powGhost = 0; hasShield = false; $('chips').innerHTML = ''; // активные бусты после смерти не переносятся
-  if (score > best) { best = score; localStorage.setItem('vr_best', best); $('best').textContent = best; } // сохраняем рекорд только если побит
+  if (score > best) { best = score; writeSave('vr_best', best); $('best').textContent = best; } // сохраняем рекорд только если побит
   showMenu(); // показываем итоговую статистику
 } // конец game over
 function showBanner(title, desc, cssColor) { // универсальный показ верхнего баннера (и для подбора, и для поглощения щита)
@@ -2403,16 +2266,21 @@ function activatePower(kind) { // вызывается ТОЛЬКО при по�
   sfx(660, 0.12, 'sine'); // звук активации усиления
 } // конец активации
 // ---------- ЗВУК ЧЕРЕЗ WEB AUDIO API (без внешних файлов) ----------
-let actx = null, muted = localStorage.getItem('vr_mute') === '1'; // аудиоконтекст создаётся лениво по первому звуку; mute хранится в localStorage
+let actx = null, muted = readSave('vr_mute') === '1'; // аудиоконтекст создаётся лениво по первому звуку; mute хранится в localStorage
+function audioContext(){ // общие аудиочасы для фоновой музыки и коротких сигналов
+  actx ??= new (window.AudioContext || window.webkitAudioContext)(); // создаём контекст по первому действию игрока
+  if(actx.state==='suspended' || actx.state==='interrupted') actx.resume().catch(()=>{}); // возобновляем звук после ограничений браузера
+  return actx; // повторный запуск не создаёт лишний аудиоконтекст
+} // общий выход остаётся доступен эффектам даже после конца музыки
 function sfx(freq, dur = 0.08, type = 'square', gain = 0.045) { // короткий синтезированный бип
   if (muted) return; // при выключенном звуке ничего не делаем
-  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); const o = actx.createOscillator(), gn = actx.createGain(); // осциллятор + усиление
+  try { audioContext(); const o=actx.createOscillator(), gn=actx.createGain(); // отдельный голос эффекта не зависит от музыкального канала
   o.type = type; o.frequency.value = freq; // тип волны и частота
   gn.gain.setValueAtTime(gain, actx.currentTime); gn.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + dur); // затухание до тишины
   o.connect(gn); gn.connect(actx.destination); o.start(); o.stop(actx.currentTime + dur); } catch (e) { /* AudioContext может быть заблокирован — играем молча */ } // отключение короткого звука после спада громкости
 } // конец короткого звукового сигнала
-function toggleMute() { muted = !muted; localStorage.setItem('vr_mute', muted ? '1' : '0'); $('mutebtn').textContent = muted ? '🔇' : '🔊'; // общий переключатель музыки и игровых звуков
-  if(show.synth) show.synth.master.gain.setTargetAtTime(muted?0:.72,actx.currentTime,.01); // Громкость трека меняется плавно без щелчка
+function toggleMute() { muted = !muted; writeSave('vr_mute', muted ? '1' : '0'); $('mutebtn').textContent = muted ? '🔇' : '🔊'; // общий переключатель музыки и игровых звуков
+  if(muted) stopMusic(); else playMusic(); // переключение в меню не запускает музыку до старта
 } // переключение mute с сохранением
 function disposeMesh(obj) { // удаление объекта с освобождением памяти видеокарты
   scene.remove(obj); // убираем объект из дерева сцены (больше не рендерится)
@@ -2444,200 +2312,31 @@ function generate() { // генератор «бесконечной» доро�
     nextZ -= 15 + Math.random() * 6; // отодвигаем курсор генерации на 15..21 м вперёд
   } // конец цикла — заполнение дороги препятствиями с одним безопасным проходом
 } // конец генерации
-// ===================== 7. КЛАВИАТУРА =====================
-// ================= SHOW MODE ================= // концерт со своими часами и управлением
-// У концерта собственные модели и анимации, без привязки к skinIdx.
-const SHOW_HEROES = [ // независимый набор концертных моделей
-  {name:'Pulse',color:'#45efff'}, // первый резервный герой при отсутствии файла
-  {name:'Nova',color:'#ff769e'} // второй вариант с другим силуэтом
-]; // конец блока — независимый набор концертных моделей
-let castReady, portrait3D; // кэш загрузки и маленькой сцены выбора
-function concertDummy(color,style){ // Строим замену при отсутствии файла исполнителя
-  const group=new THREE.Group(), actions={}; // каркас гладкой запасной модели
-  const paint=(c,glow=0)=>new THREE.MeshStandardMaterial({ // Одинаковая реакция деталей на сценический свет
-    color:c,roughness:.5,metalness:.22,emissive:c,emissiveIntensity:glow // шероховатость оболочки и свечение вставок
-  }); // конец блока — Одинаковая реакция деталей на сценический свет
-  const shell=paint(style===1?0xffefe2:0x20243b,.16); // отличие костюма от накладок и швов
-  const suit=paint(0x121322,.12), neon=paint(color,1.4), chrome=paint(0xc5cfe3,.18); // Тёмные вставки разделяют цветные детали костюма
-  function joint(parent,x,y,z){ // локальная ось вращения дочерней детали
-    const node=new THREE.Group();parent.add(node);node.position.set(x,y,z);return node; // Вращение узла передаётся дочерним частям
-  } // конец joint — локальная ось вращения дочерней детали
-  function part(parent,geo,mat,x,y,z){ // размещение формы относительно её сустава
-    const mesh=new THREE.Mesh(geo,mat); // Геометрия и материал образуют одну деталь
-    mesh.position.set(x,y,z);parent.add(mesh);return mesh; // Смещение отсчитывается от оси сустава
-  } // конец part — размещение формы относительно её сустава
-  function ball(parent,mat,x,y,z,w,h,d){ // округлые детали с независимыми полуосями
-    const m=part(parent,new THREE.SphereGeometry(1,24,16),mat,x,y,z); // Сфера служит основой округлой формы
-    m.scale.set(w,h,d);return m; // Разные размеры по осям превращают сферу в эллипсоид
-  } // конец ball — округлые детали с независимыми полуосями
-  function capsule(parent,mat,r,len,y){ // гладкие сегменты конечностей
-    return part(parent,new THREE.CapsuleGeometry(r,len,6,16),mat,0,y,0); // Капсула даёт гладкую поверхность на сгибах
-  } // конец capsule — гладкие сегменты конечностей
-  // Нейтральная поза смотрит вдоль -Z. У конечностей отдельные суставы.
-  const pelvis=joint(group,0,.84,0), chest=joint(pelvis,0,.05,0); // опора корпуса над ногами
-  ball(pelvis,suit,0,0,0,.19,.15,.145); // Таз соединяет верх корпуса с ногами
-  capsule(chest,shell,.21,.23,.22).scale.z=.74; // броня и светящиеся детали торса
-  ball(chest,neon,0,.04,0,.207,.04,.159); // Световой акцент на нижней части брони
-  ball(chest,neon,0,.29,.15,.093,.093,.022); // Верхняя вставка отличает торс от шлема
-  ball(chest,suit,0,.29,.17,.052,.052,.014); // тёмный стык между корпусом и шлемом
-  const head=joint(chest,0,.63,0); // Голова наследует поворот груди
-  ball(head,shell,0,0,0,.213,.222,.202); // оболочка шлема и утопленный визор
-  ball(head,suit,0,0,-.082,.204,.156,.168); // Тёмная маска контрастирует с оболочкой
-  ball(head,neon,0,.007,-.234,.137,.025,.02); // световой контур лица и боковые вставки
-  for(const s of [-1,1]){ // Отражаем детали относительно середины шлема
-    ball(head,neon,s*.208,0,0,.04,.094,.084); // Боковые вставки сохраняют читаемость в профиль
-    if(style===1) capsule(joint(head,s*.13,.18,.01),shell,.047,.107,.04).rotation.z=-s*.32; // отличительный силуэт второй модели
-  } // конец цикла — Отражаем детали относительно середины шлема
-  const limbs=[]; // обе стороны используют зеркальные суставы
-  for(const s of [-1,1]){ // Создаём парные конечности с общим набором размеров
-    const hip=joint(pelvis,s*.105,0,0), knee=joint(hip,0,-.376,0); // опора ноги и сгиб в колене
-    capsule(hip,suit,.096,.215,-.18); // Верхняя часть ноги вращается от таза
-    capsule(knee,shell,.078,.215,-.175); // голень и светлая вставка над ботинком
-    ball(knee,neon,0,-.28,0,.083,.031,.083); // Полоса выделяет границу брони голени
-    ball(knee,suit,0,-.38,-.045,.098,.075,.16); // подошва на уровне пола
-    ball(knee,neon,0,-.425,-.045,.1,.024,.161); // Подсветка подчёркивает шаг на тёмном полу
-    const arm=joint(chest,s*.242,.375,0), elbow=joint(arm,0,-.293,0); // рука вращается от плеча и локтя
-    capsule(arm,shell,.085,.16,-.116); // Плечевая накладка следует за взмахом руки
-    capsule(elbow,suit,.072,.155,-.122); // Предплечье движется относительно локтя
-    ball(elbow,neon,0,-.192,0,.076,.033,.076); // манжета и округлая кисть
-    ball(elbow,chrome,0,-.27,0,.078,.08,.076); // Кисть завершает цепочку руки
-    limbs.push({s,hip,knee,arm,elbow}); // набор суставов для покадровой позы
-  } // конец цикла — Создаём парные конечности с общим набором размеров
-  let mode='idle',phase=0; // общий интерфейс воспроизведения для заглушек и моделей
-  return {group,actions,play(name){mode=name;},update(dt){ // Объект поддерживает те же команды, что загруженная модель
-    phase+=dt*(mode==='run'?16:3); // частота движений по состоянию героя
-    const run=mode==='run', air=mode==='jump', wave=Math.sin(phase); // Определяем амплитуду бега и отрыва от земли
-    pelvis.position.y=.84+(run ? .045*Math.abs(wave) : .014*wave); // вертикальное движение и наклон при отрыве от пола
-    chest.rotation.x=air ? -.3 : run ? -.21 : 0; // Наклон грудной клетки зависит от стадии прыжка
-    chest.rotation.y=.14*wave; // компенсация разворота плеч головой
-    head.rotation.x=.045*wave; // Голова сглаживает движение торса
-    for(const {s,hip,knee,arm,elbow} of limbs){ // противофаза левых и правых конечностей
-      const swing=wave*s; // Знак стороны задаёт противофазу взмахов
-      hip.rotation.x=air?(s===1?1.35:.54):run?.86*swing+.15:.05; // сгиб ноги при беге и прыжке
-      knee.rotation.x=air?-1.35:run?-.22-1.08*Math.max(0,-s*Math.cos(phase)):-.1; // Подгибаем колено при переносе стопы
-      arm.rotation.z=s*(air?.74:.15); // взмах рук для равновесия во время трюка
-      arm.rotation.x=air?.8:run?-.78*swing-.45:.07*swing; // Рука движется противоположно одноимённой ноге
-      elbow.rotation.x=run?1.2:air?.75:.22; // сгиб локтя в активной фазе шага
-    } // конец цикла — противофаза левых и правых конечностей
-  }}; // конец блока — Объект поддерживает те же команды, что загруженная модель
-} // конец concertDummy — Строим замену при отсутствии файла исполнителя
-async function loadConcertModel(slot){ // загрузка выбранного файла из каталога концерта
-  const asset=await modelLoader.loadAsync('./models/show/'+encodeURIComponent(slot.file)); // Читаем модель тем же загрузчиком, что и городских героев
-  const group=new THREE.Group(), model=asset.scene; // исходное направление модели согласно настройке
-  model.rotation.y=(slot.yaw??180)*Math.PI/180; // Переводим угол из градусов конфигурации в радианы
-  const bounds=new THREE.Box3().setFromObject(model); // защита от пустых или некорректных границ модели
-  const height=bounds.max.y-bounds.min.y; // Высота нужна для единого масштаба исполнителей
-  if(!Number.isFinite(height) || height<=0) throw new Error('Empty concert GLB'); // Пустой меш нельзя нормализовать делением на высоту
-  const center=bounds.getCenter(new THREE.Vector3()), scale=1.8/height; // единая высота героя с опорой ступнями на пол
-  model.scale.multiplyScalar(scale); // Все герои должны помещаться в одинаковый кадр
-  model.position.sub(new THREE.Vector3(center.x,bounds.min.y,center.z)).multiplyScalar(scale); // Центрируем по горизонтали и ставим ступни на пол
-  group.add(model); // независимый микшер загруженного персонажа
-  const mixer=new THREE.AnimationMixer(model), actions={}; // Микшер действует только на скелет этого исполнителя
-  const names={idle:/idle|stand/i,run:/run|sprint|walk/i,jump:/jump|leap/i, // стандартные имена движений при отсутствии явной настройки
-    flip:/flip/i,roll:/roll/i,vault:/vault/i,perform:/perform|dance|sing/i}; // Необязательные клипы позволяют заменить программные трюки
-  for(const [key,re] of Object.entries(names)){ // сопоставление доступных клипов с игровыми командами
-    const clip=asset.animations.find(c=>c.name===slot.clips?.[key]) || asset.animations.find(c=>re.test(c.name)); // Пользовательское имя имеет приоритет перед поиском по шаблону
-    if(clip) actions[key]=mixer.clipAction(clip); // Пустое действие оставляет возможность программной анимации
-  } // конец цикла — сопоставление доступных клипов с игровыми командами
-  if(asset.animations.length) actions.base=mixer.clipAction(asset.animations[0]); // запасное движение для модели без привычных имён
-  let current; // Предыдущее действие понадобится для смешивания
-  return {group,actions,mixer,play(key){ // переход к доступному действию без перезапуска на каждом кадре
-    const next=actions[key] || (key==='jump'?actions.run:null) || actions.idle || actions.base; // Используем запасную позу при отсутствии клипа
-    if(!next || next===current) return; // Не сбрасываем время уже активного движения
-    if(current) current.fadeOut(.08); // плавное затухание предыдущей позы
-    const once=['flip','roll','vault','jump'].includes(key) && actions[key]===next; // Отделяем одиночные трюки от непрерывного бега
-    next.reset().setLoop(once?THREE.LoopOnce:THREE.LoopRepeat,once?1:Infinity); // однократный трюк в отличие от зацикленного бега
-    next.clampWhenFinished=once; // После трюка удерживаем последний кадр до смены позы
-    next.play(); // плавное включение новой анимации
-    if(current) next.fadeIn(.08); // Сглаживаем переход при наличии предыдущей позы
-    current=next; // сохранение активного действия до следующей смены
-  },update(dt){mixer.update(dt);}}; // Передаём микшеру реальную длительность кадра
-} // конец loadConcertModel — загрузка выбранного файла из каталога концерта
-async function initConcertCast(){ // чтение конфигурации концертных героев с запасным вариантом
-  const response=await fetch('./models/show/manifest.json',{signal:AbortSignal.timeout(4000)}).catch(()=>null); // Ошибка запроса не должна блокировать меню
-  const config=response?.ok?await response.json().catch(()=>null):null; // Читаем настройки только из успешного ответа
-  if(Array.isArray(config?.heroes) && config.heroes.length) SHOW_HEROES.splice(0,SHOW_HEROES.length,...config.heroes); // параллельная подготовка всех доступных слотов
-  await Promise.all(SHOW_HEROES.map(async (slot,i)=>{ // Ждём подготовки всех портретов перед стартом
-    if(slot.file){ // приоритет пользовательского файла перед заглушкой
-      try { slot.player=await loadConcertModel(slot); } // Успешная загрузка заменит резервный силуэт
-      catch(error){console.warn('Concert model unavailable:',slot.file,error);} // сохранение возможности игры при ошибке модели
-    } // конец условия — приоритет пользовательского файла перед заглушкой
-    slot.player ??= concertDummy(slot.color||'#ffffff',i%2); // сохранение возможности игры при ошибке модели
-  })); // конец блока — Ждём подготовки всех портретов перед стартом
-  show.hero=0; // начальный выбор только после подготовки актёров
-  selectShowHero(0); // Заполняем первую карточку без перехода к следующей
-} // конец initConcertCast — чтение конфигурации концертных героев с запасным вариантом
-function selectShowHero(step){ // запрет смены модели во время первой загрузки
-  if(!SHOW_HEROES.every(slot=>slot.player)) return; // До готовности всех слотов переключаться нельзя
-  show.hero=(show.hero+step+SHOW_HEROES.length)%SHOW_HEROES.length; // циклический выбор внутри концертного состава
-  const slot=SHOW_HEROES[show.hero]; // Выбранная запись объединяет имя, модель и цвет
-  $('showHeroName').textContent=slot.name; // имя и акцент выбранного исполнителя
-  $('heroBadge').style.setProperty('--heroColor',slot.color||'#fff'); // Передаём цвет исполнителя оформлению карточки
-  if(!portrait3D){ // создание общей камеры портрета при первом открытии
-    const view=new THREE.Scene(), cam=new THREE.OrthographicCamera(-1,1,1,-1,.1,12); // Ортографический портрет не меняется от перспективы трассы
-    cam.position.set(0,.9,4); // освещение модели в пределах небольшой карточки
-    view.add(new THREE.HemisphereLight(0xffffff,0x9393bc,1.55)); // Мягкий заполняющий свет сохраняет тени на костюме
-    const key=new THREE.DirectionalLight(0xffffff,1.2); // направленный свет для объёма шлема
-    key.position.set(2,4,3);view.add(key); // Боковое освещение делает шлем объёмным
-    const canvas=$('heroPortrait'); // собственный прозрачный холст без смены камеры игры
-    const draw=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true}); // Прозрачный фон оставляет видимой тему карточки
-    draw.setSize(156,156,false);draw.outputEncoding=THREE.sRGBEncoding; // повторное использование портретного рендера
-    portrait3D={view,cam,draw}; // Сохраняем сцену, камеру и рендер для следующих переключений
-  } // конец условия — создание общей камеры портрета при первом открытии
-  portrait3D.hero?.group.removeFromParent(); // снятие прежнего героя перед сменой
-  portrait3D.hero=slot.player; // Текущий портрет нужен для анимации ожидания
-  const g=slot.player.group; // поворот выбранного персонажа лицом к игроку
-  g.position.set(0,0,0);g.rotation.set(0,Math.PI-.3,0); // Убираем остатки трюка и разворачиваем модель к зрителю
-  portrait3D.view.add(g); // отображение позы ожидания в меню
-  slot.player.play('idle'); // В меню герой не бежит
-} // конец selectShowHero — запрет смены модели во время первой загрузки
-function attachConcertCast(){ // перенос модели из карточки на центральную полосу
-  show.runner=SHOW_HEROES[show.hero].player; // Берём выбранный слот без изменения основного скина
-  players[skinIdx].group.visible=false; // временная замена героя обычного режима
-  scene.add(show.runner.group); // Переподчиняем портрет игровой сцене
-  show.runner.play('run'); // запуск бега до первой ноты
-} // конец attachConcertCast — перенос модели из карточки на центральную полосу
-const showLevels = [ // параметры интервала, окна, штрафа и награды
-  {name:'show', factor:3.2, window:.45, cost:3, mult:2}, // широкое окно для знакомства с ритмом
-  {name:'stadium', factor:2.4, window:.35, cost:4, mult:3}, // средний темп и тройная награда стадиона
-  {name:'experimental', factor:1.8, window:.25, cost:6, mult:4} // минимальная погрешность экспериментального режима
-]; // конец блока — параметры интервала, окна, штрафа и награды
-const APPROACH=1.2; // время чтения стрелки до попадания
-const arrowColors={'↑':'#65dbff','←':'#ff9ccc','↓':'#ffc770','→':'#a897ff'}; // общий цвет стрелки и её барьера
-const introNotes='↑↑↓↓', mainNotes='↑←↓→↓→↑←→↑↑←'; // фиксированный разгон и базовый рисунок
-function noteInterval(bpm,level){ // нижняя граница интервала для быстрых треков
-  return Math.max(.7,60/bpm*level.factor); // Переводим длительность доли в секунды с пределом частоты нот
-} // конец noteInterval — нижняя граница интервала для быстрых треков
-function concertArrow(i){ // одинаковый вход в трек на всех сложностях
-  if(i<introNotes.length) return introNotes[i]; // Первые четыре направления одинаковы на всех уровнях
-  const pos=i-introNotes.length; // позиция внутри очередной группы из двенадцати
-  if(pos%12===0){ // Перестановка меняется только на границе рисунка
-    // Сохраняем рисунок и двойную ноту, меняем направления раз в 12 шагов.
-    const arrows=Object.values(arrowKeys); // новая перестановка только после первого рисунка
-    if(pos){ // Первая группа сохраняет исходный порядок
-      for(let j=arrows.length-1;j>0;j--){ // равновероятное перемешивание без потери направлений
-        const k=Math.floor(Math.random()*(j+1)); // Индекс выбирается среди ещё не обработанных элементов
-        [arrows[j],arrows[k]]=[arrows[k],arrows[j]]; // Обмен удерживает каждое направление в перестановке
-      } // конец цикла — равновероятное перемешивание без потери направлений
-      if(arrows[0]===show.pattern.at(-1)) [arrows[0],arrows[1]]=[arrows[1],arrows[0]]; // защита от двойной стрелки на стыке групп
-    } // конец условия — Первая группа сохраняет исходный порядок
-    show.pattern=Array.from(mainNotes,key=>arrows['↑←↓→'.indexOf(key)]); // сохранение ритмического рисунка с новой раскладкой
-  } // конец условия — Перестановка меняется только на границе рисунка
-  return show.pattern[pos%12]; // возврат направления текущего шага
-} // конец concertArrow — одинаковый вход в трек на всех сложностях
+// ===================== ФОНОВАЯ МУЗЫКА ЗАБЕГА =====================
 // Мотивы на два такта. Шаг = восьмая, null = пауза, высота в полутонах от тоники.
-const showTracks=[ // партитуры в восьмых и шестнадцатых долях
-  {name:'Neon Rain',env:'rain',bpm:120,bars:22,root:38,wave:'triangle', // тембр дождя и продолжительность одного повтора
+const runTracks=[ // партитуры в восьмых и шестнадцатых долях
+  {name:'Neon Rain',bpm:120,bars:22,root:38,wave:'triangle', // тембр дождя и продолжительность одного повтора
    roots:[0,-4,-2,-5],bass:[0,null,0,12,null,7,0,null,0,0,null,7,12,null,7,null], // смена тональности и паузы басовой линии
    lead:[12,19,null,22,24,null,19,15,14,null,19,22,null,19,15,14],kick:[0,6,8,11],snare:[4,12]}, // мелодия дождя и синкопированный кик
-  {name:'Desert Storm',env:'dunes',bpm:128,bars:24,root:40,wave:'sawtooth', // более резкий тембр пустынной дорожки
+  {name:'Desert Storm',bpm:128,bars:24,root:40,wave:'sawtooth', // более резкий тембр пустынной дорожки
    roots:[0,1,0,-2],bass:[0,0,null,7,0,null,12,7,0,null,0,1,0,7,null,12], // движение по соседним полутонам для напряжения
    lead:[19,null,20,19,13,12,null,16,19,null,24,20,19,16,13,null],kick:[0,3,7,10,14],snare:[4,12]}, // плотный ритм пустыни под короткие фразы
-  {name:'Deep Space',env:'space',bpm:108,bars:20,root:36,wave:'sine', // мягкий тембр космической темы
+  {name:'Deep Space',bpm:108,bars:20,root:36,wave:'sine', // мягкий тембр космической темы
    roots:[0,3,-2,-5],bass:[0,null,null,7,null,12,null,null,0,null,7,null,10,null,7,null], // разреженный бас с длинными паузами
    lead:[24,null,26,null,31,29,null,26,22,null,19,null,15,19,null,22],kick:[0,6,10],snare:[8]} // редкий малый барабан под высокий мотив
 ]; // конец блока — партитуры в восьмых и шестнадцатых долях
-const showDuration=track=>2*track.bars*4*60/track.bpm; // длительность двух проходов в секундах
+let runMusic=null, trackIndex=-1, musicPosition=0; // храним одну активную дорожку и точку возврата после паузы
+function playMusic(){ // запускаем музыку только в активном забеге
+  if(state!=='playing' || muted || runMusic) return; // меню и повторные вызовы не создают новую очередь нот
+  try { runMusic=startSynth(audioContext(),runTracks[trackIndex],musicPosition); } // восстанавливаем позицию после паузы
+  catch { runMusic=null; } // без поддержки Web Audio управление и физика продолжают работать
+} // следующий запуск возможен после остановки
+function stopMusic(){ // используем одинаковое затухание при паузе, выключении и завершении
+  if(!runMusic) return; // остановка безопасна и для игры без звука
+  musicPosition=Math.max(0,runMusic.ctx.currentTime-runMusic.start); // сохраняем прошедшие секунды по аудиочасам
+  runMusic.stop(); // отменяем таймер и отключаем старый выход
+  runMusic=null; // разрешаем ровно один запуск при продолжении
+} // звуковые эффекты продолжают использовать общий контекст
 function gainEnvelope(ctx,output,t,peak,attack,length){ // собственная огибающая для каждого голоса
   const node=ctx.createGain(); // Отдельная громкость позволяет звукам перекрываться
   node.gain.setValueAtTime(0,t); // старт с нуля для защиты от щелчка
@@ -2646,13 +2345,12 @@ function gainEnvelope(ctx,output,t,peak,attack,length){ // собственна�
   node.connect(output); // направление звука в выбранный канал микшера
   return node; // Подключаемый голос получает готовую форму затухания
 } // конец gainEnvelope — собственная огибающая для каждого голоса
-function startSynth(track){ // единые часы синтезатора и игровых эффектов
-  const ctx=actx ??= new (window.AudioContext||window.webkitAudioContext)(); // Контекст игровой озвучки переиспользуем для всего трека
+function startSynth(ctx,track,offset){ // строим независимый музыкальный канал текущей попытки
   const master=ctx.createGain(), filter=ctx.createBiquadFilter(), echo=ctx.createDelay(), wet=ctx.createGain(); // мастер, фильтр и параллельная задержка
-  const beat=60/track.bpm, start=ctx.currentTime+.09, end=start+show.duration; // запас перед первой долей для заполнения очереди
-  master.gain.value=muted?0:.72; // громкость музыки с учётом сохранённого отключения звука
+  const beat=60/track.bpm, start=ctx.currentTime+.04-offset; // привязываем сетку долей к точке продолжения
+  master.gain.value=.16; // приглушаем фон, чтобы подбор и прыжки оставались слышны
   master.connect(ctx.destination); // На выход отправляется общий микс инструментов
-  filter.frequency.value=track.env==='dunes'?1450:3900; // смягчение высоких частот пилообразной волны
+  filter.frequency.value=track.wave==='sawtooth'?1450:3900; // смягчение высоких частот пилообразной волны
   filter.connect(master); // Прямой сигнал слышен до появления эха
   echo.delayTime.value=.75*beat; // задержка на три четверти доли при любом темпе
   wet.gain.value=.23; // тихая копия мелодии для эха
@@ -2677,7 +2375,7 @@ function startSynth(track){ // единые часы синтезатора и �
     src.start(t);src.stop(t+length); // Выключаем шум после хвоста огибающей
   } // конец hiss — шумовая часть малого барабана и хэта
   function scheduleStep(step,t){ // позиция шестнадцатой в такте и двухтактовом мотиве
-    const bar=Math.floor(step/16)%track.bars, i=step%16, j=step%32/2; // Остаток от деления возвращает партитуру к началу второго цикла
+    const bar=Math.floor(step/16)%track.bars, i=step%16, j=step%32/2; // Остаток от деления зацикливает партитуру до конца забега
     const root=track.root+track.roots[Math.floor(bar/2)%4]; // смена основного тона раз в два такта
     const hz=n=>440*2**((root+n-69)/12); // перевод полутонов в герцы от камертона
     const breakBar=bar===track.bars-5, fill=bar%4===3; // разрежение перед финалом и сбивки в конце фраз
@@ -2687,7 +2385,7 @@ function startSynth(track){ // единые часы синтезатора и �
     } // конец условия — сочетание шума и низкого тона малого барабана
     if(i%2===0 || (fill && i>11)) hiss(t,false,i%4===2); // дополнительные удары хэта при сбивке
     if(i===0){ // аккорд на первую долю такта
-      for(const n of [12,track.env==='dunes'?16:15,19,26]) // Интервалы аккорда учитывают лад выбранной темы
+      for(const n of [12,track.wave==='sawtooth'?16:15,19,26]) // Интервалы аккорда учитывают лад выбранной темы
         tone(t,hz(n)*1.002,'triangle',beat*4,.035,filter,0,.2); // небольшая расстройка для объёма подложки
     } // конец условия — аккорд на первую долю такта
     if(i%2) return; // бас и мелодия играют восьмыми
@@ -2702,483 +2400,33 @@ function startSynth(track){ // единые часы синтезатора и �
       if(bar>=8 && !breakBar) tone(t,freq*.501,'sine',beat*.68,.066,filter); // низкий подголосок во второй части
     } // конец условия — постепенное введение мелодии после вступления
   } // конец scheduleStep — позиция шестнадцатой в такте и двухтактовом мотиве
-  // Дробные интервалы QTE не всегда совпадают с сеткой ударных.
-  let step=0, cue=show.next, index=0; // независимые курсоры ударных и игровых акцентов
-  const interval=show.interval; // Ритм выбранного уровня фиксируем на всё выступление
+  let step=Math.ceil(offset*4/beat); // возобновляем музыку с ближайшей будущей шестнадцатой
   function pump(){ // заполнение короткой очереди по аудиочасам
-    const now=ctx.currentTime, horizon=Math.min(end,now+.22); // Ограничиваем очередь концом второго повтора
+    const now=ctx.currentTime, horizon=now+.22; // готовим короткий запас нот независимо от кадров графики
+    step=Math.max(step,Math.ceil((now-start)*4/beat)); // пропускаем просроченные удары после задержки браузера
     while(start+step*beat/4<horizon){ // время доли от старта без накопления ошибки таймера
       const t=start+step*beat/4; // Считаем момент от общей точки запуска без дрейфа таймера
       if(t>=now) scheduleStep(step,t); // пропуск просроченного звука после задержки вкладки
       step++; // переход к следующей шестнадцатой партитуры
     } // конец цикла — время доли от старта без накопления ошибки таймера
-    while(start+cue<horizon){ // синхронизация звукового акцента с центром окна судьи
-      if(start+cue>=now && cue+selectedLevel().window<=show.duration) // исключение нот с неполным окном перед концом
-        tone(start+cue,1174,'sine',.08,.06,master,690); // короткий высокий сигнал точного попадания
-      cue+=interval*(++index<introNotes.length?1.5:1); // увеличенный интервал на четырёх вводных нотах
-    } // конец цикла — синхронизация звукового акцента с центром окна судьи
   } // конец pump — заполнение короткой очереди по аудиочасам
   pump(); // начальная очередь до первого тика планировщика
   const timer=setInterval(pump,30); // пополнение чаще длины запланированного участка
-  return {ctx,start,master,stop(){ // возврат часов и функции остановки текущего выступления
+  return {ctx,start,master,stop(){ // владелец дорожки управляет её таймером и выходом
     clearInterval(timer); // отмена будущих звуков перед сменой экрана
     master.gain.setTargetAtTime(0,ctx.currentTime,.008); // затухание без резкого обрыва волны
     setTimeout(()=>master.disconnect(),60); // отсоединение канала после окончания спада
-  }}; // конец блока — возврат часов и функции остановки текущего выступления
+  }}; // старые запланированные ноты затихнут вместе с каналом
 } // конец startSynth — единые часы синтезатора и игровых эффектов
-function startMusic(track){ // обнуление счётчика тренировочных долей
-  show.beat=0; // Первый демонстрационный щелчок приходится на начало попытки
-  function demo(){ // отключение неудачного запуска перед деморежимом
-    show.synth?.stop(); // Отключаем уже запланированные голоса перед включением метронома
-    show.synth=null; // переход на монотонные часы браузера
-    show.fallback=performance.now(); // Собственная точка отсчёта работает даже без аудиоконтекста
-    $('stageLevel').textContent+=' · ДЕМО'; // явная отметка тренировки без трека
-  } // конец demo — отключение неудачного запуска перед деморежимом
-  try{ // попытка включить синтез после жеста игрока
-    const synth=show.synth=startSynth(track); // Запоминаем запущенный трек для защиты от запоздалых ответов
-    if(synth.ctx.state!=='running'){ // ожидание разрешения браузера на звук
-      const check=()=>{if(!show.paused && show.synth===synth && synth.ctx.state!=='running') demo();}; // исключение устаревшего запуска или паузы
-      synth.ctx.resume().catch(check); // переход к тренировке при отказе в воспроизведении
-      setTimeout(check,900); // защита от зависшего разрешения на звук
-    } // конец условия — ожидание разрешения браузера на звук
-  }catch{demo();} // деморежим при отсутствии Web Audio
-} // конец startMusic — обнуление счётчика тренировочных долей
-function showTime(){ // время от общей точки запуска без отрицательного отсчёта
-  return show.synth ? Math.max(0,show.synth.ctx.currentTime-show.synth.start) : (performance.now()-show.fallback)/1000; // До первой доли не допускаем отрицательной дистанции
-} // конец showTime — время от общей точки запуска без отрицательного отсчёта
-const rhythm={hp:100}; // шкала принадлежит концерту и не зависит от очков забега
-const show = { // состояние одной попытки и выбор меню
-  tracks:showTracks, level:showLevels[0].name, track:0, notes:[], // меню хранит имя уровня для вывода и выбора настроек
-  failed(){ endShow('failed'); }, complete(){ endShow('complete'); } // отдельные выходы с наградой и без неё
-}; // конец блока — состояние одной попытки и выбор меню
-for (let i=0;i<29;i++) { // оформление волны на концертной афише
-  const bar=document.createElement('i'); // Каждый столбец афиши анимируется независимо
-  bar.style.height=(14+80*Math.abs(Math.sin(i*1.7)*Math.cos(i*.17)))+'%'; // разная высота и фаза столбцов
-  bar.style.animationDelay=-i*.13+'s'; // Сдвиг фаз устраняет одновременное движение всех столбцов
-  $('soundWave').append(bar); // размещение готовой полосы на афише
-} // конец цикла — оформление волны на концертной афише
-function selectShow(field,delta) { // переключение одного параметра без сброса остальных
-  if(field==='level'){ // сложность выбирается независимо от дорожки
-    const index=showLevels.findIndex(level=>level.name===show.level); // переводим открытое имя в позицию для стрелок
-    show.level=showLevels[(index+delta+showLevels.length)%showLevels.length].name; // за крайними уровнями переходим по кругу
-  }else show.track=(show.track+delta+show.tracks.length)%show.tracks.length; // сохраняем индекс выбранной партитуры
-  const level=selectedLevel(); // одно описание питает расчёт и подсказку
-  const track=show.tracks[show.track]; // выбор трека для пересчёта интервала
-  document.body.classList.toggle('monoShow',level.name==='experimental'); // монохромная палитра только для эксперимента
-  $('showmenu').dataset.venue=level.name; // передача темы меню и пересчёт периода нот
-  show.interval=noteInterval(track.bpm,level); // Интервал обновляется при смене как уровня, так и темпа
-  $('liveMode').textContent="state = '"+state+"'"; // идентификатор открытого экрана
-  $('setName').textContent="show.level = '"+show.level+"'"; // выводим фактическое имя сложности
-  $('showHUD').dataset.venue=level.name; // синхронизация темы игрового экрана с меню
-  $('levelInfo').textContent='// ±'+level.window+'с · −'+level.cost+'% · ×'+level.mult+' · '+show.interval.toFixed(2)+'с'; // выводим реальные параметры попадания и период после ограничения
-  $('trackName').textContent=playLabel(track); // тот же аргумент получит синтезатор после старта
-  $('trackInfo').textContent='// '+track.bpm+' BPM  /  '+Math.round(showDuration(track))+' с  /  '+(show.track+1)+' из '+show.tracks.length; // темп, продолжительность двух циклов и номер трека
-} // конец selectShow — переключение одного параметра без сброса остальных
-async function startShowMenu() { // переключение ввода на подготовку к выступлению
-  state='showmenu'; // Направляем клавиши на выбор параметров
-  $('screen').classList.add('hidden'); // замена титула на настройки концерта
-  $('showmenu').classList.remove('hidden'); // Открываем панель, пока подготавливаются модели
-  $('banner').classList.remove('show','showResult'); // удаление прошлого результата и обновление подписей
-  selectShow('track',0); // Сохраняем выбранный трек при повторном входе
-  if (show.loaded || $('beginShow').disabled) return; // защита от параллельных загрузок при повторном входе
-  $('beginShow').disabled=true; // Блокируем старт до готовности исполнителей
-  castReady ??= initConcertCast(); // общая загрузка состава до разрешения старта
-  await castReady; // Не показываем незагруженного героя на трассе
-  show.loaded=true; // снятие блокировки только с готовыми моделями
-  $('beginShow').disabled=false; // Теперь нажатие кнопки может перенести героя в мир
-  selectShow('track',0); // сохранение выбора, сделанного во время ожидания
-} // конец startShowMenu — переключение ввода на подготовку к выступлению
-function createStage(name) { // общий настил для одной темы сложности
-  const trim=name==='show'?'#995bf9':name==='stadium'?'#ff509c':'#eeeeee'; // оттенок кромки, связанный с меню
-  const stage=new THREE.Group(); // Отдельная группа позволяет сдвигать пол без смещения горизонта
-  function floor(width,height,y,material) { // плоскость пола на нужной высоте
-    const mesh=new THREE.Mesh(new THREE.PlaneGeometry(width,height),new THREE.MeshBasicMaterial(material)); // Базовый материал настила не зависит от освещения района
-    mesh.rotation.x=-Math.PI/2; // разворот горизонтальной поверхности лицом вверх
-    mesh.position.y=y; // Слои на разной высоте не мерцают при наложении
-    stage.add(mesh); // включение в переиспользуемую часть сцены
-  } // конец floor — плоскость пола на нужной высоте
-  floor(240,200,-.03,{color:0x090815}); // широкое основание чуть ниже дорожки
-  const map=canvasTex(512,512,(g,w,h)=>{ // тёмная основа карты концертного настила
-    g.fillStyle='#161429'; g.fillRect(0,0,w,h); // Основной тон оставляет запас контраста для стрелок
-    g.fillStyle='#29253d'; // сетка панелей как ориентир скорости
-    for(let i=0;i<w;i+=64){g.fillRect(i,0,1,h);g.fillRect(0,i,w,1);} // Мелкая разбивка помогает оценить скорость движения
-    for(const side of [0,1]){ // зеркальная разметка двух краёв
-      g.save(); // Сохраняем систему координат до зеркального отражения
-      if(side){g.translate(w,0);g.scale(-1,1);} // отражение правой стороны без дублирования рисунка
-      g.fillStyle=g.shadowColor=trim; // свечение вдоль границы трассы
-      g.shadowBlur=14; // Размытый ореол имитирует рассеяние неона
-      g.fillRect(9,0,4,h); g.fillRect(20,0,1,h); // непрерывная линия и короткие метки шага
-      for(let y=10;y<h;y+=64) g.fillRect(30,y,6,23); // Деления двигаются вместе с краем трассы
-      g.globalAlpha=.6; // приглушённые шевроны по ходу движения
-      for(let y=40;y<h;y+=128){ // Направляющие повторяются через равные промежутки
-        g.beginPath();g.moveTo(55,y);g.lineTo(91,y+25);g.lineTo(91,y+31);g.lineTo(55,y+6);g.fill(); // контур стрелки на полу
-      } // конец цикла — Направляющие повторяются через равные промежутки
-      g.restore(); // отмена отражения перед повтором текстуры
-    } // конец цикла — зеркальная разметка двух краёв
-  },1,12); // отмена отражения перед повтором текстуры
-  floor(8,96,0,{map}); // полоса настила с запасом за камерой
-  const venue=new THREE.Group(), barriers=[]; // общий родитель дорожки и подвижных барьеров
-  venue.add(stage); // Подчиняем пол общей системе координат выступления
-  // Тёмная дымка ограничена дорожкой концерта, небо забега не меняется.
-  const mist=canvasTex(8,256,(g,w,h)=>{ // отдельный фон без изменения городского неба
-    const gradient=g.createLinearGradient(0,0,0,h); // Вертикальный переход затемняет верх фона
-    gradient.addColorStop(0,'#03020a'); gradient.addColorStop(.82,'#100921'); // затемнение верхней части до дымки у горизонта
-    gradient.addColorStop(.94,'#25103d');gradient.addColorStop(1,'#0b0819'); // Локальный оттенок у линии пола отделяет трассу от дали
-    g.fillStyle=gradient;g.fillRect(0,0,w,h); // перенос градиента на фоновую плоскость
-  }); // конец блока — отдельный фон без изменения городского неба
-  mist.wrapT=THREE.ClampToEdgeWrapping; // устранение шва за границами фоновой карты
-  const horizon=new THREE.Mesh(new THREE.PlaneGeometry(600,82),new THREE.MeshBasicMaterial({map:mist,fog:false})); // дальняя завеса за игровыми объектами
-  horizon.position.set(0,40,-62);venue.add(horizon); // Фон находится за видимой частью дороги
-  const lights=[]; // материалы с изменяемой яркостью в такт
-  const ribbon=canvasTex(128,256,(g,w,h)=>{ // Узкая повторяемая карта заменяет отдельные источники света
-    const glow=g.createLinearGradient(0,0,w,0); // плавное свечение по ширине полосы
-    for(const [x,a] of [[0,0],[.4,.15],[.48,.65],[.5,1],[.52,.65],[.6,.15],[1,0]]) // Значения прозрачности симметричны вокруг яркой оси
-      glow.addColorStop(x,'rgba(255,255,255,'+a+')'); // яркая середина и прозрачные края
-    g.fillStyle=glow;g.fillRect(0,0,w,h); // Переносим профиль свечения на весь световой сегмент
-    g.fillStyle='#fffd'; // белые деления поверх свечения
-    for(let i=0;i<4;i++) g.fillRect(56,64*i+3,16,24); // Белые метки задают направление движения
-  },1,12); // Кратное число повторений скрывает перенос пола
-  for(const side of [-1,1]){ // разные акценты левого и правого края
-    const mat=new THREE.MeshBasicMaterial({map:ribbon,color:side<0?'#62c6ff':trim, // Левый край служит стабильным ориентиром, правый показывает сложность
-      transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}); // сложение света без перекрытия дороги
-    const edge=new THREE.Mesh(new THREE.PlaneGeometry(2.6,96),mat); // Геометрия покрывает всю видимую длину трассы
-    edge.rotation.x=-Math.PI/2; edge.position.set(side*4.28,.018,0); // небольшой отступ над полом против мерцания
-    edge.name='beatStrip';stage.add(edge);lights.push(mat); // регистрация полосы для пульсации
-  } // конец цикла — разные акценты левого и правого края
-  const warning=canvasTex(512,96,(g,w,h)=>{ // общая текстура лицевой части барьера
-    g.fillStyle='#19182a'; g.fillRect(0,0,w,h); // Тёмная подложка сохраняет контраст шевронов
-    g.fillStyle='#ffffff'; g.fillRect(0,0,w,10);g.fillRect(0,h-8,w,8); // светлые края для различимости на тёмном фоне
-    for(let i=0;i<7;i++){ // равномерное распределение шевронов
-      const x=40+i*72; // Центр каждого знака смещён на один шаг
-      g.beginPath();g.moveTo(x-25,67);g.lineTo(x,34);g.lineTo(x+25,67); // заметный силуэт направления прыжка
-      g.lineWidth=12;g.strokeStyle='#fff';g.stroke(); // Толстая линия читается ещё до приближения барьера
-    } // конец цикла — равномерное распределение шевронов
-  }); // конец блока — общая текстура лицевой части барьера
-  const hurdleGeo=new THREE.BoxGeometry(3.8,.66,.48).translate(0,.33,0); // опора барьера снизу для складывания в пол
-  const casing=new THREE.MeshBasicMaterial({color:0x43355b}); // Один нейтральный материал для боковин всех ворот
-  function addBarrier(note,color){ // получение свободного препятствия из пула
-    let gate=barriers.find(b=>!b.visible); // Сначала ищем уже пройденное препятствие
-    if(!gate){ // создание нового барьера только при нехватке свободных
-      const face=new THREE.MeshBasicMaterial({map:warning}); // Независимый материал позволяет перекрашивать одну цель
-      gate=new THREE.Mesh(hurdleGeo,[casing,casing,face,casing,face,casing]); // отдельный цвет лицевой панели для каждой ноты
-      venue.add(gate); barriers.push(gate); // сохранение барьера до повторного использования
-    } // конец условия — создание нового барьера только при нехватке свободных
-    gate.visible=true; gate.material[4].color.set(color); // очистка результата прежней ноты и установка цвета
-    gate.userData={at:note.at,hit:null}; // Старое попадание не должно влиять на новую ноту
-    note.gate=gate; // прямая связь судьи с препятствием на дорожке
-  } // конец addBarrier — получение свободного препятствия из пула
-  function update(now,beat){ // прокрутка пола целыми периодами без видимого шва
-    stage.position.z=Math.floor(pz/16)*16-16-pz; // Переносим настил только на целое число повторов карты
-    venue.position.z=pz; // движение относительно героя с постоянным горизонтом
-    const pulse=.5+.5*Math.cos(beat*Math.PI*2); // плавный импульс яркости на каждой доле
-    for(const light of lights) light.opacity=.26+.56*pulse**3; // Узкий пик освещает обе стороны одновременно
-    for(const gate of barriers){ // обновление только задействованных барьеров
-      if(!gate.visible) continue; // Скрытые ворота ждут повторного назначения
-      const {at,hit}=gate.userData; // время цели и момент фактического попадания
-      // При точном нажатии вершина прыжка приходится на середину барьера.
-      const lead=at+Math.min(.25,show.interval/2)-now; // совмещение препятствия с вершиной прыжка
-      gate.position.z=-14*lead; // перевод секунд до встречи в метры бега
-      if(lead<-.45){ gate.visible=false; continue; } // возврат пройденного барьера в пул
-      const clear=hit!=null && Math.abs(hit-at)<.14; // точный прыжок сохраняет полную высоту преграды
-      gate.scale.y=clear?1:THREE.MathUtils.smoothstep(lead,.02,.2); // складывание барьера при запоздалой реакции
-      if(hit==null && lead<.2) gate.material[4].color.set(0xff314c); // красная подсветка пропущенной ноты
-    } // конец цикла — обновление только задействованных барьеров
-  } // конец update — прокрутка пола целыми периодами без видимого шва
-  venue.userData={update,addBarrier,clear(){ for(const gate of barriers) gate.visible=false; }}; // управление барьерами без пересборки площадки
-  return venue; // Вызывающий код получает всю площадку с управлением преградами
-} // конец createStage — общий настил для одной темы сложности
-const showMaterials=new Map(); // постоянный кэш материалов разных окружений
-function buildShowEnv(name){ // Отделяем декорации трека от общей сцены сложности
-  const {env}=showTracks.find(t=>t.name===name); // выбор визуального мотива по имени партитуры
-  const group=new THREE.Group(), dummy=new THREE.Object3D(); // контейнер отдельной попытки и рабочая матрица
-  group.name=name; // Имя группы позволяет проверить соответствие выбранному треку
-  function paint(color,lit=false){ // ключ включает освещение для различения одинаковых цветов
-    const key=color+':'+lit; // Один оттенок может встречаться на светящейся и матовой деталях
-    if(!showMaterials.has(key)){ // создание материала один раз на сочетание свойств
-      const mat=lit?new THREE.MeshStandardMaterial({color,roughness:.95,flatShading:true,emissive:color,emissiveIntensity:.3}) // затенённые объёмы для дюн и планеты
-        :new THREE.MeshBasicMaterial({color}); // постоянная яркость для неона и частиц
-      mat.userData.shared=true; // защита общего материала при удалении окружения
-      showMaterials.set(key,mat); // Сохраняем созданный материал между выступлениями
-    } // конец условия — создание материала один раз на сочетание свойств
-    return showMaterials.get(key); // повторная выдача готового материала
-  } // конец paint — ключ включает освещение для различения одинаковых цветов
-  function batch(geometry,material,count,place){ // отрисовка однотипных деталей одним вызовом
-    const mesh=new THREE.InstancedMesh(geometry,material,count); // Экземпляры разделяют геометрию и материал в одном вызове отрисовки
-    mesh.frustumCulled=false; // отключение отсечения по устаревшим границам группы
-    group.add(mesh); // привязка пакета к текущему окружению
-    function layout(time){ // пересчёт трансформаций по часам трека
-      for(let i=0;i<count;i++){ // Каждая деталь получает собственное преобразование
-        const [x,y,z,w,h,d,angle=0]=place(i,i%2?1:-1,time); // выбор стороны, размера и наклона детали
-        dummy.position.set(x,y,12-THREE.MathUtils.euclideanModulo(12-z-time*14,80)); // циклическое движение вдоль восьмидесятиметрового участка
-        dummy.scale.set(w,h,d); // индивидуальные пропорции и наклон экземпляра
-        dummy.rotation.set(0,0,angle); // Сбрасываем наклон предыдущего экземпляра перед записью
-        dummy.updateMatrix(); // перенос готовой матрицы в буфер инстансов
-        mesh.setMatrixAt(i,dummy.matrix); // Матрица хранится в ячейке с постоянным индексом
-      } // конец цикла — Каждая деталь получает собственное преобразование
-      mesh.instanceMatrix.needsUpdate=true; // единое обновление буфера после всех экземпляров
-    } // конец layout — пересчёт трансформаций по часам трека
-    layout(0); // начальная раскладка до первого кадра
-    updates.push(layout); // регистрация движения вместе с остальными слоями
-  } // конец batch — отрисовка однотипных деталей одним вызовом
-  const box=()=>new THREE.BoxGeometry(); // своя геометрия для каждой удаляемой партии
-  const updates=[]; // список анимаций только текущего окружения
-  const horizon=env==='space'?0x161069:env==='rain'?0xb939bc:0xff9748; // цвет светила по типу сцены
-  const orb=new THREE.Mesh(new THREE.SphereGeometry(1,48,32),paint(horizon,env==='space')); // Сфера видна на фоне края тумана
-  orb.position.set(env==='space'?-10:env==='rain'?0:6,env==='space'?10:env==='rain'?9:6,-30); // размер и смещение небесного тела от центра дороги
-  orb.scale.setScalar(env==='space'?6:4); // Планета занимает больше места, чем закатное солнце
-  group.add(orb); // дальний объект остаётся на горизонте
-  if(env==='rain'){ // боковые панели неонового коридора
-    batch(box(),paint(0x02030b),40,(i,s)=>[s*6,5,10-4*(i>>1),.3,12,3.88]); // Панели оставляют центр коридора открытым
-    for(const s of [-1,1]){ // разные цвета двух стен для ощущения глубины
-      const color=paint(s<0?0x29eeff:0xff3eaa); // Холодные и тёплые оттенки отделяют стороны дорожки
-      batch(box(),color,20,i=>[s*5.79,4,10-4*i,.06,8,.08]); // вертикальные швы между световыми панелями
-      batch(box(),color,230,(i,_,t)=>[s*(4.55+i%7*.16),13-(i*7.82+t*(7+i%5))%14, // разная скорость падения световых капель
-        10-(i*2.731)%76,.023,.34+.14*(i%6),.024]); // разброс глубины и длины дождевых штрихов
-    } // конец цикла — разные цвета двух стен для ощущения глубины
-  }else if(env==='dunes'){ // два ряда песчаных холмов по сторонам дороги
-    for(let k=0;k<2;k++){ // Второй слой дюн расположен дальше и выше первого
-      batch(new THREE.IcosahedronGeometry(1,1),paint(k?0x260709:0x551607,true),20,(i,s)=> // изменение высоты и наклона для неровного силуэта
-        [s*(12+k*9),-1,12-8*(i>>1),8+k*3,3+k*4+(i*7%5)*.8,9,s*.15]); // Неравномерный профиль убирает одинаковые пики
-    } // конец цикла — Второй слой дюн расположен дальше и выше первого
-    batch(box(),paint(0xffcc79),340,(i,s,t)=>[ // боковой снос взвешенной пыли над песком
-      s*(4.4+i%11)+Math.sin(i+t*2)*1.5,2.1+1.9*Math.sin(i*31+t),10-(i*7.43)%76,.11,.027,.04]); // Горизонтальные колебания создают порывы ветра
-  }else{ // планета с наклонным кольцом для космического трека
-    const ring=new THREE.Mesh(new THREE.RingGeometry(7.5,9,96),paint(0xe3bfff)); // Внутренний радиус оставляет просвет вокруг планеты
-    ring.material.side=THREE.DoubleSide; // видимость обеих сторон кольца в перспективе
-    ring.position.copy(orb.position);ring.rotation.set(-.98,-.38,0); // общий центр кольца и планеты
-    group.add(ring); // Кольцо следует за планетой при движении сцены
-    batch(new THREE.TorusGeometry(11,.045,6,64),paint(0x6751c5),10,i=>[0,1,10-i*8,1,1,1]); // концентрические дуги звёздного туннеля
-    batch(new THREE.OctahedronGeometry(),paint(0xcbfaff),900,i=>{ // объёмные звёзды с разным удалением от оси
-      const a=i*1.731,r=6+i%23; // Распределяем звёзды по окружности за пределами прохода
-      return [Math.cos(a)*r,Math.abs(Math.sin(a))*r,10-(i*3.13)%76,.04,.04,.04+i%4*.06]; // вытянутые точки подчёркивают скорость движения
-    }); // конец блока — объёмные звёзды с разным удалением от оси
-  } // конец блока — планета с наклонным кольцом для космического трека
-  group.userData.update=now=>{ // движение общей системы отсчёта вместе с бегуном
-    group.position.z=-14*now; // Фон смещается с той же скоростью, что и герой
-    for(const update of updates) update(now); // независимая прокрутка каждого слоя по времени музыки
-  }; // конец блока — движение общей системы отсчёта вместе с бегуном
-  return group; // возврат одной группы для последующей очистки
-} // конец buildShowEnv — Отделяем декорации трека от общей сцены сложности
-function startShow() { // запрет двойного запуска до готовности состава
-  if(state!=='showmenu' || $('beginShow').disabled) return; // Повторный клик не запустит второй планировщик музыки
-  state='show'; // переключение обработки ввода на ритм
-  show.paused=false; // сброс паузы и восстановление значка остановки
-  $('showPause').textContent='Ⅱ'; // После новой попытки снова доступна остановка
-  $('showmenu').classList.add('hidden'); // скрытие настроек и баннера предыдущей попытки
-  $('banner').classList.remove('show','showResult'); // Скрываем результат предыдущего выступления
-  $('showHUD').classList.remove('hidden'); // показ концертной панели вместо городских индикаторов
-  for(const id of ['hud','chips','tickets','weather']) $(id).classList.add('hidden'); // Обычная статистика не должна заслонять ритм
-  for(const list of [obstacles,macs,envObjects]){ // удаление объектов предыдущего забега с освобождением геометрии
-    for(const item of list) disposeMesh(item.mesh); // Очищаем ресурсы каждого объекта до освобождения массива
-    list.length=0; // исключение старых объектов из симуляции
-  } // конец цикла — удаление объектов предыдущего забега с освобождением геометрии
-  for(const d of dusts) disposeMesh(d.m); // удаление остаточной пыли приземления
-  dusts.length=0; // Удалённые частицы больше не участвуют в симуляции
-  weatherParts.visible=trails.visible=aura.visible=false; // отключение городских эффектов на время выступления
-  show.fog=scene.fog; // сохранение обычного тумана до установки клубного
-  scene.fog=new THREE.Fog(0x0b0819,10,60); // Дальность тумана ограничивает видимую часть клубного поля
-  const level=selectedLevel(); // повторное использование площадки выбранного уровня
-  show.stage=level.stage ??= createStage(level.name); // Кэшируем площадку отдельно для каждой сложности
-  scene.add(show.stage); // установка героя в середину трассы со скоростью 14 м/с
-  laneIdx=1; px=py=pz=vy=dist=0; speed=14; grounded=true; // Фиксируем центральную полосу и скорость независимо от биома
-  skill.kind=''; spaceHeld=false; // исключение переноса прыжка и перка в концерт
-  attachConcertCast(); // установка выбранного исполнителя в сцену
-  rhythm.hp=100; Object.assign(show,{score:0,combo:0,index:0,trick:null,fallback:0}); // чистая серия и полная полоска в начале попытки
-  $('stageHint').textContent='// ↑ ← ↓ → · ESC — выход'; // напоминание о доступных клавишах концерта
-  $('award').textContent=''; // у новой попытки ещё нет начислений
-  $('judgement').getAnimations().forEach(a=>a.cancel()); // отмена всплывающей оценки предыдущего выступления
-  const track=show.tracks[show.track]; // выбор партитуры и соответствующего фона
-  show.env=buildShowEnv(track.name); // Группа декораций определяется треком, а не сложностью
-  scene.add(show.env); // размещение нового окружения отдельно от общей дорожки
-  const warmup=show.interval*1.5; // замедленное вступление для первых четырёх стрелок
-  show.next=Math.ceil(APPROACH/warmup)*warmup; // запас на полный подлёт первой ноты
-  show.duration=showDuration(track); // окончание после двух повторов трека
-  $('stageTrack').textContent=playLabel(track); // в верхней плашке остаётся вызов выбранного трека
-  $('stageLevel').textContent=`show.level = '${show.level}' // ${track.bpm} BPM`; // сверяем темп с меню
-  audio.play(track.name); // запускаем выбранную партитуру после расчёта сетки
-} // конец startShow — запрет двойного запуска до готовности состава
-function spawnNote(at){ // подготовка одной цели к заданному моменту музыки
-  const i=show.index++, key=concertArrow(i); // направление по порядковому номеру ноты
-  const el=document.createElement('div'); // отдельный элемент на случай одновременного подлёта
-  el.className='showNote'; el.textContent=key; // Символ внутри круга совпадает с аргументом судьи
-  const color=arrowColors[key]; // привязка цвета обводки к направлению
-  el.style.setProperty('--ink',color); // Передаём оттенок ноты в обводку и тень через CSS
-  $('showNotes').append(el); // включение в слой поверх игровой камеры
-  const note={el,key,at}; // единая цель для графики и проверки клавиши
-  show.stage.userData.addBarrier(note,color); // соответствие времени барьера и символа
-  show.notes.push(note); // очередь в порядке наступления нот
-} // конец spawnNote — подготовка одной цели к заданному моменту музыки
-function judgeNote(key,now=showTime()){ // проверка нажатия по времени музыки
-  const level=selectedLevel(); // окно и стоимость ошибки выбранного уровня
-  // При быстром темпе соседние окна могут пересекаться.
-  let index=0; // по умолчанию просрочена самая старая нота
-  if(key){ // При автоматическом промахе достаточно проверить голову очереди
-    for(let i=1;i<show.notes.length;i++){ // поиск ближайшего момента при наложении окон
-      if(Math.abs(now-show.notes[i].at)<Math.abs(now-show.notes[index].at)) index=i; // Из пересекающихся окон выбираем ближайший центр
-    } // конец цикла — поиск ближайшего момента при наложении окон
-  } // конец условия — При автоматическом промахе достаточно проверить голову очереди
-  const note=show.notes[index]; // абсолютная погрешность для ранних и поздних нажатий
-  const delta=note?Math.abs(now-note.at):Infinity; // Без доступной цели никакое нажатие не может дать очки
-  const hit=key && delta<=level.window && note.key===key; // совпадение направления и допустимого времени
-  if(note && (!key || now>=note.at-level.window)) show.notes.splice(index,1)[0].el.remove(); // слишком ранняя клавиша не удаляет будущую цель
-  const value=hit ? (delta<level.window/3?300:delta<level.window*2/3?100:50) : 0; // три зоны точности внутри допустимого окна
-  if(hit){ // Успешная ветка запускает трюк и увеличивает серию
-    note.gate.userData.hit=now; // фиксация времени трюка и зелёная отметка успеха
-    note.gate.material[4].color.set(0x64ffb9); // Подсвечиваем только барьер принятой стрелки
-    rhythm.hp=Math.min(100,rhythm.hp+1); // восстановление одного процента без переполнения
-    show.score += 50 * level.mult; show.combo++; // множитель применяется один раз за точную стрелку
-    $('award').textContent='show.score += 50 * '+level.mult; // показываем конкретное слагаемое последнего попадания
-    doTrick(now); // визуальный ответ на правильную стрелку
-    sfx(value===300?880:660,.08,'sine'); // высокий тон за попадание в центр
-  } else { // сброс серии при промахе
-    rhythm.hp=Math.max(0,rhythm.hp-level.cost); show.combo=0; // штраф не может увести шкалу ниже нуля
-    $('award').textContent='// промах'; // после ошибки прошлое начисление уже не актуально
-    sfx(160,.1,'sawtooth'); // низкий сигнал ошибки
-  } // конец блока — сброс серии при промахе
-  const label=$('judgement'); // оценка возле приёмного круга
-  label.textContent=value || 'MISS'; // Нулевую оценку заменяем словом MISS
-  label.style.color=({300:'#ffd36c',100:'#72ffc4',50:'#c0bccd',0:'#ff637d'})[value]; // разные цвета трёх уровней точности и промаха
-  label.animate([{opacity:1,transform:'translateY(12px)'},{opacity:0,transform:'translateY(-28px)'}],430); // всплытие оценки без перекрытия следующей цели
-  if(!rhythm.hp) show.failed(); // немедленное завершение при потере последнего процента
-} // конец judgeNote — проверка нажатия по времени музыки
-function doTrick(now){ // случайный трюк выбранного исполнителя
-  const p=show.runner, kind=['flip','roll','vault'][Math.floor(Math.random()*3)]; // Случайно выбираем один из трёх поддерживаемых манёвров
-  const clip=p.actions?.[kind]; // проверка наличия движения в модели
-  show.trick={kind,start:now,clip,duration:Math.min(.5,show.interval)}; // ограничение длительности интервалом до следующей цели
-  vy=6; grounded=false; // начальный импульс с отрывом от дороги
-  p.play(clip?kind:'jump'); // запасная поза прыжка при отсутствии клипа
-  if(clip) clip.reset().setDuration(show.trick.duration).play(); // синхронизация готового движения с длительностью трюка
-} // конец doTrick — случайный трюк выбранного исполнителя
-function toggleShowPause(){ // пауза разрешена только в активном концерте
-  if(state!=='show') return; // Игнорируем обращения после выхода на титул
-  show.paused=!show.paused; // переключение значка и подсказки продолжения
-  $('showPause').textContent=show.paused?'▶':'Ⅱ'; // Значок показывает доступное следующее действие
-  $('stageHint').textContent=show.paused?'ПАУЗА · P — продолжить':'// ↑ ← ↓ → · ESC — выход'; // На паузе вместо игрового ввода напоминаем о продолжении
-  if(show.synth){ // остановка аудиочасов одновременно с нотами
-    if(show.paused) actx.suspend(); // Заморозка контекста сохраняет фазу ожидающих звуков
-    else actx.resume(); // продолжение с прежней позиции на звуковой шкале
-  }else if(show.paused) show.pauseAt=performance.now(); // исключение времени паузы из демонстрационного забега
-  else show.fallback+=performance.now()-show.pauseAt; // Смещаем начало тренировки на длительность паузы
-} // конец toggleShowPause — пауза разрешена только в активном концерте
-function updateShow(dt){ // заморозка кадра пока выступление на паузе
-  if(show.paused) return; // Не списываем ритм и не двигаем сцену во время остановки
-  if(rhythm.hp<=0) return show.failed(); // проверка исчерпания шкалы в начале кадра
-  const now=showTime(), duration=show.duration; // единая отметка времени для всех подсистем
-  if(show.fallback && now>=show.beat){ // щелчок метронома в тренировочном режиме
-    sfx(440,.035,'sine',.025); // Тихий тон заменяет отсутствующий музыкальный акцент
-    const period=60/show.tracks[show.track].bpm; // расчёт следующей доли без накопления задержки
-    show.beat=(Math.floor(now/period)+1)*period; // Считаем следующую границу от начала, пропуская задержавшиеся доли
-  } // конец условия — щелчок метронома в тренировочном режиме
-  const margin=selectedLevel().window; // запас полного окна судейства до конца партитуры
-  while(show.next<=now+1.65 && show.next+margin<=duration){ // подготовка ближайших нот до появления на экране
-    spawnNote(show.next); // Создаём связанную пару стрелки и препятствия
-    show.next+=show.interval*(show.index<introNotes.length?1.5:1); // увеличенный шаг только во вступлении
-  } // конец цикла — подготовка ближайших нот до появления на экране
-  while(show.notes.length && now-show.notes[0].at>margin){ // списание каждой просроченной цели ровно один раз
-    judgeNote(null,now); // Отсутствие клавиши обозначает истёкшее окно
-    if(state!=='show') return; // запрет обработки очереди после возврата в меню
-  } // конец цикла — списание каждой просроченной цели ровно один раз
-  if(now>=duration) return show.complete(); // начисление результата по окончании второго цикла
-  for(const n of show.notes){ // анимация всех видимых нот независимо друг от друга
-    n.el.hidden=n.at-now>APPROACH; // Подготовленная заранее цель видна только во время подлёта
-    if(n.el.hidden) continue; // пропуск ещё не видимых целей
-    const t=Math.max(0,(n.at-now)/APPROACH); // оставшаяся доля пути до приёмного круга
-    n.el.style.transform='translate(-50%,-50%) translateY('+(30*t)+'vh) scale('+(1+.55*t)+')'; // сжатие при вертикальном движении к ногам
-  } // конец цикла — анимация всех видимых нот независимо друг от друга
-  $('stageProgress').style.transform='scaleX('+(duration?Math.min(1,now/duration):0)+')'; // заполнение шкалы длительности по доле трека
-  $('stagePoints').textContent=show.score; // текущие очки выступления до переноса в общий счёт
-  $('stageCombo').textContent='show.combo × '+show.combo; // текущая серия не связана с ноутбуками
-  const next=show.notes[0]; // подсказываем только уже видимую ноту
-  $('judgeCode').textContent=next && !next.el.hidden ? noteLines[next.key] : '// жди стрелку'; // источник текста — обработчик направления
-  $('rhythmFill').style.transform='scaleX('+rhythm.hp/100+')'; // ширина и процент от единственного значения ритма
-  $('rhythmValue').textContent=rhythm.hp+'%'; // Процент на экране берётся из той же шкалы, что длина полосы
-  $('rhythmMeter').setAttribute('aria-valuenow',rhythm.hp); // доступное значение индикатора для экранного диктора
-  $('rhythmMeter').classList.toggle('low',rhythm.hp<=25); // предупреждение при последней четверти шкалы
-  dist=14*now; pz=-dist; // пройденные метры от аудиочасов без дрейфа кадров
-  const track=show.tracks[show.track]; // Темп активной дорожки нужен для синхронизации огней
-  const beat=now*track.bpm/60; // доля партитуры для пульсации краёв
-  show.env.userData.update(now); // синхронное движение окружения и дорожки
-  show.stage.userData.update(now,beat); // Барьеры следуют за музыкальными часами вместе с огнями
-  const p=show.runner, g=p.group; // сброс трансформации перед вычислением новой позы
-  g.rotation.set(0,0,0); g.position.set(0,0,0); // Каждый кадр строим заново без накопления вращения
-  const t=show.trick?THREE.MathUtils.clamp((now-show.trick.start)/show.trick.duration,0,1):1; // нормированное время от начала трюка
-  if(t>=1 && show.trick){ // возврат к бегу после окончания поворота
-    show.trick=null; grounded=true; p.play('run'); // После приземления возвращаем клип бега
-  } // конец условия — возврат к бегу после окончания поворота
-  py=3*t*(1-t); vy=grounded?0:6-12*t; // парабола прыжка и соответствующая вертикальная скорость
-  p.update(dt); // продолжение анимации выбранного персонажа
-  if(show.trick && !show.trick.clip){ // программное движение только при отсутствии клипа
-    const angle=Math.PI*2*t*t*(3-2*t), lift=Math.sin(Math.PI*t); // плавный разгон и торможение полного оборота
-    if(show.trick.kind==='vault') {g.rotation.z=angle;g.rotation.x+=.6*lift;} // боковой переворот для опорного прыжка
-    else {g.rotation.x-=angle; if(show.trick.kind==='roll') g.rotation.z=.95*lift;} // продольное сальто с наклоном для переката
-    // Вращение вокруг корпуса, а не ступней.
-    g.position.set(0,-.85,0).applyQuaternion(g.quaternion); // компенсация смещения ступней при вращении корпуса
-    g.position.y+=.85; // Восстанавливаем высоту центра после компенсирующего смещения
-  } // конец условия — программное движение только при отсутствии клипа
-  g.position.y+=py; g.position.z+=pz; // перенос локальной позы в координаты трассы
-  camera.position.set(px*.55,3.2,pz+7.2); // сохранение ракурса погони обычного режима
-  camera.lookAt(px*.8,1.3,pz-7); // Точка впереди героя удерживает перспективу трёхмерного забега
-  skyDome.position.copy(camera.position); // привязка дальнего неба к камере
-  moon.position.z=pz-230; moonGlow.position.z=pz-231; stars.position.z=pz; // Небесные ориентиры не должны приближаться при движении
-  sun.position.set(px-6,14,pz+6); sun.target.position.set(px,0,pz); // сопровождение исполнителя ключевым светом
-  rimLight.position.set(px*.8,4.5,pz+4); // контровая подсветка силуэта перед выводом кадра
-  renderer.render(scene,camera); // Выводим концерт вместо обычного рендера в этом кадре
-} // конец updateShow — заморозка кадра пока выступление на паузе
-function endShow(result){ // выход из меню и завершение выступления имеют разную очистку
-  if(state==='show'){ // При отмене из меню музыкальные ресурсы ещё не созданы
-    if(show.paused) toggleShowPause(); // возвращение аудиоконтекста для обычных эффектов
-    show.trick=null; // остановка движения и будущих звуков трека
-    show.synth?.stop(); // Выключаем очередь нот до освобождения игрового состояния
-    show.synth=null; // освобождение личной геометрии без очистки кэша
-    disposeMesh(show.env); // Удаляем декорации, оставляя общие материалы следующим трекам
-    show.env=null; // удаление ссылок и оставшихся стрелок
-    show.notes.length=0; $('showNotes').replaceChildren(); // Одновременно очищаем очередь судьи и видимые символы
-    $('showHUD').classList.add('hidden'); // восстановление видимости городских панелей
-    for(const id of ['hud','chips','tickets','weather']) $(id).classList.remove('hidden'); // Возвращаем доступ к статистике основного режима
-    show.stage.userData.clear(); // сброс пула барьеров и возврат прежнего тумана
-    scene.remove(show.stage); scene.fog=show.fog; // Отсоединяем площадку без удаления кэшированных объектов
-    weatherParts.visible=aura.visible=true; // восстановление эффектов и координат обычного забега
-    px=py=pz=vy=dist=0; grounded=true; speed=SPEED_START; nextEnvZ=10; // Возвращаем мир к начальным координатам до генерации города
-    const p=show.runner; // снятие концертной модели с трассы
-    p.group.removeFromParent(); // Перед восстановлением портрета отделяем исполнителя от основной сцены
-    players[skinIdx].group.visible=true; // возврат обычного героя и концертного портрета
-    selectShowHero(0); // Сохраняем выбранный концертный слот при повторной попытке
-    applyWeather(0,true); // восстановление исходного района после выступления
-  } // конец условия — При отмене из меню музыкальные ресурсы ещё не созданы
-  if(result==='failed'){ // возврат к настройкам без начисления очков
-    startShowMenu(); // После провала можно сразу изменить параметры
-    sfx(65,.45,'sawtooth',.09); // низкий удар и заметный баннер провала
-    $('banner').classList.add('showResult'); // Результат должен оказаться поверх меню повторного старта
-    showBanner('show.failed()','// ритм потерян','#ff516c'); // Название баннера совпадает с методом провала
-    return; // ранний выход до обработки успешного результата
-  } // конец условия — возврат к настройкам без начисления очков
-  $('showmenu').classList.add('hidden'); // закрытие концертных панелей перед показом титула
-  $('banner').classList.remove('show','showResult'); // Скрываем прежнее сообщение перед публикацией результата
-  if(result==='complete'){ // перенос награды только за весь трек
-    score+=show.score; // Только полностью сыгранный трек приносит очки
-    $('score').textContent=score; // сравнение итоговой суммы с сохранённым максимумом
-    if(score>best){ best=score; localStorage.setItem('vr_best',best); $('best').textContent=best; } // Записываем рекорд при превышении прежней суммы
-    $('banner').classList.add('showResult'); // показ очков за завершённое выступление
-    showBanner('show.complete()','// score: '+show.score,'#ffd472'); // Показываем выигрыш за концерт отдельно от общего счёта
-  } // конец условия — перенос награды только за весь трек
-  document.body.classList.remove('monoShow'); // сброс монохромной темы перед обычным меню
-  state='title'; showMenu(); // Возвращаем обработку клавиш главному меню
-} // конец endShow — выход из меню и завершение выступления имеют разную очистку
+// ===================== 7. КЛАВИАТУРА =====================
 let spaceHeld = false; // храним факт удержания пробела отдельно от события нажатия
+function pauseOnBlur(){ // потеря фокуса может скрыть отпускание клавиши
+  spaceHeld=false; // после возврата исключаем непроизвольные прыжки
+  if(state==='playing') toggleRunPause(); // при повторном событии не снимаем паузу
+} // продолжение остаётся за игроком
+addEventListener('blur',pauseOnBlur); // останавливаем забег при переключении окна
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) pauseOnBlur(); }); // учитываем сворачивание вкладки на телефоне
 addEventListener('keydown', (e) => { // единый обработчик клавиатуры на всё окно
-  if (state==='showmenu' || state==='show') { // изоляция концертных клавиш от перестроений
-    if(e.code.startsWith('Arrow')) e.preventDefault(); // защита от прокрутки и автоповтора
-    if(e.repeat) return; // Удержание не должно засчитывать несколько попаданий
-    if(e.code==='Escape') endShow('exit'); // выход без награды по Escape
-    else if(state==='show'){ // обработка паузы внутри выступления
-      if(e.code==='KeyP') return toggleShowPause(); // Отдельная клавиша паузы оставляет Escape для выхода
-      if(!show.paused && arrowKeys[e.code]) noteKey(e.code); // каждое направление вызывает показанную ветку судьи
-    } else if(e.code==='Enter' && e.target.tagName!=='BUTTON') startShow(); // запуск с клавиатуры без дублирования кнопки
-    else if(e.code==='KeyQ' || e.code==='KeyE') selectShowHero(e.code==='KeyQ'?-1:1); // выбор концертного героя независимо от карусели
-    else if(e.code==='ArrowLeft' || e.code==='ArrowRight') selectShow('track',e.code==='ArrowLeft'?-1:1); // горизонтальные стрелки переключают музыку
-    else if(e.code==='ArrowUp' || e.code==='ArrowDown') selectShow('level',e.code==='ArrowUp'?-1:1); // вертикальные стрелки переключают сложность
-    return; // запрет передачи события основному режиму
-  } // конец условия — изоляция концертных клавиш от перестроений
   if (e.code === 'Space' || e.code === 'Enter') e.preventDefault(); // единичная обработка старта и прыжка
   if (e.repeat) return; // Длительный прыжок контролируется физикой, а не повторами системы
   if (state === 'paused' && !['Escape', 'KeyR'].includes(e.code)) return; // запрет движения во время паузы
@@ -3187,7 +2435,7 @@ addEventListener('keydown', (e) => { // единый обработчик кла
     players[skinIdx].group.visible = false; // скрываем текущую модель
     skinIdx = (skinIdx + 1) % SKINS.length; // оператор % зацикливает индекс по кругу
     players[skinIdx].group.visible = true; // показываем новую модель
-    localStorage.setItem('vr_skin', skinIdx); // сохраняем выбор
+    writeSave('vr_skin', skinIdx); // сохраняем выбор
     showMenu(); // обновляем надпись о выбранном герое
   } else if (state === 'charselect') { // управление каруселью: A/D листают, пробел выбирает, ESC назад
     if (e.code === 'KeyA' || e.code === 'ArrowLeft') carStep(-1); // предыдущий герой
@@ -3197,8 +2445,8 @@ addEventListener('keydown', (e) => { // единый обработчик кла
   } else if (e.code==='Space' || e.code==='Enter'){ // на титуле и после проигрыша обе клавиши начинают попытку
     if(state!=='playing') startKey(e.code); // старт не должен одновременно вызвать прыжок
     else runKey('Space'); // Enter в забеге остаётся аналогом пробела
-  } else if(e.code==='KeyA' || e.code==='ArrowLeft') runKey('a'); // раскладка не влияет на физическую клавишу
-  else if(e.code==='KeyD' || e.code==='ArrowRight') runKey('d'); // правая стрелка дублирует D
+  } else if(state==='playing' && (e.code==='KeyA' || e.code==='ArrowLeft')) runKey('a'); // раскладка не влияет на физическую клавишу
+  else if(state==='playing' && (e.code==='KeyD' || e.code==='ArrowRight')) runKey('d'); // правая стрелка дублирует D
   else if (e.code === 'Escape') { if(state==='playing'||state==='paused') toggleRunPause(); } // переключение паузы туда-обратно
   else if (e.code === 'KeyR' && state !== 'title') game.start(); // быстрый рестарт из паузы или game over
   else if (e.code === 'KeyT' && state === 'gameover') { state = 'title'; showMenu(); players[skinIdx].play('idle'); } // возврат в главное меню с клипом покоя
@@ -3218,7 +2466,6 @@ heroPreview.addEventListener('pointermove', e=>{ // обработка толь�
 }); // конец блока — обработка только захваченного указателя
 heroPreview.addEventListener('lostpointercapture',()=>{ dragging=false; }); // отмена перетаскивания при потере захвата
 addEventListener('keyup', (e) => { if (e.code === 'Space') spaceHeld = false; }); // при отпускании пробела серия прыжков прекращается
-addEventListener('blur', () => { spaceHeld = false; }); // если окно потеряло фокус (Alt+Tab), сбрасываем зажатие, чтобы прыжки не шли сами
 // ===================== 8. ГЛАВНЫЙ ЦИКЛ =====================
 // Каждый кадр (обычно 60 раз в секунду): считаем dt → обновляем логику (если playing) → двигаем мир → ставим камеру → рендерим
 // Не больше 0,54 м за шаг даже при разгоне. Самая узкая зона столкновения — 1,1 м.
@@ -3294,15 +2541,11 @@ let lastChips, lastTickets; // Сохраняем предыдущие знач�
 function loop(now) { // непрерывное обновление игры через браузер
   requestAnimationFrame(loop); // Запрашиваем следующий кадр даже при раннем выходе текущего режима
   const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now; // ограничение скачка времени при возврате на вкладку
-  if(state==='showmenu' && portrait3D){ // обновление портрета только при открытой настройке
-    portrait3D.hero.update(dt); // Проигрываем ожидание концертного героя независимо от сцены
-    portrait3D.draw.render(portrait3D.view,portrait3D.cam); // вывод выбранной модели в отдельный холст
-  } // конец условия — обновление портрета только при открытой настройке
   advanceSkills(dt); // обработка таймеров и физики до вывода значений
   simulate(dt); // Сначала применяем физику, затем показываем результат игроку
   if (state === 'playing') { // обновление панели только в активном забеге
     renderRunHUD(); // считаем задачи только после обновления дистанции и всех подборов кадра
-  } else if (state === 'show') { updateShow(dt); return; } // отдельный цикл концерта без смены биома
+  } // на паузе и в меню счёт остаётся неизменным
   // Переработка мира (recycling) работает и в меню: объекты не создаются заново, а переносятся по модулю длины кольца
   const wCur = WEATHERS[weatherIdx]; // параметры текущей погоды
   const wLerp = 1 - Math.exp(-1.6 * dt); // плавный переход палитры за ~1.5 секунды без скачка яркости
@@ -3391,15 +2634,6 @@ function loop(now) { // непрерывное обновление игры ч�
 applyWeather(0, true); // стартовый биом для титульного экрана (старый квартал)
 spawnEnvAhead(); // заполнение окружения перед первым кадром
 const uiCommands={ // только явно разрешённые действия кнопок без разбора строк
-  selectShowHeroPrev:()=>{selectShowHero(-1);}, // предыдущий исполнитель
-  selectShowHeroNext:()=>{selectShowHero(1);}, // следующий исполнитель
-  selectShowPrevLevel:()=>{selectShow('level',-1);}, // уровень легче или переход по кругу
-  selectShowNextLevel:()=>{selectShow('level',1);}, // следующий уровень
-  selectShowPrevTrack:()=>{selectShow('track',-1);}, // предыдущая мелодия
-  selectShowNextTrack:()=>{selectShow('track',1);}, // следующая мелодия
-  startShow:()=>{startShow();}, // запуск выбранного выступления
-  endShow:()=>{endShow('exit');}, // отмена настройки
-  toggleShowPause:()=>{toggleShowPause();}, // пауза концерта
   toggleRunPause:()=>{toggleRunPause();}, // остановка обычного забега
   toggleMute:()=>{toggleMute();}, // переключение звука
   carStepPrev:()=>{carStep(-1);}, // предыдущая модель
@@ -3410,7 +2644,6 @@ const uiCommands={ // только явно разрешённые действ�
   closeCharSelect:()=>{closeCharSelect();}, // отмена просмотра
   start:()=>{game.start();}, // старт с подтверждённым выбором
   openCharSelect:()=>{openCharSelect();}, // открытие карусели
-  startShowMenu:()=>{startShowMenu();}, // переход к выбору музыки
   title:()=>{state='title';showMenu();players[skinIdx].play('idle');}, // титул после поражения
  }; // словарь используется и после замены содержимого меню
 document.addEventListener('click',event=>{ // один обработчик для статичных и динамических кнопок
